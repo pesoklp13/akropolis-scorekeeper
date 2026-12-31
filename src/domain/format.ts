@@ -38,17 +38,29 @@ const shareLine = (r: ScoredGame['results'][number], nameOf: (id: string) => str
 
 /** For games whose total says it all. */
 export const shareTotalsText = (
-  kind: 'bere' | 'hot',
+  kind: 'bere' | 'hot' | 'points',
   results: ScoredGame['results'],
   nameOf: (id: string) => string,
   date: string,
+  title = '',
 ): string =>
   [
-    ...shareHeader(GAME_NAMES[kind], results, nameOf, date),
+    ...shareHeader(title || GAME_NAMES[kind], results, nameOf, date),
     '',
     ...results.map((r) =>
       kind === 'hot' ? `${r.rank}. ${nameOf(r.playerId)}: ${formatTotal(kind, r.total)}` : shareLine(r, nameOf),
     ),
+  ].join('\n')
+
+/** For games where only the winner is known. */
+export const shareWinnerText = (
+  { playerIds, results, title }: Pick<ScoredGame, 'playerIds' | 'results'> & { title: string },
+  nameOf: (id: string) => string,
+  date: string,
+): string =>
+  [
+    ...shareHeader(title || 'Game', results, nameOf, date),
+    `Players: ${joinNames(playerIds.map(nameOf))}`,
   ].join('\n')
 
 /** Plain-text summary for the share sheet or clipboard. */

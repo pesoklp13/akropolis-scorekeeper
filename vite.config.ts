@@ -18,7 +18,7 @@ export default defineConfig({
         id: base,
         name: 'Game Scorecards',
         short_name: 'Scorecards',
-        description: 'Unofficial scorekeeper for Akropolis, 6 bere and Hot Streak. Works offline.',
+        description: 'Unofficial scorekeeper for Akropolis, 6 bere, Hot Streak and any other game. Works offline.',
         lang: 'en',
         start_url: base,
         scope: base,

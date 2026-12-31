@@ -1,13 +1,23 @@
 import { useState } from 'react'
 import { DEFAULT_BERE_LIMIT, MAX_ENTRY } from '../domain/types'
 
-const PRESETS = [DEFAULT_BERE_LIMIT, 66, 100]
+const BERE_PRESETS = [DEFAULT_BERE_LIMIT, 66, 100]
 
-/** The number of points that ends a game of 6 bere. */
-export function LimitField({ value, onChange }: { value: number; onChange: (limit: number) => void }) {
+/** The number of points that ends a game. */
+export function LimitField({
+  value,
+  onChange,
+  max = MAX_ENTRY,
+  presets = BERE_PRESETS,
+}: {
+  value: number
+  onChange: (limit: number) => void
+  max?: number
+  presets?: number[]
+}) {
   // Typing "66" passes through 6, which could end the game, so it only counts when done.
   const [typed, setTyped] = useState<string | null>(null)
-  const change = (limit: number) => onChange(Math.min(MAX_ENTRY, Math.max(1, limit)))
+  const change = (limit: number) => onChange(Math.min(max, Math.max(1, limit)))
   const button = 'h-12 w-11 shrink-0 border border-field-line bg-slab text-2xl leading-none'
   return (
     <div className="flex flex-wrap gap-2">
@@ -42,13 +52,13 @@ export function LimitField({ value, onChange }: { value: number; onChange: (limi
           type="button"
           className={`${button} rounded-r-md`}
           aria-label="Increase points that end the game"
-          disabled={value >= MAX_ENTRY}
+          disabled={value >= max}
           onClick={() => change(value + 1)}
         >
           +
         </button>
       </div>
-      {PRESETS.map((preset) => (
+      {presets.map((preset) => (
         <button
           key={preset}
           type="button"

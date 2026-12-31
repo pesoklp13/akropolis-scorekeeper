@@ -23,6 +23,10 @@
   --bere-ink: #0c6470;
   --hot: #a3370f;
   --hot-ink: #a3370f;
+  --points: #28589c;
+  --points-ink: #28589c;
+  --winner: #7a5200;
+  --winner-ink: #7a5200;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -40,6 +44,8 @@
     --danger: #ff9a90;
     --bere-ink: #6fc3cf;
     --hot-ink: #ffa583;
+    --points-ink: #9cc0f5;
+    --winner-ink: #e6bd5c;
   }
 }
 :root[data-theme='dark'] {
@@ -56,6 +62,8 @@
   --danger: #ff9a90;
   --bere-ink: #6fc3cf;
   --hot-ink: #ffa583;
+  --points-ink: #9cc0f5;
+  --winner-ink: #e6bd5c;
 }
 
 @theme inline {
@@ -71,6 +79,8 @@
   --color-danger: var(--danger);
   --color-bere: var(--bere-ink);
   --color-hot: var(--hot-ink);
+  --color-points: var(--points-ink);
+  --color-winner: var(--winner-ink);
   --font-sans: 'Commissioner Variable', system-ui, sans-serif;
   --font-display: 'GFS Neohellenic', 'Commissioner Variable', system-ui, sans-serif;
 }
@@ -84,6 +94,8 @@
 .cat-stones { --cat: var(--stones); --on-cat: #fff; }
 .cat-bere { --cat: var(--bere); --on-cat: #fff; }
 .cat-hot { --cat: var(--hot); --on-cat: #fff; }
+.cat-points { --cat: var(--points); --on-cat: #fff; }
+.cat-winner { --cat: var(--winner); --on-cat: #fff; }
 .cat-players, .cat-results { --cat: var(--action); --on-cat: var(--on-action); }
 
 @layer base {

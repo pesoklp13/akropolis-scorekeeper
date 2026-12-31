@@ -41,7 +41,7 @@ export interface Player {
   updatedAt: string
 }
 
-export type GameKind = 'akropolis' | 'bere' | 'hot'
+export type GameKind = 'akropolis' | 'bere' | 'hot' | 'points' | 'winner'
 
 /** What every finished game has in common, whichever game was played. */
 export interface ScoredGame {
@@ -124,6 +124,46 @@ export interface HotDraft {
   entry: HotRace
 }
 
+/** What makes a game on the points scorecard, which works for any game with rounds. */
+export interface PointsRules {
+  /** The name of the game, or empty. */
+  title: string
+  /** Whether the highest or the lowest total wins. */
+  best: 'high' | 'low'
+  /** The game ends once someone has this many points. `null` when the players decide. */
+  limit: number | null
+}
+
+export interface PointsGame extends ScoredGame, PointsRules {
+  rounds: BereRound[]
+}
+
+export interface PointsDraft extends PointsRules {
+  /** Becomes the id of the completed game, so one draft can never be saved twice. */
+  id: string
+  startedAt: string
+  playerIds: string[]
+  /** May also hold points of players removed mid-game, so re-adding restores them. */
+  rounds: BereRound[]
+  /** The round being entered. It counts once it is moved to `rounds`. */
+  entry: BereRound
+}
+
+/** A game where only the winner is recorded. Winners have a total of 1, everyone else 0. */
+export interface WinnerGame extends ScoredGame {
+  /** The name of the game, or empty. */
+  title: string
+}
+
+export interface WinnerDraft {
+  /** Becomes the id of the completed game, so one draft can never be saved twice. */
+  id: string
+  startedAt: string
+  playerIds: string[]
+  title: string
+  winnerIds: string[]
+}
+
 export interface GameDraft {
   /** Becomes the id of the completed game, so one draft can never be saved twice. */
   id: string
@@ -142,6 +182,8 @@ export interface Preferences {
   lastPlayerIds: string[]
   lastBerePlayerIds: string[]
   lastHotPlayerIds: string[]
+  lastPointsPlayerIds: string[]
+  lastWinnerPlayerIds: string[]
   /** The game started most recently, offered first next time. */
   lastGame: GameKind
 }
@@ -155,6 +197,10 @@ export interface AppData {
   bereDraft: BereDraft | null
   hotGames: HotGame[]
   hotDraft: HotDraft | null
+  pointsGames: PointsGame[]
+  pointsDraft: PointsDraft | null
+  winnerGames: WinnerGame[]
+  winnerDraft: WinnerDraft | null
   preferences: Preferences
 }
 
@@ -167,6 +213,10 @@ export const MAX_BERE_ROUNDS = 500
 export const MAX_HOT_PLAYERS = 20
 /** The game has enough tickets for this many. */
 export const MAX_TICKET_PLAYERS = 8
+/** For the scorecards that work for any game. */
+export const MAX_ANY_PLAYERS = 20
+export const MAX_POINTS = 99_999
+export const MAX_TITLE_LENGTH = 40
 export const RACE_COUNT = 3
 export const MAX_LEVELS = 10
 export const MAX_NAME_LENGTH = 24

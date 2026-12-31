@@ -4,7 +4,6 @@ import type { GamePoint } from '../domain/stats'
 
 const WIDTH = 340
 const HEIGHT = 170
-const PAD = { top: 12, right: 14, bottom: 24, left: 34 }
 
 /** Total score per game, oldest to newest. Tap, hover or use the arrow keys to read a game. */
 export function ProgressionChart({ points }: { points: GamePoint[] }) {
@@ -12,14 +11,19 @@ export function ProgressionChart({ points }: { points: GamePoint[] }) {
   const index = Math.min(selected, points.length - 1)
   const active = points[index]
 
-  const max = Math.max(...points.map((p) => p.total), 1)
-  const step = niceStep(max / 3)
-  const top = Math.ceil(max / step) * step
-  const ticks = Array.from({ length: Math.round(top / step) + 1 }, (_, i) => i * step)
+  const max = Math.max(...points.map((p) => p.total), 0)
+  // Some games have negative totals.
+  const min = Math.min(...points.map((p) => p.total), 0)
+  const step = niceStep((max - min) / 3)
+  const top = Math.max(Math.ceil(max / step) * step, min < 0 ? 0 : step)
+  const bottom = Math.floor(min / step) * step
+  const ticks = Array.from({ length: Math.round((top - bottom) / step) + 1 }, (_, i) => bottom + i * step)
+  const longest = Math.max(...ticks.map((tick) => String(tick).length))
+  const PAD = { top: 12, right: 14, bottom: 24, left: Math.max(34, 10 + longest * 7) }
   const plotWidth = WIDTH - PAD.left - PAD.right
   const x = (i: number) =>
     PAD.left + (points.length === 1 ? plotWidth / 2 : (i / (points.length - 1)) * plotWidth)
-  const y = (value: number) => PAD.top + (1 - value / top) * (HEIGHT - PAD.top - PAD.bottom)
+  const y = (value: number) => PAD.top + ((top - value) / (top - bottom)) * (HEIGHT - PAD.top - PAD.bottom)
 
   const pick = (event: React.PointerEvent<SVGSVGElement>) => {
     const box = event.currentTarget.getBoundingClientRect()

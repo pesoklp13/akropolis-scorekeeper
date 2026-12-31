@@ -11,8 +11,10 @@ import { HotScreen } from './screens/HotScreen'
 import { NewGameScreen } from './screens/NewGameScreen'
 import { PlayersScreen } from './screens/PlayersScreen'
 import { PlayerStatsScreen } from './screens/PlayerStatsScreen'
+import { PointsScreen } from './screens/PointsScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
 import { StatsScreen } from './screens/StatsScreen'
+import { WinnerScreen } from './screens/WinnerScreen'
 import { usePath } from './state/router'
 import { useScrollToTop } from './state/useScrollToTop'
 
@@ -35,6 +37,10 @@ function Screen({ path }: { path: string }) {
       return <BereScreen view={id} round={action} />
     case 'hot':
       return <HotScreen view={id} />
+    case 'points':
+      return <PointsScreen view={id} round={action} />
+    case 'winner':
+      return <WinnerScreen />
     case 'players':
       return <PlayersScreen />
     case 'history':
@@ -52,7 +58,7 @@ function Screen({ path }: { path: string }) {
 export function App() {
   const path = usePath()
   // Scoring gets the whole screen; the header still leads home.
-  const focused = /^\/(game|bere|hot)(\/|$)|\/edit$/.test(path)
+  const focused = /^\/(game|bere|hot|points|winner)(\/|$)|\/edit$/.test(path)
 
   useScrollToTop(path)
 

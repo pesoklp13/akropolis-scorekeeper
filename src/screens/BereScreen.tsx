@@ -12,20 +12,12 @@ import { MAX_BERE_PLAYERS, MIN_PLAYERS, type BereDraft } from '../domain/types'
 import { useApp } from '../state/context'
 import { navigate } from '../state/router'
 import { Footer } from './GameScreen'
+import { NoGame } from './NotFound'
 
 /** `view` is what follows /bere: nothing, "results", or "round" with the round's number. */
 export function BereScreen({ view, round }: { view?: string; round?: string }) {
   const draft = useApp().data.bereDraft
-  if (!draft) {
-    return (
-      <div className="mx-auto max-w-xl space-y-4">
-        <h1>No game in progress</h1>
-        <a href="#/new" className="btn btn-primary w-full">
-          New game
-        </a>
-      </div>
-    )
-  }
+  if (!draft) return <NoGame />
   const index = Number(round) - 1
   if (view === 'round' && draft.rounds[index]) return <EditRound key={index} draft={draft} index={index} />
   if (view === 'results' && draft.rounds.length > 0) return <DraftResults draft={draft} />

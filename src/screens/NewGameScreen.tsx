@@ -2,9 +2,12 @@ import { useState } from 'react'
 import { Icon, type IconName } from '../components/icons'
 import { LimitField } from '../components/LimitField'
 import { PlayerPicker } from '../components/PlayerPicker'
+import { PointsRulesField, TitleField } from '../components/PointsRulesField'
+import { byNewest } from '../domain/games'
 import { joinFewNames } from '../domain/format'
 import { defaultMode } from '../domain/hot'
 import { GAME_NAMES, lastPlayersOf, MOST_PLAYERS } from '../domain/kinds'
+import { DEFAULT_RULES, rulesOf } from '../domain/points'
 import {
   DEFAULT_BERE_LIMIT,
   MAX_TICKET_PLAYERS,
@@ -13,12 +16,14 @@ import {
   type HotMode,
 } from '../domain/types'
 import { useApp } from '../state/context'
-import { useStartBere, useStartGame, useStartHot } from '../state/useStartGame'
+import { useStartBere, useStartGame, useStartHot, useStartPoints, useStartWinner } from '../state/useStartGame'
 
 const GAMES: { kind: GameKind; icon: IconName }[] = [
   { kind: 'akropolis', icon: 'temples' },
   { kind: 'bere', icon: 'bere' },
   { kind: 'hot', icon: 'hot' },
+  { kind: 'points', icon: 'points' },
+  { kind: 'winner', icon: 'winner' },
 ]
 
 const MODES: { mode: HotMode; label: string; hint: string }[] = [
@@ -31,12 +36,16 @@ export function NewGameScreen() {
   const startGame = useStartGame()
   const startBere = useStartBere()
   const startHot = useStartHot()
+  const startPoints = useStartPoints()
+  const startWinner = useStartWinner()
   const [game, setGame] = useState(data.preferences.lastGame)
   const [chosen, setSelected] = useState<string[]>([])
   // Someone can be removed after they were chosen.
   const selected = chosen.filter((id) => !playerById(id).archived)
   const [limit, setLimit] = useState(DEFAULT_BERE_LIMIT)
 
+  const [rules, setRules] = useState(DEFAULT_RULES)
+  const [title, setTitle] = useState('')
   const [chosenMode, setMode] = useState<HotMode>('tickets')
 
   const max = MOST_PLAYERS[game]
@@ -45,6 +54,8 @@ export function NewGameScreen() {
     akropolis: data.draft && '#/game',
     bere: data.bereDraft && '#/bere',
     hot: data.hotDraft && '#/hot',
+    points: data.pointsDraft && '#/points',
+    winner: data.winnerDraft && '#/winner',
   }[game]
   // There are not enough tickets for a bigger group.
   const tooMany = selected.length > MAX_TICKET_PLAYERS
@@ -54,6 +65,8 @@ export function NewGameScreen() {
   const start = () => {
     if (game === 'bere') return startBere(selected, limit)
     if (game === 'hot') return startHot(selected, mode)
+    if (game === 'points') return startPoints(selected, rules)
+    if (game === 'winner') return startWinner(selected, title)
     return startGame(selected)
   }
 
@@ -77,6 +90,8 @@ export function NewGameScreen() {
             </button>
           ))}
         </div>
+        {game === 'points' && <p className="mt-2 text-ink-soft">For any game where you count points in rounds.</p>}
+        {game === 'winner' && <p className="mt-2 text-ink-soft">For any game. You only mark who won.</p>}
       </section>
       {inProgress && (
         <a href={inProgress} className="btn w-full">
@@ -113,6 +128,20 @@ export function NewGameScreen() {
             ))}
           </div>
         </section>
+      )}
+      {game === 'points' && (
+        <PointsRulesField
+          rules={rules}
+          onChange={setRules}
+          earlier={[...data.pointsGames].sort(byNewest).map(rulesOf)}
+        />
+      )}
+      {game === 'winner' && (
+        <TitleField
+          value={title}
+          onChange={setTitle}
+          earlier={[...data.winnerGames].sort(byNewest).map((g) => g.title)}
+        />
       )}
       {game === 'bere' && (
         <section>

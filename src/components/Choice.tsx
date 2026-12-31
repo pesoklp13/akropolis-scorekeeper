@@ -11,7 +11,7 @@ export function Choice<T extends string>({
   onChange: (value: T) => void
 }) {
   return (
-    <div className={`grid gap-2 ${options.length > 3 ? 'grid-cols-2 sm:grid-cols-4' : 'auto-cols-fr grid-flow-col'}`} role="group" aria-label={label}>
+    <div className={`grid gap-2 ${options.length > 3 ? 'grid-cols-3' : 'auto-cols-fr grid-flow-col'}`} role="group" aria-label={label}>
       {options.map(([option, text]) => (
         <button
           key={option}

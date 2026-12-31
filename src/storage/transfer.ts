@@ -9,6 +9,8 @@ import {
   type CompletedGame,
   type HotGame,
   type Player,
+  type PointsGame,
+  type WinnerGame,
 } from '../domain/types'
 import { parseData, SchemaError } from './schema'
 
@@ -65,6 +67,11 @@ export function mergeData(current: AppData, incoming: AppData) {
   const bereDraft = current.bereDraft ?? incoming.bereDraft
   const hotGames = mergeById(current.hotGames, incoming.hotGames)
   const hotDraft = current.hotDraft ?? incoming.hotDraft
+  const pointsGames = mergeById(current.pointsGames, incoming.pointsGames)
+  const pointsDraft = current.pointsDraft ?? incoming.pointsDraft
+  const winnerGames = mergeById(current.winnerGames, incoming.winnerGames)
+  const winnerDraft = current.winnerDraft ?? incoming.winnerDraft
+  const kinds = [games, bereGames, hotGames, pointsGames, winnerGames]
   const data: AppData = {
     ...current,
     players: players.items,
@@ -74,12 +81,16 @@ export function mergeData(current: AppData, incoming: AppData) {
     bereDraft: bereDraft && bereGames.items.some((g) => g.id === bereDraft.id) ? null : bereDraft,
     hotGames: hotGames.items,
     hotDraft: hotDraft && hotGames.items.some((g) => g.id === hotDraft.id) ? null : hotDraft,
+    pointsGames: pointsGames.items,
+    pointsDraft: pointsDraft && pointsGames.items.some((g) => g.id === pointsDraft.id) ? null : pointsDraft,
+    winnerGames: winnerGames.items,
+    winnerDraft: winnerDraft && winnerGames.items.some((g) => g.id === winnerDraft.id) ? null : winnerDraft,
   }
   return {
     data,
     addedPlayers: players.added,
-    addedGames: games.added + bereGames.added + hotGames.added,
-    updated: players.updated + games.updated + bereGames.updated + hotGames.updated,
+    addedGames: kinds.reduce((sum, kind) => sum + kind.added, 0),
+    updated: kinds.reduce((sum, kind) => sum + kind.updated, players.updated),
   }
 }
 
@@ -156,4 +167,34 @@ export function exportHotCsv(games: readonly HotGame[], players: readonly Player
     }),
   )
   return toCsv([header, ...rows])
+}
+
+/** One row per player per game, newest game first, with a column for every round. */
+export function exportPointsCsv(games: readonly PointsGame[], players: readonly Player[]): string {
+  const names = new Map(players.map((p) => [p.id, p.name]))
+  const columns = Array.from({ length: Math.max(0, ...games.map((g) => g.rounds.length)) }, (_, index) => index)
+  const header = [
+    'Game ID', 'Date', 'Game', 'Players', 'Wins with', 'Ends at', 'Player', 'Rank', 'Winner', 'Total',
+    ...columns.map((index) => `Round ${index + 1}`),
+  ]
+  const rows = [...games].sort(byNewest).flatMap((game) =>
+    game.results.map((r) => [
+      game.id, game.completedAt, game.title, game.playerIds.length, game.best === 'high' ? 'highest' : 'lowest',
+      game.limit ?? '', names.get(r.playerId) ?? '', r.rank, game.winnerIds.includes(r.playerId) ? 'yes' : 'no',
+      r.total, ...columns.map((index) => game.rounds[index]?.[r.playerId] ?? ''),
+    ]),
+  )
+  return toCsv([header, ...rows])
+}
+
+/** One row per player per game, newest game first. */
+export function exportWinnerCsv(games: readonly WinnerGame[], players: readonly Player[]): string {
+  const names = new Map(players.map((p) => [p.id, p.name]))
+  const rows = [...games].sort(byNewest).flatMap((game) =>
+    game.results.map((r) => [
+      game.id, game.completedAt, game.title, game.playerIds.length, names.get(r.playerId) ?? '',
+      game.winnerIds.includes(r.playerId) ? 'yes' : 'no',
+    ]),
+  )
+  return toCsv([['Game ID', 'Date', 'Game', 'Players', 'Player', 'Winner'], ...rows])
 }

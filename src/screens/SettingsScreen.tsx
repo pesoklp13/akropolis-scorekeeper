@@ -5,7 +5,16 @@ import { plural } from '../domain/format'
 import type { AppData, Theme } from '../domain/types'
 import { useApp } from '../state/context'
 import { browserStorage, RECOVERY_KEY } from '../storage/store'
-import { exportBereCsv, exportCsv, exportHotCsv, exportJson, mergeData, readBackup } from '../storage/transfer'
+import {
+  exportBereCsv,
+  exportCsv,
+  exportHotCsv,
+  exportJson,
+  exportPointsCsv,
+  exportWinnerCsv,
+  mergeData,
+  readBackup,
+} from '../storage/transfer'
 
 const THEMES: [Theme, string][] = [
   ['system', 'Match device'],
@@ -156,6 +165,24 @@ export function SettingsScreen() {
           >
             Export Hot Streak results (CSV)
           </button>
+          <button
+            className="btn"
+            disabled={data.pointsGames.length === 0}
+            onClick={() =>
+              download(`points-games-${today()}.csv`, `\uFEFF${exportPointsCsv(data.pointsGames, data.players)}`, 'text/csv')
+            }
+          >
+            Export Points results (CSV)
+          </button>
+          <button
+            className="btn"
+            disabled={data.winnerGames.length === 0}
+            onClick={() =>
+              download(`winner-games-${today()}.csv`, `\uFEFF${exportWinnerCsv(data.winnerGames, data.players)}`, 'text/csv')
+            }
+          >
+            Export Winner results (CSV)
+          </button>
           {recovery && (
             <button className="btn" onClick={() => download('scorecards-damaged-data.txt', recovery, 'text/plain')}>
               Download damaged data
@@ -191,7 +218,13 @@ export function SettingsScreen() {
           <p>
             It contains {plural(incoming.players.length, 'player')} and{' '}
             {plural(allGames(incoming).length, 'game')}
-            {incoming.draft || incoming.bereDraft || incoming.hotDraft ? ', plus an unfinished game' : ''}.
+            {incoming.draft ||
+            incoming.bereDraft ||
+            incoming.hotDraft ||
+            incoming.pointsDraft ||
+            incoming.winnerDraft
+              ? ', plus an unfinished game'
+              : ''}.
           </p>
           <p className="mt-2">
             Merging adds what is missing and keeps the most recently edited version of each record.

@@ -2,7 +2,9 @@ import { buildBereGame, finalizeRound, isBlankRound } from '../domain/bere'
 import { buildGame, completeDraft } from '../domain/games'
 import { buildHotGame, isHotOver, isRaceComplete, newRace, withHotPlayers } from '../domain/hot'
 import { isInAnyGame } from '../domain/players'
+import { buildPointsGame } from '../domain/points'
 import { emptyInputs } from '../domain/scoring'
+import { buildWinnerGame } from '../domain/winner'
 import type {
   AppData,
   BereDraft,
@@ -16,7 +18,10 @@ import type {
   HotMode,
   HotRace,
   Player,
+  PointsDraft,
+  PointsRules,
   Preferences,
+  WinnerDraft,
 } from '../domain/types'
 
 export type Action =
@@ -55,6 +60,17 @@ export type Action =
   | { type: 'discardHot' }
   | { type: 'saveHot'; now: string }
   | { type: 'updateHotGame'; id: string; races: HotRace[]; now: string }
+  | { type: 'startPoints'; id: string; playerIds: string[]; rules: PointsRules; now: string }
+  | { type: 'setPointsDraft'; draft: PointsDraft }
+  | { type: 'addPointsRound' }
+  | { type: 'discardPoints' }
+  | { type: 'savePoints'; now: string }
+  | { type: 'updatePointsGame'; id: string; rules: PointsRules; rounds: BereRound[]; now: string }
+  | { type: 'startWinner'; id: string; playerIds: string[]; title: string; now: string }
+  | { type: 'setWinnerDraft'; draft: WinnerDraft }
+  | { type: 'discardWinner' }
+  | { type: 'saveWinner'; now: string }
+  | { type: 'updateWinnerGame'; id: string; title: string; winnerIds: string[]; now: string }
   | { type: 'setPreferences'; patch: Partial<Preferences> }
   | { type: 'replaceData'; data: AppData }
 
@@ -116,6 +132,8 @@ export function reducer(state: AppData, action: Action): AppData {
           lastPlayerIds: state.preferences.lastPlayerIds.filter((id) => id !== action.id),
           lastBerePlayerIds: state.preferences.lastBerePlayerIds.filter((id) => id !== action.id),
           lastHotPlayerIds: state.preferences.lastHotPlayerIds.filter((id) => id !== action.id),
+          lastPointsPlayerIds: state.preferences.lastPointsPlayerIds.filter((id) => id !== action.id),
+          lastWinnerPlayerIds: state.preferences.lastWinnerPlayerIds.filter((id) => id !== action.id),
         },
       }
     }
@@ -186,6 +204,8 @@ export function reducer(state: AppData, action: Action): AppData {
         games: state.games.filter((g) => g.id !== action.id),
         bereGames: state.bereGames.filter((g) => g.id !== action.id),
         hotGames: state.hotGames.filter((g) => g.id !== action.id),
+        pointsGames: state.pointsGames.filter((g) => g.id !== action.id),
+        winnerGames: state.winnerGames.filter((g) => g.id !== action.id),
       }
     case 'startBere':
       return {
@@ -313,6 +333,100 @@ export function reducer(state: AppData, action: Action): AppData {
         ...state,
         hotGames: state.hotGames.map((g) =>
           g.id === action.id ? buildHotGame({ ...g, updatedAt: action.now }, action.races) : g,
+        ),
+      }
+    case 'startPoints':
+      return {
+        ...state,
+        pointsDraft: {
+          id: action.id,
+          startedAt: action.now,
+          playerIds: action.playerIds,
+          ...action.rules,
+          rounds: [],
+          entry: {},
+        },
+        preferences: { ...state.preferences, lastPointsPlayerIds: action.playerIds, lastGame: 'points' },
+      }
+    case 'setPointsDraft': {
+      if (state.pointsDraft?.id !== action.draft.id) return state
+      const { playerIds, rounds } = action.draft
+      return {
+        ...state,
+        pointsDraft: {
+          ...action.draft,
+          // Points of players who left stay in the rounds, so adding them again restores them.
+          rounds: rounds.map((round) => ({ ...round, ...finalizeRound(playerIds, round) })),
+        },
+        preferences: { ...state.preferences, lastPointsPlayerIds: playerIds },
+      }
+    }
+    case 'addPointsRound': {
+      // Adding clears the entry, so a second press finds nothing to add.
+      const draft = state.pointsDraft
+      if (!draft || isBlankRound(draft.playerIds, draft.entry)) return state
+      const rounds = [...draft.rounds, finalizeRound(draft.playerIds, draft.entry)]
+      return { ...state, pointsDraft: { ...draft, rounds, entry: {} } }
+    }
+    case 'discardPoints':
+      return { ...state, pointsDraft: null }
+    case 'savePoints': {
+      const draft = state.pointsDraft
+      if (!draft || draft.rounds.length === 0) return state
+      const game = buildPointsGame({ ...draft, completedAt: action.now, updatedAt: action.now }, draft.rounds)
+      return {
+        ...state,
+        pointsDraft: null,
+        pointsGames: [...state.pointsGames.filter((g) => g.id !== game.id), game],
+      }
+    }
+    case 'updatePointsGame':
+      return {
+        ...state,
+        pointsGames: state.pointsGames.map((g) =>
+          g.id === action.id ? buildPointsGame({ ...g, ...action.rules, updatedAt: action.now }, action.rounds) : g,
+        ),
+      }
+    case 'startWinner':
+      return {
+        ...state,
+        winnerDraft: {
+          id: action.id,
+          startedAt: action.now,
+          playerIds: action.playerIds,
+          title: action.title,
+          winnerIds: [],
+        },
+        preferences: { ...state.preferences, lastWinnerPlayerIds: action.playerIds, lastGame: 'winner' },
+      }
+    case 'setWinnerDraft': {
+      if (state.winnerDraft?.id !== action.draft.id) return state
+      const { playerIds, winnerIds } = action.draft
+      return {
+        ...state,
+        winnerDraft: { ...action.draft, winnerIds: winnerIds.filter((id) => playerIds.includes(id)) },
+        preferences: { ...state.preferences, lastWinnerPlayerIds: playerIds },
+      }
+    }
+    case 'discardWinner':
+      return { ...state, winnerDraft: null }
+    case 'saveWinner': {
+      const draft = state.winnerDraft
+      if (!draft || draft.winnerIds.length === 0) return state
+      const game = buildWinnerGame({ ...draft, completedAt: action.now, updatedAt: action.now }, draft.winnerIds)
+      return {
+        ...state,
+        winnerDraft: null,
+        winnerGames: [...state.winnerGames.filter((g) => g.id !== game.id), game],
+      }
+    }
+    case 'updateWinnerGame':
+      return {
+        ...state,
+        winnerGames: state.winnerGames.map((g) =>
+          g.id === action.id
+            ? buildWinnerGame({ ...g, title: action.title, updatedAt: action.now }, action.winnerIds)
+            : g,
         ),
       }
     case 'setPreferences':

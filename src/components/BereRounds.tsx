@@ -76,7 +76,7 @@ export function RoundTable({
         <caption className="px-3 pt-2 text-left font-display text-xl font-bold">{title}</caption>
         <thead>
           <tr className="align-bottom text-sm">
-            <th scope="col" className="sticky left-0 bg-slab px-3 py-1 text-left font-normal text-ink-soft">
+            <th scope="col" className="sticky left-0 bg-slab px-3 py-1 text-left font-normal whitespace-nowrap text-ink-soft">
               Round
             </th>
             {playerIds.map((id) => (
