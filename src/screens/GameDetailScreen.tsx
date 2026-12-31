@@ -1,3 +1,4 @@
+import { GaudiResults } from '../components/GaudiResults'
 import { BereResults } from '../components/BereResults'
 import { RoundTable } from '../components/BereRounds'
 import { PointsResults } from '../components/PointsResults'
@@ -6,12 +7,13 @@ import { Results, Winner } from '../components/Results'
 import { SetLink } from '../components/SetLink'
 import { ShareButton } from '../components/ShareButton'
 import { formatDateTime, joinNames, shareText, shareTotalsText, shareWinnerText } from '../domain/format'
-import { allGames, isBereGame, isHotGame, isPointsGame, isWinnerGame, titleOf } from '../domain/kinds'
+import { allGames, isBereGame, isGaudiGame, isHotGame, isPointsGame, isWinnerGame, titleOf } from '../domain/kinds'
+import { gaudiDetail } from '../domain/gaudi'
 import { partScores, rulesOf } from '../domain/points'
 import type { CompletedGame } from '../domain/types'
 import { useApp } from '../state/context'
 import { navigate } from '../state/router'
-import { useStartBere, useStartGame, useStartHot, useStartPoints, useStartWinner } from '../state/useStartGame'
+import { useStartBere, useStartGame, useStartGaudi, useStartHot, useStartPoints, useStartWinner } from '../state/useStartGame'
 import { NotFound } from './NotFound'
 
 export function GameDetailScreen({ id }: { id: string }) {
@@ -19,6 +21,7 @@ export function GameDetailScreen({ id }: { id: string }) {
   const startGame = useStartGame()
   const startBere = useStartBere()
   const startHot = useStartHot()
+  const startGaudi = useStartGaudi()
   const startPoints = useStartPoints()
   const startWinner = useStartWinner()
   const game = allGames(data).find((g) => g.id === id)
@@ -26,14 +29,16 @@ export function GameDetailScreen({ id }: { id: string }) {
 
   const bere = isBereGame(game) ? game : null
   const hot = isHotGame(game) ? game : null
+  const gaudi = isGaudiGame(game) ? game : null
   const points = isPointsGame(game) ? game : null
   const winner = isWinnerGame(game) ? game : null
-  const akropolis = bere || hot || points || winner ? null : (game as CompletedGame)
+  const akropolis = bere || hot || gaudi || points || winner ? null : (game as CompletedGame)
   const nameOf = (playerId: string) => playerById(playerId).name
 
   const rematch = () => {
     if (bere) return startBere(bere.playerIds, bere.limit)
     if (hot) return startHot(hot.playerIds, hot.mode)
+    if (gaudi) return startGaudi(gaudi.playerIds, gaudi.expert)
     if (points) return startPoints(points.playerIds, rulesOf(points))
     if (winner) return startWinner(winner.playerIds, winner.title)
     return startGame(game.playerIds)
@@ -68,6 +73,7 @@ export function GameDetailScreen({ id }: { id: string }) {
         </>
       )}
       {hot && <HotResults mode={hot.mode} races={hot.races} results={hot.results} />}
+      {gaudi && <GaudiResults {...gaudi} />}
       {points && (
         <>
           <PointsResults results={points.results} best={points.best} rounds={points.rounds} parts={points.parts} />
@@ -99,12 +105,12 @@ export function GameDetailScreen({ id }: { id: string }) {
               : winner
                 ? shareWinnerText(winner, nameOf, game.completedAt)
                 : shareTotalsText(
-                    hot ? 'hot' : points ? 'points' : 'bere',
+                    hot ? 'hot' : gaudi ? 'gaudi' : points ? 'points' : 'bere',
                     game.results,
                     nameOf,
                     game.completedAt,
                     titleOf(game),
-                    points ? partScores(points) : undefined,
+                    points ? partScores(points) : gaudi ? gaudiDetail(gaudi) : undefined,
                   )
           }
         />

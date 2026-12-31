@@ -71,6 +71,20 @@ export function useStartHot(): (playerIds: string[], mode: HotMode) => Promise<v
   )
 }
 
+/** Starts scoring a new game of Gaudi. */
+export function useStartGaudi(): (playerIds: string[], expert: boolean) => Promise<void> {
+  const { data, dispatch } = useApp()
+  const canStart = useCanStart()
+  return useCallback(
+    async (playerIds, expert) => {
+      if (!(await canStart(playerIds, data.gaudiDraft !== null))) return
+      dispatch({ type: 'startGaudi', id: newId(), playerIds, expert, now: new Date().toISOString() })
+      navigate('/gaudi')
+    },
+    [data.gaudiDraft, dispatch, canStart],
+  )
+}
+
 /** The set a new game belongs to. With a title, the set starts together with the game. */
 export interface SetChoice {
   id: string

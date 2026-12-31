@@ -9,28 +9,30 @@ import { allGames, GAME_NAMES, lastPlayersOf } from '../domain/kinds'
 import { DEFAULT_RULES, isPointsOver, roundName, rulesOf } from '../domain/points'
 import { DEFAULT_BERE_LIMIT, MAX_TICKET_PLAYERS, MIN_PLAYERS } from '../domain/types'
 import { useApp } from '../state/context'
-import { useStartBere, useStartGame, useStartHot, useStartPoints, useStartWinner } from '../state/useStartGame'
+import { useStartBere, useStartGame, useStartGaudi, useStartHot, useStartPoints, useStartWinner } from '../state/useStartGame'
 
 export function HomeScreen() {
   const { data, playerById } = useApp()
   const startGame = useStartGame()
   const startBere = useStartBere()
   const startHot = useStartHot()
+  const startGaudi = useStartGaudi()
   const startPoints = useStartPoints()
   const startWinner = useStartWinner()
-  const { draft, bereDraft, bereGames, hotDraft, hotGames, pointsDraft, winnerDraft, preferences } = data
+  const { draft, bereDraft, bereGames, hotDraft, hotGames, gaudiDraft, gaudiGames, pointsDraft, winnerDraft, preferences } = data
   const games = allGames(data).sort(byNewest)
   const names = (ids: string[]) => joinFewNames(ids.map((id) => playerById(id).name))
   const { lastGame } = preferences
   const lastPoints = [...data.pointsGames].sort(byNewest)[0]
   const lastTitle = [...data.winnerGames].sort(byNewest)[0]?.title ?? ''
-  const lastName = { points: lastPoints?.title, winner: lastTitle, akropolis: '', bere: '', hot: '' }[lastGame]
+  const lastName = { points: lastPoints?.title, winner: lastTitle, akropolis: '', bere: '', hot: '', gaudi: '' }[lastGame]
   const lastPlayers = lastPlayersOf(preferences, lastGame).filter((id) => !playerById(id).archived)
   const playAgain = () => {
     if (lastGame === 'akropolis') return startGame(lastPlayers)
     if (lastGame === 'bere') {
       return startBere(lastPlayers, [...bereGames].sort(byNewest)[0]?.limit ?? DEFAULT_BERE_LIMIT)
     }
+    if (lastGame === 'gaudi') return startGaudi(lastPlayers, [...gaudiGames].sort(byNewest)[0]?.expert ?? false)
     if (lastGame === 'points') return startPoints(lastPlayers, lastPoints ? rulesOf(lastPoints) : DEFAULT_RULES)
     if (lastGame === 'winner') return startWinner(lastPlayers, lastTitle)
     const lastMode = [...hotGames].sort(byNewest)[0]?.mode
@@ -82,6 +84,15 @@ export function HomeScreen() {
           </a>
         </section>
       )}
+      {gaudiDraft && (
+        <section className="slab border-2 border-ink p-4">
+          <h2>Gaudi in progress</h2>
+          <p className="mb-3 text-ink-soft">{names(gaudiDraft.playerIds)}</p>
+          <a href="#/gaudi" className="btn btn-primary w-full text-lg">
+            Resume Gaudi
+          </a>
+        </section>
+      )}
       {pointsDraft && (
         <section className="slab border-2 border-ink p-4">
           <h2>{pointsDraft.title.trim() || 'Points game'} in progress</h2>
@@ -108,12 +119,12 @@ export function HomeScreen() {
       )}
       <SetProgress />
       <section className="grid gap-2">
-        <a href="#/new" className={`btn min-h-14 text-lg ${draft || bereDraft || hotDraft || pointsDraft || winnerDraft || data.sets.some((s) => !s.completedAt) ? '' : 'btn-primary'}`}>
+        <a href="#/new" className={`btn min-h-14 text-lg ${draft || bereDraft || hotDraft || gaudiDraft || pointsDraft || winnerDraft || data.sets.some((s) => !s.completedAt) ? '' : 'btn-primary'}`}>
           New game
         </a>
         {lastPlayers.length >= MIN_PLAYERS && (
           <button className="btn min-h-14" onClick={playAgain}>
-            Play {lastName ? `${lastName} ` : lastGame === 'bere' || lastGame === 'hot' ? `${GAME_NAMES[lastGame]} ` : ''}again with {names(lastPlayers)}
+            Play {lastName ? `${lastName} ` : lastGame === 'bere' || lastGame === 'hot' || lastGame === 'gaudi' ? `${GAME_NAMES[lastGame]} ` : ''}again with {names(lastPlayers)}
           </button>
         )}
       </section>
@@ -135,7 +146,7 @@ export function HomeScreen() {
         )}
       </section>
       <p className="text-sm text-ink-soft">
-        An unofficial fan-made utility, not affiliated with Gigamic, AMIGO or CMYK.
+        An unofficial fan-made utility, not affiliated with Gigamic, AMIGO, CMYK or Devir.
       </p>
     </div>
   )

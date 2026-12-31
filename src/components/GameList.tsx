@@ -4,7 +4,7 @@ import { gamesInSet, setName, standingsOf, type Standing } from '../domain/sets'
 import type { GameSet, ScoredGame } from '../domain/types'
 import { useApp } from '../state/context'
 
-const KIND_COLORS = { akropolis: 'text-ink-soft', bere: 'text-bere', hot: 'text-hot', points: 'text-points', winner: 'text-winner' }
+const KIND_COLORS = { akropolis: 'text-ink-soft', bere: 'text-bere', hot: 'text-hot', gaudi: 'text-gaudi', points: 'text-points', winner: 'text-winner' }
 
 /** Sets and their results. The newest comes first. */
 export function SetList({ sets }: { sets: GameSet[] }) {

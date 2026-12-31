@@ -2,6 +2,7 @@ import { buildBereGame, finalizeRound, isBlankRound } from '../domain/bere'
 import { buildGame, completeDraft } from '../domain/games'
 import { buildHotGame, isHotOver, isRaceComplete, newRace, withHotPlayers } from '../domain/hot'
 import { isInAnyGame } from '../domain/players'
+import { buildGaudiGame } from '../domain/gaudi'
 import { buildPointsGame, isPointsOver } from '../domain/points'
 import { emptyInputs } from '../domain/scoring'
 import { buildWinnerGame } from '../domain/winner'
@@ -19,6 +20,8 @@ import type {
   HotMode,
   HotRace,
   Player,
+  GaudiDraft,
+  GaudiInput,
   PointsDraft,
   PointsRules,
   Preferences,
@@ -61,6 +64,11 @@ export type Action =
   | { type: 'discardHot' }
   | { type: 'saveHot'; now: string }
   | { type: 'updateHotGame'; id: string; races: HotRace[]; now: string }
+  | { type: 'startGaudi'; id: string; playerIds: string[]; expert: boolean; now: string }
+  | { type: 'setGaudiDraft'; draft: GaudiDraft }
+  | { type: 'discardGaudi' }
+  | { type: 'saveGaudi'; now: string }
+  | { type: 'updateGaudiGame'; id: string; expert: boolean; inputs: Record<string, GaudiInput>; now: string }
   | { type: 'startPoints'; id: string; playerIds: string[]; rules: PointsRules; setId?: string | null; now: string }
   | { type: 'setPointsDraft'; draft: PointsDraft }
   | { type: 'addPointsRound' }
@@ -136,6 +144,7 @@ export function reducer(state: AppData, action: Action): AppData {
           lastPlayerIds: state.preferences.lastPlayerIds.filter((id) => id !== action.id),
           lastBerePlayerIds: state.preferences.lastBerePlayerIds.filter((id) => id !== action.id),
           lastHotPlayerIds: state.preferences.lastHotPlayerIds.filter((id) => id !== action.id),
+          lastGaudiPlayerIds: state.preferences.lastGaudiPlayerIds.filter((id) => id !== action.id),
           lastPointsPlayerIds: state.preferences.lastPointsPlayerIds.filter((id) => id !== action.id),
           lastWinnerPlayerIds: state.preferences.lastWinnerPlayerIds.filter((id) => id !== action.id),
         },
@@ -208,6 +217,7 @@ export function reducer(state: AppData, action: Action): AppData {
         games: state.games.filter((g) => g.id !== action.id),
         bereGames: state.bereGames.filter((g) => g.id !== action.id),
         hotGames: state.hotGames.filter((g) => g.id !== action.id),
+        gaudiGames: state.gaudiGames.filter((g) => g.id !== action.id),
         pointsGames: state.pointsGames.filter((g) => g.id !== action.id),
         winnerGames: state.winnerGames.filter((g) => g.id !== action.id),
       }
@@ -337,6 +347,42 @@ export function reducer(state: AppData, action: Action): AppData {
         ...state,
         hotGames: state.hotGames.map((g) =>
           g.id === action.id ? buildHotGame({ ...g, updatedAt: action.now }, action.races) : g,
+        ),
+      }
+    case 'startGaudi':
+      return {
+        ...state,
+        gaudiDraft: {
+          id: action.id, startedAt: action.now, playerIds: action.playerIds, expert: action.expert, inputs: {},
+        },
+        preferences: { ...state.preferences, lastGaudiPlayerIds: action.playerIds, lastGame: 'gaudi' },
+      }
+    case 'setGaudiDraft':
+      if (state.gaudiDraft?.id !== action.draft.id) return state
+      return {
+        ...state,
+        gaudiDraft: action.draft,
+        preferences: { ...state.preferences, lastGaudiPlayerIds: action.draft.playerIds },
+      }
+    case 'discardGaudi':
+      return { ...state, gaudiDraft: null }
+    case 'saveGaudi': {
+      const draft = state.gaudiDraft
+      if (!draft) return state
+      const game = buildGaudiGame({ ...draft, completedAt: action.now, updatedAt: action.now }, draft.inputs)
+      return {
+        ...state,
+        gaudiDraft: null,
+        gaudiGames: [...state.gaudiGames.filter((g) => g.id !== game.id), game],
+      }
+    }
+    case 'updateGaudiGame':
+      return {
+        ...state,
+        gaudiGames: state.gaudiGames.map((g) =>
+          g.id === action.id
+            ? buildGaudiGame({ ...g, expert: action.expert, updatedAt: action.now }, action.inputs)
+            : g,
         ),
       }
     case 'startPoints':

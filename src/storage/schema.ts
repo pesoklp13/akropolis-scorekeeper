@@ -2,6 +2,7 @@ import { buildBereGame } from '../domain/bere'
 import { buildGame } from '../domain/games'
 import { buildHotGame, isHotOver, isLastRace, isRaceComplete, slotsFor } from '../domain/hot'
 import { GAME_KINDS } from '../domain/kinds'
+import { buildGaudiGame } from '../domain/gaudi'
 import { buildPointsGame } from '../domain/points'
 import { buildWinnerGame } from '../domain/winner'
 import {
@@ -36,6 +37,9 @@ import {
   type HotBet,
   type HotBets,
   type HotDraft,
+  type GaudiDraft,
+  type GaudiGame,
+  type GaudiInput,
   type HotGame,
   type HotMode,
   type HotRace,
@@ -50,7 +54,7 @@ import {
 } from '../domain/types'
 import { heightWeightedValue } from '../domain/scoring'
 
-export const SCHEMA_VERSION = 6
+export const SCHEMA_VERSION = 7
 
 type Json = Record<string, unknown>
 export type Migrations = Record<number, (data: Json) => Json>
@@ -109,6 +113,13 @@ export const MIGRATIONS: Migrations = {
       pointsDraft: inRounds(data.pointsDraft),
     }
   },
+  // 7 added Gaudi.
+  6: (data) => ({
+    ...data,
+    gaudiGames: [],
+    gaudiDraft: null,
+    preferences: isObject(data.preferences) ? { ...data.preferences, lastGaudiPlayerIds: [] } : data.preferences,
+  }),
 }
 
 export class SchemaError extends Error {}
@@ -143,6 +154,8 @@ export const emptyData = (): AppData => ({
   bereDraft: null,
   hotGames: [],
   hotDraft: null,
+  gaudiGames: [],
+  gaudiDraft: null,
   pointsGames: [],
   pointsDraft: null,
   winnerGames: [],
@@ -153,6 +166,7 @@ export const emptyData = (): AppData => ({
     lastPlayerIds: [],
     lastBerePlayerIds: [],
     lastHotPlayerIds: [],
+    lastGaudiPlayerIds: [],
     lastPointsPlayerIds: [],
     lastWinnerPlayerIds: [],
     lastGame: 'akropolis',
@@ -343,6 +357,41 @@ function parseHotDraft(x: unknown, known: ReadonlySet<string>): HotDraft | null 
   return { id: x.id, startedAt: x.startedAt, ...core, entry }
 }
 
+function parseGaudiInput(x: unknown): GaudiInput | null {
+  if (!isObject(x) || !isObject(x.tracks) || !Array.isArray(x.groups)) return null
+  const { nature, catalonia, religion } = x.tracks
+  if (!isEntry(nature) || !isEntry(catalonia) || !isEntry(religion)) return null
+  if (x.groups.length !== 3 || !x.groups.every(isEntry)) return null
+  return { tracks: { nature, catalonia, religion }, groups: x.groups }
+}
+
+/** Players without inputs are fine: they have not been entered yet. */
+function parseGaudiCore(x: Json, known: ReadonlySet<string>) {
+  const playerIds = parsePlayerIds(x.playerIds, known, MAX_PLAYERS)
+  if (!playerIds || typeof x.expert !== 'boolean' || !isObject(x.inputs)) return null
+  const inputs: [string, GaudiInput][] = []
+  for (const [id, value] of Object.entries(x.inputs)) {
+    const input = parseGaudiInput(value)
+    if (!isId(id) || !input) return null
+    inputs.push([id, input])
+  }
+  return { playerIds, expert: x.expert, inputs: Object.fromEntries(inputs) }
+}
+
+function parseGaudiGame(x: unknown, known: ReadonlySet<string>): GaudiGame | null {
+  if (!isObject(x) || !isId(x.id) || !isDate(x.completedAt) || !isDate(x.updatedAt)) return null
+  const core = parseGaudiCore(x, known)
+  if (!core || !core.playerIds.every((id) => Object.hasOwn(core.inputs, id))) return null
+  const { inputs, ...rest } = core
+  return buildGaudiGame({ id: x.id, completedAt: x.completedAt, updatedAt: x.updatedAt, ...rest }, inputs)
+}
+
+function parseGaudiDraft(x: unknown, known: ReadonlySet<string>): GaudiDraft | null {
+  if (!isObject(x) || !isId(x.id) || !isDate(x.startedAt)) return null
+  const core = parseGaudiCore(x, known)
+  return core && { id: x.id, startedAt: x.startedAt, ...core }
+}
+
 /** Points can be negative in some games. */
 const isPointsEntry = (x: unknown): x is number | null =>
   x === null || (typeof x === 'number' && Number.isInteger(x) && Math.abs(x) <= MAX_POINTS)
@@ -434,6 +483,7 @@ function parseWinnerDraft(
 function parsePreferences(x: unknown, known: ReadonlySet<string>): Preferences | null {
   if (!isObject(x) || !Array.isArray(x.lastPlayerIds)) return null
   if (!Array.isArray(x.lastBerePlayerIds) || !Array.isArray(x.lastHotPlayerIds)) return null
+  if (!Array.isArray(x.lastGaudiPlayerIds)) return null
   if (!Array.isArray(x.lastPointsPlayerIds) || !Array.isArray(x.lastWinnerPlayerIds)) return null
   const lastGame = GAME_KINDS.find((kind) => kind === x.lastGame)
   if (!lastGame) return null
@@ -444,6 +494,7 @@ function parsePreferences(x: unknown, known: ReadonlySet<string>): Preferences |
     lastPlayerIds: x.lastPlayerIds.filter(isKnown).slice(0, MAX_PLAYERS),
     lastBerePlayerIds: x.lastBerePlayerIds.filter(isKnown).slice(0, MAX_BERE_PLAYERS),
     lastHotPlayerIds: x.lastHotPlayerIds.filter(isKnown).slice(0, MAX_HOT_PLAYERS),
+    lastGaudiPlayerIds: x.lastGaudiPlayerIds.filter(isKnown).slice(0, MAX_PLAYERS),
     lastPointsPlayerIds: x.lastPointsPlayerIds.filter(isKnown).slice(0, MAX_ANY_PLAYERS),
     lastWinnerPlayerIds: x.lastWinnerPlayerIds.filter(isKnown).slice(0, MAX_ANY_PLAYERS),
     lastGame,
@@ -504,6 +555,13 @@ export function parseData(raw: unknown): { data: AppData; problems: string[] } {
     if (!hotDraft) problems.push('The unfinished Hot Streak game is not valid.')
     else if (hotGames.some((g) => g.id === hotDraft?.id)) hotDraft = null
   }
+  const gaudiGames = parseList(source.gaudiGames, 'Gaudi game', (x) => parseGaudiGame(x, known), problems)
+  let gaudiDraft: GaudiDraft | null = null
+  if (source.gaudiDraft !== null && source.gaudiDraft !== undefined) {
+    gaudiDraft = parseGaudiDraft(source.gaudiDraft, known)
+    if (!gaudiDraft) problems.push('The unfinished Gaudi game is not valid.')
+    else if (gaudiGames.some((g) => g.id === gaudiDraft?.id)) gaudiDraft = null
+  }
   const sets = parseList(source.sets, 'set', (x) => parseSet(x, known), problems)
   const setIds = new Set(sets.map((s) => s.id))
   const pointsGames = parseList(
@@ -539,6 +597,8 @@ export function parseData(raw: unknown): { data: AppData; problems: string[] } {
       bereDraft,
       hotGames,
       hotDraft,
+      gaudiGames,
+      gaudiDraft,
       pointsGames,
       pointsDraft,
       winnerGames,

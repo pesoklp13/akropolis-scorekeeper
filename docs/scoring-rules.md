@@ -79,6 +79,20 @@ rounded down:
 In the third race the app doubles the player's own share of the pot, not the pot. That is our reading of
 the rule. The limit of 20 players is the app's own.
 
+## Gaudi
+
+Scored once, at the end of a game with 2 to 4 players. The solo mode is not covered.
+
+1. Each player enters their points on the Nature, Catalonia and Religion tracks, and the number of tiles
+   in their three biggest groups of one color. The app sorts the groups by size.
+2. Casual rules: the total is the two least advanced tracks, plus the tiles in the second and third
+   biggest groups.
+3. Expert rules: the least advanced track and the third biggest group count double.
+4. The highest total wins. On a tie, the most advanced single track wins, and players level on that too
+   share the rank.
+
+The rules summary does not say what happens with fewer than three groups. The app counts a missing group as 0.
+
 ## Points
 
 For any game with 2 to 20 players that counts points in rounds, or in named parts such as Color or Village.
@@ -111,5 +125,9 @@ win counts for everyone who shares it, and players with equally many wins share 
   hosted by a retailer: betting, payouts, doubling and the big group variant.
 - [Hot Streak rules and questions](https://www.rulespal.com/hot-streak/rulebook): splitting a pot, ticket
   combinations and ties.
+
+- [Gaudi rulebook summary](https://rulespal.com/gaudi/rulebook): final scoring, expert rules and ties.
+- [Gaudi on Board Game Arena](https://en.boardgamearena.com/gamepanel?game=gaudi): the two lowest tracks,
+  number of players, designer and publisher.
 
 Checked on 31 December 2026.

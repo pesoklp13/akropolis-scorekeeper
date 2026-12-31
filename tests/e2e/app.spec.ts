@@ -471,6 +471,61 @@ test('counts named parts of the score', async ({ page }) => {
   await expect(page.getByLabel('Name of part 3')).toHaveValue('Bonus')
 })
 
+test('scores Gaudi, picks what counts and breaks ties', async ({ page }) => {
+  await page.goto('./#/new')
+  await page.getByRole('button', { name: 'Gaudi', exact: true }).click()
+  for (const name of ['Anna', 'Ben', 'Cleo', 'Dana']) await addPlayer(page, name)
+  await expect(page.getByText('Choose 2 to 4 players. 4 chosen.')).toBeVisible()
+  await page.getByRole('button', { name: 'Start game' }).click()
+  await expect(page.getByRole('button', { name: 'Results' })).toBeDisabled()
+  const enter = async (name: string, tracks: number[], groups: number[]) => {
+    for (const [i, track] of ['Nature', 'Catalonia', 'Religion'].entries()) {
+      await page.getByLabel(`${name} ${track}`, { exact: true }).fill(String(tracks[i]))
+    }
+    for (const [i, tiles] of groups.entries()) {
+      await page.getByLabel(`${name} color group ${i + 1}`, { exact: true }).fill(String(tiles))
+    }
+  }
+  await enter('Anna', [31, 50, 33], [4, 6, 6])
+  await expect(page.getByLabel('Anna total')).toHaveText('74')
+  await expect(page.getByText("Catalonia is the furthest, so it doesn't count.")).toBeVisible()
+  await enter('Ben', [60, 30, 34], [6, 9, 4])
+  await enter('Cleo', [10, 20, 30], [3, 2])
+  await expectNoSidewaysScroll(page)
+
+  await page.goto('./#/')
+  await page.reload()
+  await page.getByRole('link', { name: 'Resume Gaudi' }).click()
+  await page.getByRole('button', { name: 'Change the rules or players' }).click()
+  await page.getByRole('button', { name: 'Dana', exact: true }).click()
+  await page.getByRole('button', { name: 'Done changing the game' }).click()
+  await page.getByRole('button', { name: 'Results' }).click()
+  await expect(page.getByText('1 empty field counts as 0.')).toBeVisible()
+  await expect(page.getByTestId('winner')).toHaveText('Ben wins')
+  await expect(page.getByText('74 points. The tie was broken by the most advanced track (60).')).toBeVisible()
+  await expect(page.getByRole('row', { name: /^Total/ })).toHaveText('Total747432')
+  await expectNoSidewaysScroll(page)
+  await page.getByRole('button', { name: 'Save game' }).click()
+
+  await page.getByRole('link', { name: 'Edit scores' }).click()
+  await page.getByRole('button', { name: 'Expert' }).click()
+  // 2 × 31 + 33 + 6 + 2 × 4
+  await expect(page.getByLabel('Anna total')).toHaveText('109')
+  await page.getByRole('button', { name: 'Save changes' }).click()
+  await expect(page.getByTestId('winner')).toHaveText('Anna wins')
+
+  await page.goto('./#/history')
+  await page.reload()
+  await page.getByRole('button', { name: 'Gaudi', exact: true }).click()
+  await expect(page.getByText('1 game', { exact: true })).toBeVisible()
+  await page.goto('./#/stats')
+  await expect(page.getByRole('list', { name: 'Records' })).toContainText('Anna, 109 points')
+  await page.goto('./#/settings')
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Export Gaudi results (CSV)' }).click()
+  expect(await readFile((await (await download).path())!, 'utf8')).toContain('3,expert,Anna,1,yes,109,31,50,33,6,6,4')
+})
+
 test('marks only the winner of a game', async ({ page }) => {
   await page.goto('./#/new')
   await page.getByRole('button', { name: 'Winner', exact: true }).click()
