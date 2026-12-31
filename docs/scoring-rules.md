@@ -81,11 +81,12 @@ the rule. The limit of 20 players is the app's own.
 
 ## Points
 
-For any game with 2 to 20 players that counts points in rounds.
+For any game with 2 to 20 players that counts points in rounds, or in named parts such as Color or Village.
 
 1. Each round adds every player's points to their total. Points can be negative, and blanks count as 0.
 2. You choose whether the highest or the lowest total wins. Players with equal totals share the rank.
 3. The game ends when you end it, or after the round in which someone reaches a limit you set.
+4. A game in parts has no rounds and no limit. You count every part once, in order, and the total is their sum.
 
 ## Winner
 

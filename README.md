@@ -19,8 +19,8 @@ history and statistics, and works offline. The repository and web address still 
   (60 by default)
 - Hot Streak for 2 to 20 players: everyone's bets and payouts over three races, with the real tickets
   (up to 8 players) or with shared pots for bigger groups
-- Points for any game with 2 to 20 players: points per round, the highest or lowest total wins, and
-  an optional limit that ends the game
+- Points for any game with 2 to 20 players: points per round or per named part of the
+  score, the highest or lowest total wins, and an optional limit that ends a game in rounds
 - Winner for any game with 2 to 20 players: only marks who won, shared wins included
 - Sets: several Points and Winner games that count towards one overall winner
 - Unfinished games are saved after every change and can be resumed

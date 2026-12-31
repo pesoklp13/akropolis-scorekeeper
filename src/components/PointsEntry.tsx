@@ -10,17 +10,20 @@ export function PointsEntry({
   otherRounds,
   round,
   number,
+  part,
   onChange,
 }: {
   playerIds: string[]
   otherRounds: BereRound[]
   round: BereRound
   number: number
+  /** The part of the score being entered, instead of a round. */
+  part?: string
   onChange: (playerId: string, points: Entry) => void
 }) {
   const { playerById } = useApp()
   return (
-    <section className="slab divide-y divide-line px-3" aria-label={`Round ${number} points`}>
+    <section className="slab divide-y divide-line px-3" aria-label={part ? `${part} points` : `Round ${number} points`}>
       {playerIds.map((id) => {
         const player = playerById(id)
         return (
@@ -36,7 +39,7 @@ export function PointsEntry({
               </div>
             </div>
             <SignedField
-              label={`${player.name} points in round ${number}`}
+              label={part ? `${player.name} points for ${part}` : `${player.name} points in round ${number}`}
               value={round[id] ?? null}
               onChange={(points) => onChange(id, points)}
             />

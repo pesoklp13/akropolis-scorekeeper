@@ -16,6 +16,8 @@ import {
   MAX_NAME_LENGTH,
   MAX_NOTES_LENGTH,
   MAX_PLAYERS,
+  MAX_PART_LENGTH,
+  MAX_PARTS,
   MAX_POINTS,
   MAX_TICKET_PLAYERS,
   MAX_TITLE_LENGTH,
@@ -48,7 +50,7 @@ import {
 } from '../domain/types'
 import { heightWeightedValue } from '../domain/scoring'
 
-export const SCHEMA_VERSION = 5
+export const SCHEMA_VERSION = 6
 
 type Json = Record<string, unknown>
 export type Migrations = Record<number, (data: Json) => Json>
@@ -96,6 +98,15 @@ export const MIGRATIONS: Migrations = {
       pointsDraft: alone(data.pointsDraft),
       winnerGames: allAlone(data.winnerGames),
       winnerDraft: alone(data.winnerDraft),
+    }
+  },
+  // 6 added named parts of the score.
+  5: (data) => {
+    const inRounds = (x: unknown) => (isObject(x) ? { ...x, parts: null } : x)
+    return {
+      ...data,
+      pointsGames: Array.isArray(data.pointsGames) ? data.pointsGames.map(inRounds) : data.pointsGames,
+      pointsDraft: inRounds(data.pointsDraft),
     }
   },
 }
@@ -338,6 +349,12 @@ const isPointsEntry = (x: unknown): x is number | null =>
 
 const isTitle = (x: unknown): x is string => typeof x === 'string' && x.length <= MAX_TITLE_LENGTH
 
+const isParts = (x: unknown): x is string[] =>
+  Array.isArray(x) &&
+  x.length > 0 &&
+  x.length <= MAX_PARTS &&
+  x.every((part) => typeof part === 'string' && part.length <= MAX_PART_LENGTH)
+
 function parseSet(x: unknown, known: ReadonlySet<string>): GameSet | null {
   if (!isObject(x) || !isId(x.id) || !isTitle(x.title) || !isDate(x.startedAt) || !isDate(x.updatedAt)) return null
   if (x.completedAt !== null && !isDate(x.completedAt)) return null
@@ -354,10 +371,12 @@ function parsePointsCore(x: Json, known: ReadonlySet<string>, sets: ReadonlySet<
   const playerIds = parsePlayerIds(x.playerIds, known, MAX_ANY_PLAYERS)
   if (!playerIds || !isTitle(x.title) || (x.best !== 'high' && x.best !== 'low')) return null
   if (!isPointsEntry(x.limit) || (x.limit !== null && x.limit < 1)) return null
-  if (!Array.isArray(x.rounds) || x.rounds.length > MAX_BERE_ROUNDS) return null
+  const { parts } = x
+  if (parts !== null && !isParts(parts)) return null
+  if (!Array.isArray(x.rounds) || x.rounds.length > (parts?.length ?? MAX_BERE_ROUNDS)) return null
   const rounds = x.rounds.map((round) => parseRound(round, playerIds, isPointsEntry))
   if (!rounds.every((round) => round !== null)) return null
-  return { setId: parseSetId(x.setId, sets), playerIds, title: x.title, best: x.best as 'high' | 'low', limit: x.limit, rounds }
+  return { setId: parseSetId(x.setId, sets), playerIds, title: x.title, best: x.best as 'high' | 'low', limit: x.limit, parts, rounds }
 }
 
 function parsePointsGame(

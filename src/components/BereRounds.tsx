@@ -1,4 +1,5 @@
 import { bereTotal } from '../domain/bere'
+import { roundName } from '../domain/points'
 import type { BereRound, Entry } from '../domain/types'
 import { useApp } from '../state/context'
 import { Avatar } from './Avatar'
@@ -60,12 +61,15 @@ export function RoundTable({
   title,
   playerIds,
   rounds,
+  parts = null,
   selected,
   onSelect,
 }: {
   title: string
   playerIds: string[]
   rounds: BereRound[]
+  /** Names shown instead of the round numbers. */
+  parts?: string[] | null
   selected?: number
   onSelect?: (index: number) => void
 }) {
@@ -77,7 +81,7 @@ export function RoundTable({
         <thead>
           <tr className="align-bottom text-sm">
             <th scope="col" className="sticky left-0 bg-slab px-3 py-1 text-left font-normal whitespace-nowrap text-ink-soft">
-              Round
+              {parts ? 'Part' : 'Round'}
             </th>
             {playerIds.map((id) => (
               <th key={id} scope="col" className="max-w-24 min-w-14 py-1 pr-3 pl-1 font-semibold">
@@ -91,19 +95,19 @@ export function RoundTable({
             <tr key={index} className={`border-t border-line ${selected === index ? 'bg-marble' : ''}`}>
               <th
                 scope="row"
-                className={`sticky left-0 text-left font-semibold ${selected === index ? 'bg-marble' : 'bg-slab'}`}
+                className={`sticky left-0 text-left leading-snug font-semibold ${parts ? 'max-w-32 min-w-28 [overflow-wrap:anywhere]' : ''} ${selected === index ? 'bg-marble' : 'bg-slab'}`}
               >
                 {onSelect ? (
                   <button
                     className="min-h-11 w-full px-3 text-left underline underline-offset-4"
-                    aria-label={`Edit round ${index + 1}`}
+                    aria-label={`Edit ${parts ? roundName(parts, index) : `round ${index + 1}`}`}
                     aria-current={selected === index ? 'true' : undefined}
                     onClick={() => onSelect(index)}
                   >
-                    {index + 1}
+                    {parts ? roundName(parts, index) : index + 1}
                   </button>
                 ) : (
-                  <span className="block px-3 py-2">{index + 1}</span>
+                  <span className="block px-3 py-2">{parts ? roundName(parts, index) : index + 1}</span>
                 )}
               </th>
               {playerIds.map((id) => (

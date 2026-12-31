@@ -78,6 +78,7 @@ export function NewGameScreen({ setId }: { setId?: string }) {
   const tooMany = selected.length > MAX_TICKET_PLAYERS
   const mode = tooMany ? defaultMode(selected.length) : chosenMode
   const enough = selected.length >= MIN_PLAYERS
+  const needsParts = game === 'points' && rules.parts?.length === 0
   const label = game === 'akropolis' ? `Score ${selected.length} players` : 'Start game'
   const anyGame = game === 'points' || game === 'winner'
   const start = () => {
@@ -109,7 +110,7 @@ export function NewGameScreen({ setId }: { setId?: string }) {
             </button>
           ))}
         </div>
-        {game === 'points' && <p className="mt-2 text-ink-soft">For any game where you count points in rounds.</p>}
+        {game === 'points' && <p className="mt-2 text-ink-soft">For any game with points, counted in rounds or in named parts.</p>}
         {game === 'winner' && <p className="mt-2 text-ink-soft">For any game. You only mark who won.</p>}
       </section>
       {inProgress && (
@@ -185,10 +186,10 @@ export function NewGameScreen({ setId }: { setId?: string }) {
       )}
       <button
         className="btn btn-primary min-h-14 w-full text-lg"
-        disabled={!enough}
+        disabled={!enough || needsParts}
         onClick={start}
       >
-        {enough ? label : `Select ${MIN_PLAYERS - selected.length} more`}
+        {!enough ? `Select ${MIN_PLAYERS - selected.length} more` : needsParts ? 'Name a part of the score' : label}
       </button>
     </div>
   )

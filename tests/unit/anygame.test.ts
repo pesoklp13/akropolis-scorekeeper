@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { shareTotalsText, shareWinnerText } from '../../src/domain/format'
 import { allGames, gameName, kindOf } from '../../src/domain/kinds'
 import { isInAnyGame } from '../../src/domain/players'
-import { isPointsOver, rankPoints } from '../../src/domain/points'
+import { isPointsOver, partScores, rankPoints, roundName } from '../../src/domain/points'
 import { gameStats } from '../../src/domain/stats'
 import type { AppData, BereRound, PointsRules } from '../../src/domain/types'
 import type { Action } from '../../src/state/reducer'
@@ -11,7 +11,7 @@ import { exportJson, exportPointsCsv, exportWinnerCsv, mergeData, readBackup } f
 import { play, run, withPlayers } from './helpers'
 
 const NOW = '2026-03-01T18:00:00.000Z'
-const RULES: PointsRules = { title: ' Golf ', best: 'low', limit: null }
+const RULES: PointsRules = { title: ' Golf ', best: 'low', limit: null, parts: null }
 const startPoints = (rules = RULES, playerIds = ['a', 'b']): Action =>
   ({ type: 'startPoints', id: 'p1', playerIds, rules, now: NOW })
 const addRound = (state: AppData, entry: BereRound) =>
@@ -33,7 +33,7 @@ describe('points for any game', () => {
     expect(rankPoints(['a', 'b', 'c'], 'low', rounds).map((r) => [r.playerId, r.rank])).toEqual([['c', 1], ['a', 2], ['b', 2]])
   })
   it('only ends by itself with a limit', () => {
-    const game = { playerIds: ['a', 'b'], rounds: [{ a: 100, b: 0 }] }
+    const game = { playerIds: ['a', 'b'], rounds: [{ a: 100, b: 0 }], parts: null }
     expect(isPointsOver({ ...game, limit: null })).toBe(false)
     expect(isPointsOver({ ...game, limit: 101 })).toBe(false)
     expect(isPointsOver({ ...game, limit: 100 })).toBe(true)
@@ -59,6 +59,49 @@ describe('points for any game', () => {
     const { rounds } = state.pointsGames[0]
     const edited = run(state, { type: 'updatePointsGame', id: 'p1', rules: { ...RULES, best: 'high' }, rounds, now: NOW })
     expect(edited.pointsGames[0].winnerIds).toEqual(['a'])
+  })
+})
+
+describe('named parts of the score', () => {
+  const PARTS: PointsRules = { title: 'Cascadia', best: 'high', limit: null, parts: [' Color ', 'Village', ''] }
+  const next: Action = { type: 'addPointsRound' }
+  const saved = () => run(addRound(run(withPlayers('a', 'b'), startPoints(PARTS)), { a: 5, b: 3 }), next, next, { type: 'savePoints', now: NOW })
+
+  it('counts every part once, also when nobody scored in it', () => {
+    const started = run(withPlayers('a', 'b'), startPoints(PARTS))
+    const all = run(addRound(started, { a: 5, b: 3 }), next, next)
+    expect(isPointsOver(started.pointsDraft!)).toBe(false)
+    expect(isPointsOver(all.pointsDraft!)).toBe(true)
+    expect(run(all, next)).toBe(all)
+    expect(saved().pointsGames[0]).toMatchObject({ parts: ['Color', 'Village', ''], rounds: [{ a: 5, b: 3 }, { a: 0, b: 0 }, { a: 0, b: 0 }], winnerIds: ['a'] })
+    expect(roundName(['Color', ''], 1)).toBe('Part 2')
+  })
+  it('fills in zeros for a part added later', () => {
+    const state = saved()
+    const rules = { ...PARTS, parts: [...PARTS.parts!, 'Bonus'] }
+    const { rounds } = run(state, { type: 'updatePointsGame', id: 'p1', rules, rounds: state.pointsGames[0].rounds, now: NOW }).pointsGames[0]
+    expect(rounds).toHaveLength(4)
+    expect(rounds[3]).toEqual({ a: 0, b: 0 })
+  })
+  it('round-trips, exports and shares the parts', () => {
+    const state = saved()
+    const open = addRound(run(state, { ...startPoints(PARTS), id: 'p2' } as Action), { a: 1 })
+    expect(parseData(copy(open))).toEqual({ data: open, problems: [] })
+    const [game] = state.pointsGames
+    expect(exportPointsCsv([game], state.players)).toContain('a,1,yes,5,5,0,0,Color; Village; Part 3')
+    expect(shareTotalsText('points', game.results, (id) => id, NOW, game.title, partScores(game))).toContain('1. a: 5 points\n   Color 5, Village 0, Part 3 0\n2. b')
+  })
+  it('upgrades games from before parts, and refuses damaged ones', () => {
+    const state = savedPoints()
+    const old = copy(state)
+    delete old.pointsGames[0].parts
+    expect(parseData({ ...old, schemaVersion: 5 })).toEqual({ data: state, problems: [] })
+    for (const parts of [[], [1], ['x'.repeat(25)], ['only one, for two rounds'], undefined]) {
+      const data = JSON.parse(exportJson(state, NOW))
+      expect(readBackup(JSON.stringify(data)).ok).toBe(true)
+      data.pointsGames[0].parts = parts
+      expect(readBackup(JSON.stringify(data)).ok).toBe(false)
+    }
   })
 })
 

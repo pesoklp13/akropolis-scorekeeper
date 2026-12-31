@@ -7,7 +7,7 @@ import { SetLink } from '../components/SetLink'
 import { ShareButton } from '../components/ShareButton'
 import { formatDateTime, joinNames, shareText, shareTotalsText, shareWinnerText } from '../domain/format'
 import { allGames, isBereGame, isHotGame, isPointsGame, isWinnerGame, titleOf } from '../domain/kinds'
-import { rulesOf } from '../domain/points'
+import { partScores, rulesOf } from '../domain/points'
 import type { CompletedGame } from '../domain/types'
 import { useApp } from '../state/context'
 import { navigate } from '../state/router'
@@ -70,8 +70,13 @@ export function GameDetailScreen({ id }: { id: string }) {
       {hot && <HotResults mode={hot.mode} races={hot.races} results={hot.results} />}
       {points && (
         <>
-          <PointsResults results={points.results} best={points.best} rounds={points.rounds} />
-          <RoundTable title="Rounds" playerIds={points.playerIds} rounds={points.rounds} />
+          <PointsResults results={points.results} best={points.best} rounds={points.rounds} parts={points.parts} />
+          <RoundTable
+            title={points.parts ? 'Parts' : 'Rounds'}
+            playerIds={points.playerIds}
+            rounds={points.rounds}
+            parts={points.parts}
+          />
         </>
       )}
       {winner && (
@@ -99,6 +104,7 @@ export function GameDetailScreen({ id }: { id: string }) {
                     nameOf,
                     game.completedAt,
                     titleOf(game),
+                    points ? partScores(points) : undefined,
                   )
           }
         />

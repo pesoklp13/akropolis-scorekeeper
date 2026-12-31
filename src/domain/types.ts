@@ -132,6 +132,8 @@ export interface PointsRules {
   best: 'high' | 'low'
   /** The game ends once someone has this many points. `null` when the players decide. */
   limit: number | null
+  /** Names of the parts that make up the score, in order: `rounds` then has one entry per part. `null` for plain rounds. */
+  parts: string[] | null
 }
 
 export interface PointsGame extends ScoredGame, PointsRules {
@@ -237,6 +239,8 @@ export const MAX_TICKET_PLAYERS = 8
 export const MAX_ANY_PLAYERS = 20
 export const MAX_POINTS = 99_999
 export const MAX_TITLE_LENGTH = 40
+export const MAX_PARTS = 20
+export const MAX_PART_LENGTH = 24
 export const RACE_COUNT = 3
 export const MAX_LEVELS = 10
 export const MAX_NAME_LENGTH = 24

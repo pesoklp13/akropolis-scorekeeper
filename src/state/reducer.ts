@@ -2,7 +2,7 @@ import { buildBereGame, finalizeRound, isBlankRound } from '../domain/bere'
 import { buildGame, completeDraft } from '../domain/games'
 import { buildHotGame, isHotOver, isRaceComplete, newRace, withHotPlayers } from '../domain/hot'
 import { isInAnyGame } from '../domain/players'
-import { buildPointsGame } from '../domain/points'
+import { buildPointsGame, isPointsOver } from '../domain/points'
 import { emptyInputs } from '../domain/scoring'
 import { buildWinnerGame } from '../domain/winner'
 import type {
@@ -369,7 +369,9 @@ export function reducer(state: AppData, action: Action): AppData {
     case 'addPointsRound': {
       // Adding clears the entry, so a second press finds nothing to add.
       const draft = state.pointsDraft
-      if (!draft || isBlankRound(draft.playerIds, draft.entry)) return state
+      if (!draft) return state
+      // Nobody has to score in a part, but there is an end to them.
+      if (draft.parts ? isPointsOver(draft) : isBlankRound(draft.playerIds, draft.entry)) return state
       const rounds = [...draft.rounds, finalizeRound(draft.playerIds, draft.entry)]
       return { ...state, pointsDraft: { ...draft, rounds, entry: {} } }
     }

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type MouseEvent } from 'react'
 import { RoundTable } from '../components/BereRounds'
 import { Icon } from '../components/icons'
 import { PlayerPicker } from '../components/PlayerPicker'
@@ -10,7 +10,7 @@ import { ShareButton } from '../components/ShareButton'
 import { finalizeRound, isBlankRound } from '../domain/bere'
 import { shareTotalsText } from '../domain/format'
 import { newId } from '../domain/players'
-import { isPointsOver, rankPoints, rulesOf } from '../domain/points'
+import { isPointsOver, partScores, rankPoints, roundName, rulesOf } from '../domain/points'
 import { MAX_ANY_PLAYERS, MIN_PLAYERS, type PointsDraft } from '../domain/types'
 import { useApp } from '../state/context'
 import { navigate } from '../state/router'
@@ -32,7 +32,7 @@ const editRound = (index: number) => navigate(`/points/round/${index + 1}`)
 function Banner({ draft, title }: { draft: PointsDraft; title: string }) {
   const { dispatch, notify } = useApp()
   const [changing, setChanging] = useState(false)
-  const { best, limit, playerIds } = draft
+  const { best, limit, parts, playerIds, rounds } = draft
   const name = draft.title.trim()
   return (
     <>
@@ -42,6 +42,7 @@ function Banner({ draft, title }: { draft: PointsDraft; title: string }) {
           <h1 className="leading-none">{title}</h1>
           <p className="mt-1 leading-snug">
             {name && `${name}. `}
+            {parts && rounds.length < parts.length && `Part ${rounds.length + 1} of ${parts.length}. `}
             {best === 'high' ? 'Highest' : 'Lowest'} wins.{limit !== null && ` Ends at ${limit}.`}
           </p>
         </div>
@@ -58,6 +59,8 @@ function Banner({ draft, title }: { draft: PointsDraft; title: string }) {
         <section className="slab space-y-5 p-3">
           <PointsRulesField
             rules={rulesOf(draft)}
+            // The part being entered may have points already.
+            started={rounds.length + 1}
             onChange={(rules) => dispatch({ type: 'setPointsDraft', draft: { ...draft, ...rules } })}
           />
           <div>
@@ -82,12 +85,14 @@ function Banner({ draft, title }: { draft: PointsDraft; title: string }) {
 
 function CurrentRound({ draft }: { draft: PointsDraft }) {
   const { dispatch } = useApp()
-  const { playerIds, rounds, entry, limit } = draft
+  const { playerIds, rounds, entry, limit, parts } = draft
   const number = rounds.length + 1
   const over = isPointsOver(draft)
   const blank = isBlankRound(playerIds, entry)
 
-  const saveRound = () => {
+  const saveRound = (event: MouseEvent) => {
+    // A part can be left blank, so a double tap would skip the next one.
+    if (parts && event.detail > 1) return
     dispatch({ type: 'addPointsRound' })
     if (isPointsOver({ ...draft, rounds: [...rounds, entry] })) navigate('/points/results')
     else window.scrollTo(0, 0)
@@ -100,11 +105,13 @@ function CurrentRound({ draft }: { draft: PointsDraft }) {
 
   return (
     <div className="mx-auto max-w-3xl space-y-3">
-      <Banner draft={draft} title={over ? 'Game over' : `Round ${number}`} />
+      <Banner draft={draft} title={over ? (parts ? 'All parts counted' : 'Game over') : roundName(parts, rounds.length)} />
       {draft.setId && <SetLink id={draft.setId} />}
       {over ? (
         <p className="slab p-3">
-          Someone has reached {limit} points. Raise or remove the limit if you want to keep playing.
+          {parts
+            ? 'See the results, or tap Change to add another part.'
+            : `Someone has reached ${limit} points. Raise or remove the limit if you want to keep playing.`}
         </p>
       ) : (
         <PointsEntry
@@ -113,6 +120,7 @@ function CurrentRound({ draft }: { draft: PointsDraft }) {
           otherRounds={rounds}
           round={entry}
           number={number}
+          part={parts ? roundName(parts, rounds.length) : undefined}
           onChange={(playerId, points) =>
             dispatch({ type: 'setPointsDraft', draft: { ...draft, entry: { ...entry, [playerId]: points } } })
           }
@@ -120,14 +128,24 @@ function CurrentRound({ draft }: { draft: PointsDraft }) {
       )}
       {rounds.length > 0 && (
         <>
-          <RoundTable title="Rounds so far" playerIds={playerIds} rounds={rounds} onSelect={editRound} />
-          <p className="text-sm text-ink-soft">Tap a round to correct it.</p>
+          <RoundTable
+            title={parts ? 'Parts so far' : 'Rounds so far'}
+            playerIds={playerIds}
+            rounds={rounds}
+            parts={parts}
+            onSelect={editRound}
+          />
+          <p className="text-sm text-ink-soft">Tap a {parts ? 'part' : 'round'} to correct it.</p>
         </>
       )}
       <Footer>
         {over ? (
           <button className="btn btn-primary flex-1" onClick={() => navigate('/points/results')}>
             Results
+          </button>
+        ) : parts ? (
+          <button className="btn btn-primary min-w-0 flex-1" onClick={saveRound}>
+            <span className="truncate">{number < parts.length ? `Next: ${roundName(parts, number)}` : 'Results'}</span>
           </button>
         ) : (
           <>
@@ -146,7 +164,7 @@ function CurrentRound({ draft }: { draft: PointsDraft }) {
 
 function EditRound({ draft, index }: { draft: PointsDraft; index: number }) {
   const { dispatch } = useApp()
-  const { playerIds, rounds } = draft
+  const { playerIds, rounds, parts } = draft
   const [round, setRound] = useState(rounds[index])
   const number = index + 1
 
@@ -158,18 +176,20 @@ function EditRound({ draft, index }: { draft: PointsDraft; index: number }) {
 
   return (
     <div className="mx-auto max-w-3xl space-y-3">
-      <Banner draft={draft} title={`Edit round ${number}`} />
+      <Banner draft={draft} title={`Edit ${parts ? roundName(parts, index) : `round ${number}`}`} />
       <PointsEntry
         playerIds={playerIds}
         otherRounds={rounds.toSpliced(index, 1)}
         round={round}
         number={number}
+        part={parts ? roundName(parts, index) : undefined}
         onChange={(playerId, points) => setRound((current) => ({ ...current, [playerId]: points }))}
       />
       <RoundTable
-        title="Rounds so far"
+        title={parts ? 'Parts so far' : 'Rounds so far'}
         playerIds={playerIds}
         rounds={rounds}
+        parts={parts}
         selected={index}
         onSelect={editRound}
       />
@@ -178,7 +198,7 @@ function EditRound({ draft, index }: { draft: PointsDraft; index: number }) {
           Cancel
         </button>
         <button className="btn btn-primary flex-1" onClick={update}>
-          Update round {number}
+          {parts ? 'Update' : `Update round ${number}`}
         </button>
       </Footer>
     </div>
@@ -187,7 +207,7 @@ function EditRound({ draft, index }: { draft: PointsDraft; index: number }) {
 
 function DraftResults({ draft }: { draft: PointsDraft }) {
   const { dispatch, playerById, confirm, notify } = useApp()
-  const { id, playerIds, rounds, best, setId } = draft
+  const { id, playerIds, rounds, parts, best, setId } = draft
   const title = draft.title.trim()
   const results = rankPoints(playerIds, best, rounds)
 
@@ -219,14 +239,27 @@ function DraftResults({ draft }: { draft: PointsDraft }) {
     <div className="mx-auto max-w-3xl space-y-4">
       <h1 className={title ? '' : 'sr-only'}>{title || 'Results'}</h1>
       {setId && <SetLink id={setId} />}
-      <PointsResults results={results} best={best} rounds={rounds} />
-      <RoundTable title="Rounds" playerIds={playerIds} rounds={rounds} onSelect={editRound} />
+      <PointsResults results={results} best={best} rounds={rounds} parts={parts} />
+      <RoundTable
+        title={parts ? 'Parts' : 'Rounds'}
+        playerIds={playerIds}
+        rounds={rounds}
+        parts={parts}
+        onSelect={editRound}
+      />
       <div className="grid gap-2 sm:grid-cols-2">
         <button className="btn" onClick={saveAndReplay}>
           {setId ? 'Save and play the next game' : 'Save and play again'}
         </button>
         <ShareButton
-          text={shareTotalsText('points', results, (pid) => playerById(pid).name, new Date().toISOString(), title)}
+          text={shareTotalsText(
+            'points',
+            results,
+            (pid) => playerById(pid).name,
+            new Date().toISOString(),
+            title,
+            partScores(draft),
+          )}
         />
         <button className="btn btn-danger sm:col-span-2" onClick={discard}>
           Discard game
@@ -234,7 +267,7 @@ function DraftResults({ draft }: { draft: PointsDraft }) {
       </div>
       <Footer>
         <button className="btn flex-1" onClick={() => navigate('/points')}>
-          Back to rounds
+          Back to {parts ? 'parts' : 'rounds'}
         </button>
         <button className="btn btn-primary flex-1" onClick={save}>
           Save game

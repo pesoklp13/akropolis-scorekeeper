@@ -1,5 +1,6 @@
 import { CATEGORIES } from '../domain/categories'
 import { byNewest } from '../domain/games'
+import { roundName } from '../domain/points'
 import { betsOf, betSummary, hotMoney } from '../domain/hot'
 import {
   CATEGORY_IDS,
@@ -171,19 +172,20 @@ export function exportHotCsv(games: readonly HotGame[], players: readonly Player
   return toCsv([header, ...rows])
 }
 
-/** One row per player per game, newest game first, with a column for every round. */
+/** One row per player per game, newest game first, with a column for every round or part of the score. */
 export function exportPointsCsv(games: readonly PointsGame[], players: readonly Player[]): string {
   const names = new Map(players.map((p) => [p.id, p.name]))
   const columns = Array.from({ length: Math.max(0, ...games.map((g) => g.rounds.length)) }, (_, index) => index)
   const header = [
     'Game ID', 'Date', 'Game', 'Players', 'Wins with', 'Ends at', 'Player', 'Rank', 'Winner', 'Total',
-    ...columns.map((index) => `Round ${index + 1}`),
+    ...columns.map((index) => `Round ${index + 1}`), 'Parts',
   ]
   const rows = [...games].sort(byNewest).flatMap((game) =>
     game.results.map((r) => [
       game.id, game.completedAt, game.title, game.playerIds.length, game.best === 'high' ? 'highest' : 'lowest',
       game.limit ?? '', names.get(r.playerId) ?? '', r.rank, game.winnerIds.includes(r.playerId) ? 'yes' : 'no',
       r.total, ...columns.map((index) => game.rounds[index]?.[r.playerId] ?? ''),
+      game.parts?.map((_, index) => roundName(game.parts, index)).join('; ') ?? '',
     ]),
   )
   return toCsv([header, ...rows])
