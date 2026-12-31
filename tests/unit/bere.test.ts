@@ -47,6 +47,16 @@ describe('6 bere rounds', () => {
     )
     expect(state.bereDraft).toMatchObject({ rounds: [{ a: 1, b: 0 }], entry: { b: 4 } })
   })
+  it('restores the points of a player who leaves and returns, and drops them if they do not', () => {
+    const left = run(
+      withPlayers('a', 'b', 'c'), { ...start, playerIds: ['a', 'b', 'c'] } as Action,
+      ...round({ a: 1, b: 2, c: 3 }), { type: 'setBerePlayers', playerIds: ['a', 'b'] },
+    )
+    expect(parseData(JSON.parse(JSON.stringify(left)))).toEqual({ data: left, problems: [] })
+    const back = run(left, ...round({ a: 1 }), { type: 'setBerePlayers', playerIds: ['a', 'b', 'c'] })
+    expect(back.bereDraft?.rounds).toEqual([{ a: 1, b: 2, c: 3 }, { a: 1, b: 0, c: 0 }])
+    expect(run(left, { type: 'saveBere', now: NOW }).bereGames[0].rounds).toEqual([{ a: 1, b: 2 }])
+  })
   it('saves once, and leaves an unfinished Akropolis game alone', () => {
     const state = run(
       withPlayers('a', 'b'), { type: 'startDraft', id: 'g1', playerIds: ['a', 'b'], now: NOW },

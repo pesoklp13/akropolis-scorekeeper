@@ -3,11 +3,12 @@ import { BereResults } from '../components/BereResults'
 import { RoundEntry, RoundTable } from '../components/BereRounds'
 import { Icon } from '../components/icons'
 import { LimitField } from '../components/LimitField'
+import { PlayerPicker } from '../components/PlayerPicker'
 import { ShareButton } from '../components/ShareButton'
 import { isBereOver, isBlankRound, rankBere } from '../domain/bere'
 import { shareBereText } from '../domain/format'
 import { newId } from '../domain/players'
-import type { BereDraft } from '../domain/types'
+import { MAX_BERE_PLAYERS, MIN_PLAYERS, type BereDraft } from '../domain/types'
 import { useApp } from '../state/context'
 import { navigate } from '../state/router'
 import { Footer } from './GameScreen'
@@ -34,7 +35,7 @@ export function BereScreen({ view, round }: { view?: string; round?: string }) {
 const editRound = (index: number) => navigate(`/bere/round/${index + 1}`)
 
 function Banner({ draft, title }: { draft: BereDraft; title: string }) {
-  const { dispatch } = useApp()
+  const { dispatch, notify } = useApp()
   const [changing, setChanging] = useState(false)
   return (
     <>
@@ -46,7 +47,7 @@ function Banner({ draft, title }: { draft: BereDraft; title: string }) {
         </div>
         <button
           className="min-h-11 px-1 text-sm font-semibold underline underline-offset-4"
-          aria-label={changing ? 'Done changing the limit' : 'Change the limit'}
+          aria-label={changing ? 'Done changing the game' : 'Change the limit or players'}
           aria-expanded={changing}
           onClick={() => setChanging(!changing)}
         >
@@ -57,6 +58,18 @@ function Banner({ draft, title }: { draft: BereDraft; title: string }) {
         <section className="slab p-3">
           <h2 className="mb-2">Game ends at</h2>
           <LimitField value={draft.limit} onChange={(limit) => dispatch({ type: 'setBereLimit', limit })} />
+          <h2 className="mt-4">Players</h2>
+          <p className="mb-2 text-ink-soft">
+            Tap a player to take them out of this game. Their points come back if you add them again.
+          </p>
+          <PlayerPicker
+            max={MAX_BERE_PLAYERS}
+            selected={draft.playerIds}
+            onChange={(playerIds) => {
+              if (playerIds.length < MIN_PLAYERS) notify(`A game needs at least ${MIN_PLAYERS} players`)
+              else dispatch({ type: 'setBerePlayers', playerIds })
+            }}
+          />
         </section>
       )}
     </>
@@ -68,7 +81,7 @@ function CurrentRound({ draft }: { draft: BereDraft }) {
   const { playerIds, rounds, entry, limit } = draft
   const number = rounds.length + 1
   const over = isBereOver(draft)
-  const blank = isBlankRound(entry)
+  const blank = isBlankRound(playerIds, entry)
 
   const saveRound = () => {
     dispatch({ type: 'addBereRound' })

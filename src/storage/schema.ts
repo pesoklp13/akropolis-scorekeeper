@@ -169,14 +169,13 @@ function parseDraft(x: unknown, known: ReadonlySet<string>): GameDraft | null {
   return { id: x.id, startedAt: x.startedAt, playerIds, inputs, step: x.step, notes }
 }
 
-/** Points for the given players only. Fails when a value is missing, unless blanks are allowed. */
-function parseRound(x: unknown, playerIds: readonly string[], allowBlank = false): BereRound | null {
-  if (!isObject(x)) return null
+/** Fails when a required player has no points. Others may have left during the game. */
+function parseRound(x: unknown, required: readonly string[]): BereRound | null {
+  if (!isObject(x) || !required.every((id) => Object.hasOwn(x, id) && x[id] !== null)) return null
   const entries: [string, number | null][] = []
-  for (const id of playerIds) {
-    const points = Object.hasOwn(x, id) ? x[id] : null
-    if (!isEntry(points) || (points === null && !allowBlank)) return null
-    if (points !== null) entries.push([id, points])
+  for (const [id, points] of Object.entries(x)) {
+    if (!isId(id) || !isEntry(points)) return null
+    entries.push([id, points])
   }
   return Object.fromEntries(entries)
 }
@@ -204,7 +203,7 @@ function parseBereGame(x: unknown, known: ReadonlySet<string>): BereGame | null 
 function parseBereDraft(x: unknown, known: ReadonlySet<string>): BereDraft | null {
   if (!isObject(x) || !isId(x.id) || !isDate(x.startedAt)) return null
   const core = parseBereCore(x, known)
-  const entry = core && parseRound(x.entry, core.playerIds, true)
+  const entry = core && parseRound(x.entry, [])
   if (!core || !entry) return null
   return { id: x.id, startedAt: x.startedAt, ...core, entry }
 }

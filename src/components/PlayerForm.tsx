@@ -11,9 +11,11 @@ interface Props {
   player?: Player
   onSave: (details: PlayerDetails) => void
   onClose: () => void
+  /** Adds a button that removes the player. */
+  onRemove?: () => void
 }
 
-export function PlayerForm({ player, onSave, onClose }: Props) {
+export function PlayerForm({ player, onSave, onClose, onRemove }: Props) {
   const { players } = useApp().data
   const [name, setName] = useState(player?.name ?? '')
   const [color, setColor] = useState(player?.color ?? nextColor(players))
@@ -95,6 +97,11 @@ export function PlayerForm({ player, onSave, onClose }: Props) {
             Cancel
           </button>
         </div>
+        {onRemove && (
+          <button type="button" className="btn btn-danger mt-2 w-full" onClick={onRemove}>
+            Remove player
+          </button>
+        )}
       </form>
     </Dialog>
   )

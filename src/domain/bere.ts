@@ -11,8 +11,8 @@ export const allGames = (data: Pick<AppData, 'games' | 'bereGames'>): ScoredGame
   ...data.bereGames,
 ]
 
-export const isBlankRound = (round: BereRound): boolean =>
-  Object.values(round).every((points) => points === null)
+export const isBlankRound = (playerIds: readonly string[], round: BereRound): boolean =>
+  playerIds.every((id) => (round[id] ?? null) === null)
 
 /** One value per participant, with blanks as zeros. */
 export const finalizeRound = (playerIds: readonly string[], round: BereRound): BereRound =>
