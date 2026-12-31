@@ -2,66 +2,31 @@ import { useState } from 'react'
 import { Avatar } from '../components/Avatar'
 import { PlayerForm, type PlayerDetails } from '../components/PlayerForm'
 import { allGames } from '../domain/bere'
-import { isInAnyGame, newId } from '../domain/players'
 import { plural } from '../domain/format'
 import type { Player } from '../domain/types'
 import { useApp } from '../state/context'
+import { useAddPlayer } from '../state/useAddPlayer'
 import { useRemovePlayer } from '../state/useRemovePlayer'
 
 export function PlayersScreen() {
-  const { data, dispatch, notify } = useApp()
-  const remove = useRemovePlayer()
+  const { data, dispatch } = useApp()
+  const addPlayer = useAddPlayer()
+  const removePlayer = useRemovePlayer()
   const [editing, setEditing] = useState<Player | 'new' | null>(null)
-  const sorted = [...data.players].sort((a, b) => a.name.localeCompare(b.name))
-  const active = sorted.filter((p) => !p.archived)
-  const removed = sorted.filter((p) => p.archived)
+  const players = data.players
+    .filter((p) => !p.archived)
+    .sort((a, b) => a.name.localeCompare(b.name))
+  const player = editing === 'new' || editing === null ? undefined : editing
 
   const save = (details: PlayerDetails) => {
-    const now = new Date().toISOString()
-    if (editing === 'new') {
-      dispatch({
-        type: 'addPlayer',
-        player: { ...details, id: newId(), archived: false, createdAt: now, updatedAt: now },
-      })
-    } else if (editing) {
-      dispatch({ type: 'updatePlayer', id: editing.id, patch: details, now })
-    }
+    if (player) {
+      dispatch({ type: 'updatePlayer', id: player.id, patch: details, now: new Date().toISOString() })
+    } else addPlayer(details)
     setEditing(null)
   }
-  const restore = (player: Player) => {
-    dispatch({
-      type: 'updatePlayer',
-      id: player.id,
-      patch: { archived: false },
-      now: new Date().toISOString(),
-    })
-    notify(`${player.name} restored`)
-  }
-  const row = (player: Player) => {
-    const games = allGames(data).filter((g) => g.playerIds.includes(player.id)).length
-    return (
-      <li key={player.id} className="flex items-center gap-2 px-3 py-2">
-        <Avatar player={player} />
-        <a href={`#/stats/${player.id}`} className="min-w-0 flex-1 py-1">
-          <span className="block font-semibold">{player.name}</span>
-          <span className="text-sm text-ink-soft">{plural(games, 'game')}</span>
-        </a>
-        {player.archived ? (
-          <button className="btn px-3" aria-label={`Restore ${player.name}`} onClick={() => restore(player)}>
-            Restore
-          </button>
-        ) : (
-          <button className="btn px-3" aria-label={`Edit ${player.name}`} onClick={() => setEditing(player)}>
-            Edit
-          </button>
-        )}
-        {(!player.archived || !isInAnyGame(data, player.id)) && (
-          <button className="btn px-3" aria-label={`Remove ${player.name}`} onClick={() => remove(player)}>
-            Remove
-          </button>
-        )}
-      </li>
-    )
+  const remove = (target: Player) => {
+    setEditing(null)
+    void removePlayer(target)
   }
 
   return (
@@ -72,22 +37,41 @@ export function PlayersScreen() {
           Add player
         </button>
       </div>
-      {active.length > 0 ? (
-        <ul className="slab divide-y divide-line">{active.map(row)}</ul>
+      {players.length > 0 ? (
+        <>
+          <p className="text-ink-soft">Tap a player to edit or remove them.</p>
+          <ul className="slab divide-y divide-line">
+            {players.map((p) => (
+              <li key={p.id} className="flex items-center gap-2 pr-3">
+                <button
+                  className="flex min-h-16 min-w-0 flex-1 items-center gap-3 px-3 py-2 text-left"
+                  aria-label={`Edit ${p.name}`}
+                  onClick={() => setEditing(p)}
+                >
+                  <Avatar player={p} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold">{p.name}</span>
+                    <span className="text-sm text-ink-soft">
+                      {plural(allGames(data).filter((g) => g.playerIds.includes(p.id)).length, 'game')}
+                    </span>
+                  </span>
+                </button>
+                <button className="btn px-3" aria-label={`Remove ${p.name}`} onClick={() => remove(p)}>
+                  Remove
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
       ) : (
         <p className="text-ink-soft">Add the people you play with. They stay available for every game.</p>
       )}
-      {removed.length > 0 && (
-        <section>
-          <h2 className="mb-2">Removed</h2>
-          <ul className="slab divide-y divide-line">{removed.map(row)}</ul>
-        </section>
-      )}
       {editing && (
         <PlayerForm
-          player={editing === 'new' ? undefined : editing}
+          player={player}
           onSave={save}
           onClose={() => setEditing(null)}
+          onRemove={player && (() => remove(player))}
         />
       )}
     </div>

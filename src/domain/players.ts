@@ -39,18 +39,25 @@ export const isInAnyGame = (
   id: string,
 ): boolean => [...games, ...bereGames, draft, bereDraft].some((g) => g?.playerIds.includes(id))
 
+const sameName = (a: string, b: string) => a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase()
+
+/** The removed player with this name, if there is one. */
+export const removedPlayer = (name: string, players: readonly Player[]): Player | undefined =>
+  players.find((p) => p.archived && sameName(p.name, name))
+
 /** Returns a message when the name can't be used, otherwise `null`. */
 export function nameProblem(
   name: string,
   players: readonly Player[],
   ownId: string | null = null,
 ): string | null {
-  const wanted = name.trim().toLocaleLowerCase()
-  if (!wanted) return 'Enter a name.'
-  const clash = players.find((p) => p.id !== ownId && p.name.toLocaleLowerCase() === wanted)
-  if (!clash) return null
+  if (!name.trim()) return 'Enter a name.'
+  const clashes = players.filter((p) => p.id !== ownId && sameName(p.name, name))
+  const clash = clashes.find((p) => !p.archived) ?? clashes[0]
+  // A new player with the name of a removed one brings that player back.
+  if (!clash || (clash.archived && ownId === null)) return null
   return clash.archived
-    ? `${clash.name} is a removed player. Restore them from Players.`
+    ? `${clash.name} is the name of a removed player. Choose another name.`
     : `There is already a player called ${clash.name}.`
 }
 

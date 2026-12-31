@@ -196,18 +196,27 @@ test('removes players and keeps the results of those who played', async ({ page 
   }
   await page.getByRole('button', { name: 'Remove Cleo' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
-  await expect(page.getByRole('link', { name: 'Cleo' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Edit Cleo' })).toBeVisible()
   await remove('Cleo')
-  await expect(page.getByRole('link', { name: 'Cleo' })).toHaveCount(0)
-  await remove('Anna')
-  await expect(page.getByRole('heading', { name: 'Removed' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Restore Anna' })).toBeVisible()
+  await expect(page.getByText('Cleo', { exact: true })).toHaveCount(0)
+  // Tapping the player opens the same choice.
+  await page.getByRole('button', { name: 'Edit Anna' }).click()
+  await page.getByRole('button', { name: 'Remove player' }).click()
+  await expect(page.getByRole('heading', { name: 'Remove Anna?' })).toBeVisible()
+  await page.getByRole('dialog').getByRole('button', { name: 'Remove player' }).click()
+  await expect(page.getByText('Anna', { exact: true })).toHaveCount(0)
   await page.goto('./#/new')
   await expect(page.getByRole('button', { name: 'Ben' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Anna' })).toHaveCount(0)
   await page.goto('./#/history')
   await page.reload()
   await expect(page.getByText('Anna 28, Ben 13')).toBeVisible()
+  // Adding the name again brings the same player back.
+  await page.goto('./#/players')
+  await page.getByRole('button', { name: 'Add player' }).click()
+  await page.getByLabel('Name').fill('anna')
+  await page.getByRole('dialog').getByRole('button', { name: 'Add player' }).click()
+  await expect(page.getByRole('button', { name: 'Edit anna' })).toContainText('1 game')
 })
 
 async function startBere(page: Page, names = ['Anna', 'Ben']) {
@@ -286,7 +295,8 @@ test('changes the 6 bere limit before and during a game', async ({ page }) => {
   await expect(page.getByText('6 points. Ended before anyone reached 100.')).toBeVisible()
   await page.getByRole('button', { name: 'Discard game' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Discard game' }).click()
-  await expect(page.getByRole('link', { name: 'New game' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Recent results' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'New game', exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Resume 6 bere' })).toHaveCount(0)
 })
 
