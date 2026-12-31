@@ -1,0 +1,99 @@
+import { Icon, type IconName } from './components/icons'
+import { StorageNotice } from './components/StorageNotice'
+import { UpdatePrompt } from './components/UpdatePrompt'
+import { EditGameScreen } from './screens/EditGameScreen'
+import { GameDetailScreen } from './screens/GameDetailScreen'
+import { GameScreen } from './screens/GameScreen'
+import { HistoryScreen } from './screens/HistoryScreen'
+import { HomeScreen } from './screens/HomeScreen'
+import { NewGameScreen } from './screens/NewGameScreen'
+import { PlayersScreen } from './screens/PlayersScreen'
+import { PlayerStatsScreen } from './screens/PlayerStatsScreen'
+import { SettingsScreen } from './screens/SettingsScreen'
+import { StatsScreen } from './screens/StatsScreen'
+import { usePath } from './state/router'
+import { useScrollToTop } from './state/useScrollToTop'
+
+const TABS: { path: string; label: string; icon: IconName }[] = [
+  { path: '/new', label: 'New Game', icon: 'new' },
+  { path: '/players', label: 'Players', icon: 'players' },
+  { path: '/history', label: 'History', icon: 'history' },
+  { path: '/stats', label: 'Statistics', icon: 'stats' },
+  { path: '/settings', label: 'Settings', icon: 'settings' },
+]
+
+function Screen({ path }: { path: string }) {
+  const [section, id, action] = path.split('/').slice(1)
+  switch (section) {
+    case 'new':
+      return <NewGameScreen />
+    case 'game':
+      return <GameScreen overview={id === 'overview'} />
+    case 'players':
+      return <PlayersScreen />
+    case 'history':
+      if (id && action === 'edit') return <EditGameScreen key={id} id={id} />
+      return id ? <GameDetailScreen id={id} /> : <HistoryScreen />
+    case 'stats':
+      return id ? <PlayerStatsScreen id={id} /> : <StatsScreen />
+    case 'settings':
+      return <SettingsScreen />
+    default:
+      return <HomeScreen />
+  }
+}
+
+export function App() {
+  const path = usePath()
+  // Scoring gets the whole screen; the header still leads home.
+  const focused = path.startsWith('/game') || path.endsWith('/edit')
+
+  useScrollToTop(path)
+
+  return (
+    <div className={focused ? '' : 'pb-24 md:pb-8'}>
+      <header className="bg-[#1c2a38] pt-[env(safe-area-inset-top)] text-white">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-4">
+          <a href="#/" className="flex min-h-12 items-center gap-2 font-display text-xl font-bold [word-spacing:-0.12em]" aria-label="Akropolis Scorekeeper, home">
+            <Icon name="home" /> Akropolis Scorekeeper
+          </a>
+          {!focused && <Tabs path={path} className="hidden md:flex" />}
+        </div>
+      </header>
+      <StorageNotice />
+      <UpdatePrompt />
+      <main className="mx-auto max-w-5xl px-4 pt-4">
+        <Screen path={path} />
+      </main>
+      {!focused && (
+        <Tabs
+          path={path}
+          className="fixed inset-x-0 bottom-0 z-20 flex border-t border-line bg-slab pb-[env(safe-area-inset-bottom)] md:hidden"
+        />
+      )}
+    </div>
+  )
+}
+
+function Tabs({ path, className }: { path: string; className: string }) {
+  return (
+    <nav aria-label="Main" className={className}>
+      {TABS.map((tab) => {
+        const active = path.startsWith(tab.path)
+        return (
+          <a
+            key={tab.path}
+            href={`#${tab.path}`}
+            aria-current={active ? 'page' : undefined}
+            className={`flex min-h-14 flex-1 flex-col items-center justify-center border-t-4 text-xs md:min-h-12 md:flex-none md:border-t-0 md:border-b-4 md:px-4 md:text-base ${
+              active ? 'border-current font-bold' : 'border-transparent'
+            }`}
+          >
+            <Icon name={tab.icon} className="size-6 md:hidden" />
+            {tab.label}
+          </a>
+        )
+      })}
+    </nav>
+  )
+}

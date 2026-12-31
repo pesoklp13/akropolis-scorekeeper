@@ -1,0 +1,104 @@
+@import 'tailwindcss';
+
+:root {
+  color-scheme: light;
+  --marble: #e6ebef;
+  --slab: #fbfcfd;
+  --ink: #1c2a38;
+  --ink-soft: #51606e;
+  --line: #c3cdd5;
+  --field: #ffffff;
+  --field-line: #82909c;
+  --action: #1c2a38;
+  --on-action: #ffffff;
+  --danger: #b3261e;
+
+  --houses: #2063ae;
+  --markets: #f4bd1e;
+  --barracks: #bd322b;
+  --temples: #713c9b;
+  --gardens: #2b7a3f;
+  --stones: #66727c;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --marble: #15202b;
+    --slab: #1f2d3a;
+    --ink: #edf2f5;
+    --ink-soft: #a9b7c3;
+    --line: #37495a;
+    --field: #15202b;
+    --field-line: #71859a;
+    --action: #edf2f5;
+    --on-action: #15202b;
+    --danger: #ff9a90;
+  }
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --marble: #15202b;
+  --slab: #1f2d3a;
+  --ink: #edf2f5;
+  --ink-soft: #a9b7c3;
+  --line: #37495a;
+  --field: #15202b;
+  --field-line: #71859a;
+  --action: #edf2f5;
+  --on-action: #15202b;
+  --danger: #ff9a90;
+}
+
+@theme inline {
+  --color-marble: var(--marble);
+  --color-slab: var(--slab);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-line: var(--line);
+  --color-field: var(--field);
+  --color-field-line: var(--field-line);
+  --color-action: var(--action);
+  --color-on-action: var(--on-action);
+  --color-danger: var(--danger);
+  --font-sans: 'Commissioner Variable', system-ui, sans-serif;
+  --font-display: 'GFS Neohellenic', 'Commissioner Variable', system-ui, sans-serif;
+}
+
+/* A district color and the text color that reads on it. */
+.cat-houses { --cat: var(--houses); --on-cat: #fff; }
+.cat-markets { --cat: var(--markets); --on-cat: #1c2a38; }
+.cat-barracks { --cat: var(--barracks); --on-cat: #fff; }
+.cat-temples { --cat: var(--temples); --on-cat: #fff; }
+.cat-gardens { --cat: var(--gardens); --on-cat: #fff; }
+.cat-stones { --cat: var(--stones); --on-cat: #fff; }
+.cat-players, .cat-results { --cat: var(--action); --on-cat: var(--on-action); }
+
+@layer base {
+  body {
+    @apply bg-marble font-sans text-ink antialiased;
+    overflow-wrap: anywhere;
+    -webkit-tap-highlight-color: transparent;
+  }
+  h1, h2, h3 { @apply font-display font-bold; word-spacing: -0.12em; }
+  h1 { @apply text-3xl leading-tight; }
+  h2 { @apply text-xl leading-snug; }
+  button, label, summary { @apply cursor-pointer; touch-action: manipulation; }
+  button:disabled { @apply cursor-not-allowed opacity-45; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  dialog::backdrop { background: rgb(10 18 26 / 0.6); }
+}
+
+@layer components {
+  .slab { @apply rounded-md border border-line bg-slab; }
+  .btn {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-md border border-field-line bg-slab px-4 text-center font-semibold text-ink;
+  }
+  .btn-primary { @apply border-action bg-action text-on-action; }
+  .btn-danger { @apply border-danger text-danger; }
+  .btn-quiet { @apply border-transparent bg-transparent underline underline-offset-4; }
+  .field {
+    @apply min-h-12 w-full rounded-md border border-field-line bg-field px-3 text-base text-ink;
+  }
+  .num { @apply font-display font-bold tabular-nums; }
+}

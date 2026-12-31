@@ -1,0 +1,80 @@
+# Akropolis Scorekeeper
+
+A mobile-first scorekeeper for the board game Akropolis, made to be passed around the table. It
+scores one district type at a time for everyone, keeps your game history and statistics, and works
+offline.
+
+> **Unofficial.** This is a fan-made utility. It is not affiliated with or endorsed by Gigamic.
+> Akropolis was designed by Jules Messaud and is published by Gigamic. No official artwork is used.
+
+**App:** https://pesoklp13.github.io/akropolis-scorekeeper/
+
+## Features
+
+- Eight-step scoring wizard, plus an overview of all categories on one page
+- Optional counter that works out district values from the number of districts per level
+- Official tie-breaker, with shared wins
+- Unfinished games are saved after every change and can be resumed
+- Player profiles that keep their results when renamed or archived
+- Game history with filtering, editing, notes, sharing and rematches
+- Leaderboard and player statistics, filterable by player count
+- JSON backup with merge or replace, and CSV export
+- Installable, works offline, light and dark themes
+
+All data stays in your browser's localStorage. There is no server, account or tracking, and nothing
+is synchronized between devices.
+
+## Development
+
+Requires Node.js 22 or later.
+
+```sh
+npm install
+npm run dev          # http://localhost:5173/akropolis-scorekeeper/
+npm test             # unit tests (Vitest)
+npx playwright install chromium
+npm run test:e2e     # end-to-end tests against the production build
+```
+
+Set `CHROMIUM_PATH` to run the end-to-end tests with a browser you already have.
+
+## Production build
+
+```sh
+npm run build        # type-checks, then writes dist/
+npm run preview      # serves dist/ locally
+```
+
+The app expects to be served from `/akropolis-scorekeeper/`. Set `BASE_PATH` to host it elsewhere,
+for example `BASE_PATH=/ npm run build`.
+
+## Deployment
+
+Every push to `main` runs the tests, builds the app and publishes it to GitHub Pages
+(`.github/workflows/deploy.yml`). Pull requests run the tests only (`ci.yml`).
+
+One-time setup: in **Settings > Pages**, set **Source** to **GitHub Actions**. On the GitHub Free
+plan, Pages needs a public repository.
+
+## Project structure
+
+| Folder | Contents |
+| --- | --- |
+| `src/domain` | Scoring, ranking, statistics and formatting. Pure functions, no React. |
+| `src/storage` | Schema validation, migrations, localStorage, import and export |
+| `src/state` | Reducer, app provider and hash router |
+| `src/components` | Reusable interface parts |
+| `src/screens` | One component per page |
+| `tests` | Unit and end-to-end tests |
+
+To change the stored data format, raise `SCHEMA_VERSION` in `src/storage/schema.ts` and add a step
+to `MIGRATIONS`. Old backups are upgraded the same way on import.
+
+## Scoring rules
+
+See [docs/scoring-rules.md](docs/scoring-rules.md) for the rules and their sources.
+
+## License
+
+[MIT](LICENSE) for the application code. The bundled fonts, Commissioner and GFS Neohellenic, are
+under the SIL Open Font License.

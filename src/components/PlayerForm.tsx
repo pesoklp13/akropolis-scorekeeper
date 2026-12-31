@@ -1,0 +1,101 @@
+import { useState, type FormEvent } from 'react'
+import { nameProblem, nextColor, PLAYER_COLORS, PLAYER_SYMBOLS } from '../domain/players'
+import { MAX_NAME_LENGTH, type Player } from '../domain/types'
+import { useApp } from '../state/context'
+import { Avatar } from './Avatar'
+import { Dialog } from './Dialog'
+
+export type PlayerDetails = Pick<Player, 'name' | 'color' | 'symbol'>
+
+interface Props {
+  player?: Player
+  onSave: (details: PlayerDetails) => void
+  onClose: () => void
+}
+
+export function PlayerForm({ player, onSave, onClose }: Props) {
+  const { players } = useApp().data
+  const [name, setName] = useState(player?.name ?? '')
+  const [color, setColor] = useState(player?.color ?? nextColor(players))
+  const [symbol, setSymbol] = useState(player?.symbol ?? null)
+  const [error, setError] = useState<string | null>(null)
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    const problem = nameProblem(name, players, player?.id)
+    if (problem) setError(problem)
+    else onSave({ name: name.trim(), color, symbol })
+  }
+
+  const ring = (selected: boolean) => (selected ? 'outline-3 outline-offset-2 outline-ink' : '')
+  return (
+    <Dialog title={player ? 'Edit player' : 'New player'} onClose={onClose}>
+      <form onSubmit={submit} noValidate>
+        <label className="block font-semibold" htmlFor="player-name">
+          Name
+        </label>
+        <div className="mt-1 flex items-center gap-3">
+          <Avatar player={{ name, color, symbol }} className="size-12 text-2xl" />
+          <input
+            id="player-name"
+            className="field"
+            maxLength={MAX_NAME_LENGTH}
+            autoComplete="off"
+            autoFocus
+            value={name}
+            aria-invalid={error !== null}
+            aria-describedby={error ? 'player-name-error' : undefined}
+            onChange={(event) => {
+              setName(event.target.value)
+              setError(null)
+            }}
+          />
+        </div>
+        {error && (
+          <p id="player-name-error" role="alert" className="mt-1 text-danger">
+            {error}
+          </p>
+        )}
+        <fieldset className="mt-4">
+          <legend className="mb-2 font-semibold">Color</legend>
+          <div className="grid grid-cols-5 gap-3">
+            {PLAYER_COLORS.map((option, index) => (
+              <button
+                key={option}
+                type="button"
+                aria-label={`Color ${index + 1}`}
+                aria-pressed={option === color}
+                className={`h-11 rounded-md ${ring(option === color)}`}
+                style={{ backgroundColor: option }}
+                onClick={() => setColor(option)}
+              />
+            ))}
+          </div>
+        </fieldset>
+        <fieldset className="mt-4">
+          <legend className="mb-2 font-semibold">Symbol</legend>
+          <div className="grid grid-cols-6 gap-2">
+            {[null, ...PLAYER_SYMBOLS].map((option) => (
+              <button
+                key={option ?? 'initial'}
+                type="button"
+                aria-label={option ? `Symbol ${option}` : 'Use initial'}
+                aria-pressed={option === symbol}
+                className={`h-11 rounded-md border border-field-line font-display text-lg font-bold ${ring(option === symbol)}`}
+                onClick={() => setSymbol(option)}
+              >
+                {option ?? 'Abc'}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <div className="mt-5 flex flex-col gap-2 sm:flex-row-reverse">
+          <button className="btn btn-primary">{player ? 'Save player' : 'Add player'}</button>
+          <button type="button" className="btn" onClick={onClose}>
+            Cancel
+          </button>
+        </div>
+      </form>
+    </Dialog>
+  )
+}

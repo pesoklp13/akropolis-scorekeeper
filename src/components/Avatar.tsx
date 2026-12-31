@@ -1,0 +1,22 @@
+import type { Player } from '../domain/types'
+
+const HEXAGON = 'polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%)'
+
+/** A hexagonal tile in the player's color. Decorative: the name is always shown next to it. */
+export function Avatar({
+  player,
+  className = 'size-9 text-lg',
+}: {
+  player: Pick<Player, 'name' | 'color' | 'symbol'>
+  className?: string
+}) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`inline-flex shrink-0 items-center justify-center font-display font-bold text-white ${className}`}
+      style={{ backgroundColor: player.color, clipPath: HEXAGON }}
+    >
+      {player.symbol ?? (Array.from(player.name.trim())[0] ?? '?').toLocaleUpperCase()}
+    </span>
+  )
+}

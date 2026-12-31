@@ -1,0 +1,16 @@
+node_modules/
+dist/
+dev-dist/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+*.log
+.env
+.env.*
+.DS_Store
+.idea/
+.vscode/
+# Personal backups exported from the app
+akropolis-backup-*.json
+akropolis-games-*.csv

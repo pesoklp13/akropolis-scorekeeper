@@ -1,0 +1,121 @@
+import { CATEGORIES } from '../domain/categories'
+import { joinNames, plural } from '../domain/format'
+import { winnersOf, wonOnStones } from '../domain/scoring'
+import { CATEGORY_IDS, type GameInputs, type PlayerResult } from '../domain/types'
+import { useApp } from '../state/context'
+import { Avatar } from './Avatar'
+import { Icon } from './icons'
+
+interface Props {
+  playerIds: string[]
+  inputs: GameInputs
+  results: PlayerResult[]
+}
+
+export function Results({ playerIds, inputs, results }: Props) {
+  const { playerById } = useApp()
+  const winners = winnersOf(results)
+  const best = results[0]
+  const shared = winners.length > 1
+  let detail = plural(best.total, 'point')
+  if (shared) detail += ` and ${plural(best.stones, 'stone')} each`
+  else if (wonOnStones(results)) detail += `. The tie was broken by stones (${best.stones}).`
+  return (
+    <div className="space-y-4">
+      <section className="slab flex items-center gap-3 p-4">
+        <Icon name="results" className="size-12" />
+        <div>
+          <p className="text-2xl font-bold leading-tight" data-testid="winner">
+            {joinNames(winners.map((id) => playerById(id).name))} {shared ? 'share the win' : 'wins'}
+          </p>
+          <p className="text-ink-soft">{detail}</p>
+        </div>
+      </section>
+
+      <ol className="slab divide-y divide-line" aria-label="Rankings">
+        {results.map((r) => {
+          const player = playerById(r.playerId)
+          return (
+            <li key={r.playerId} className="flex items-center gap-3 px-4 py-2">
+              <span className="num w-6 text-2xl">{r.rank}</span>
+              <Avatar player={player} />
+              <span className="min-w-0 flex-1 text-lg font-semibold">{player.name}</span>
+              <span className="num text-3xl">{r.total}</span>
+            </li>
+          )
+        })}
+      </ol>
+
+      <section className="slab overflow-x-auto">
+        <table className="w-full border-collapse text-right">
+          <caption className="p-3 pb-1 text-left font-display text-xl font-bold">
+            Score breakdown
+          </caption>
+          <thead>
+            <tr className="border-b border-line align-bottom text-sm">
+              <th scope="col" className="p-2 pl-3 text-left font-normal text-ink-soft">
+                Stars × value
+              </th>
+              {playerIds.map((id) => (
+                <th key={id} scope="col" className="max-w-24 p-2 font-semibold">
+                  {playerById(id).name}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {CATEGORY_IDS.map((category) => (
+              <tr key={category} className="border-b border-line">
+                <RowHead id={category} name={CATEGORIES[category].name} />
+                {playerIds.map((id) => {
+                  const input = inputs[id].categories[category]
+                  return (
+                    <td key={id} className="p-2">
+                      <div className="num text-xl leading-none">{resultOf(results, id).categories[category]}</div>
+                      <div className="whitespace-nowrap text-xs text-ink-soft">
+                        {input.stars ?? 0} × {input.value ?? 0}
+                      </div>
+                    </td>
+                  )
+                })}
+              </tr>
+            ))}
+            <tr className="border-b border-line">
+              <RowHead id="stones" name="Stones" />
+              {playerIds.map((id) => (
+                <td key={id} className="num p-2 text-xl">
+                  {resultOf(results, id).stones}
+                </td>
+              ))}
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row" className="p-2 pl-3 text-left">
+                Total
+              </th>
+              {playerIds.map((id) => (
+                <td key={id} className="num p-2 text-2xl">
+                  {resultOf(results, id).total}
+                </td>
+              ))}
+            </tr>
+          </tfoot>
+        </table>
+      </section>
+    </div>
+  )
+}
+
+const resultOf = (results: PlayerResult[], id: string) => results.find((r) => r.playerId === id)!
+
+function RowHead({ id, name }: { id: string; name: string }) {
+  return (
+    <th scope="row" className={`cat-${id} p-2 pl-3 text-left font-normal`}>
+      <span className="flex items-center gap-2">
+        <span className="h-6 w-2 bg-(--cat)" aria-hidden="true" />
+        {name}
+      </span>
+    </th>
+  )
+}

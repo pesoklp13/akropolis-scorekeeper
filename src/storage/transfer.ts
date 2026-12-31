@@ -1,0 +1,98 @@
+import { CATEGORIES } from '../domain/categories'
+import { byNewest } from '../domain/games'
+import { CATEGORY_IDS, type AppData, type CompletedGame, type Player } from '../domain/types'
+import { parseData, SchemaError } from './schema'
+
+const APP_ID = 'akropolis-scorekeeper'
+
+export const exportJson = (data: AppData, now: string): string =>
+  JSON.stringify({ app: APP_ID, exportedAt: now, ...data }, null, 2)
+
+export type ImportResult = { ok: true; data: AppData } | { ok: false; error: string }
+
+/** Refuses the whole file if any record is invalid, so an import never applies halfway. */
+export function readBackup(text: string): ImportResult {
+  let raw: unknown
+  try {
+    raw = JSON.parse(text)
+  } catch {
+    return { ok: false, error: 'This file is not valid JSON.' }
+  }
+  if ((raw as { app?: unknown } | null)?.app !== APP_ID) {
+    return { ok: false, error: 'This file is not an Akropolis Scorekeeper backup.' }
+  }
+  try {
+    const { data, problems } = parseData(raw)
+    if (problems.length === 0) return { ok: true, data }
+    const more = problems.length > 1 ? ` ${problems.length - 1} more problems were found.` : ''
+    return { ok: false, error: problems[0] + more }
+  } catch (error) {
+    if (error instanceof SchemaError) return { ok: false, error: error.message }
+    throw error
+  }
+}
+
+function mergeById<T extends { id: string; updatedAt: string }>(current: T[], incoming: T[]) {
+  const merged = new Map(current.map((item) => [item.id, item]))
+  let added = 0
+  let updated = 0
+  for (const item of incoming) {
+    const existing = merged.get(item.id)
+    if (!existing) added += 1
+    else if (Date.parse(item.updatedAt) > Date.parse(existing.updatedAt)) updated += 1
+    else continue
+    merged.set(item.id, item)
+  }
+  return { items: [...merged.values()], added, updated }
+}
+
+/** Records are matched by id and the most recently edited one wins, so re-importing is harmless. */
+export function mergeData(current: AppData, incoming: AppData) {
+  const players = mergeById(current.players, incoming.players)
+  const games = mergeById(current.games, incoming.games)
+  const draft = current.draft ?? incoming.draft
+  const data: AppData = {
+    ...current,
+    players: players.items,
+    games: games.items,
+    draft: draft && games.items.some((g) => g.id === draft.id) ? null : draft,
+  }
+  return {
+    data,
+    addedPlayers: players.added,
+    addedGames: games.added,
+    updated: players.updated + games.updated,
+  }
+}
+
+function csvCell(value: string | number): string {
+  if (typeof value === 'number') return String(value)
+  // Stop spreadsheets from running player names or notes as formulas.
+  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value
+  return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe
+}
+
+/** One row per player per game, newest game first. */
+export function exportCsv(games: readonly CompletedGame[], players: readonly Player[]): string {
+  const names = new Map(players.map((p) => [p.id, p.name]))
+  const header = [
+    'Game ID', 'Date', 'Players', 'Player', 'Rank', 'Winner',
+    ...CATEGORY_IDS.flatMap((id) => {
+      const { name } = CATEGORIES[id]
+      return [`${name} stars`, `${name} value`, `${name} points`]
+    }),
+    'Stones', 'Total', 'Notes',
+  ]
+  const rows = [...games].sort(byNewest).flatMap((game) =>
+    game.results.map((r) => [
+      game.id, game.completedAt, game.playerIds.length, names.get(r.playerId) ?? '', r.rank,
+      game.winnerIds.includes(r.playerId) ? 'yes' : 'no',
+      ...CATEGORY_IDS.flatMap((id) => {
+        const { stars, value } = game.inputs[r.playerId].categories[id]
+        return [stars ?? 0, value ?? 0, r.categories[id]]
+      }),
+      r.stones, r.total, game.notes,
+    ]),
+  )
+  return [header, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n') + '\r\n'
+}
