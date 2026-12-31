@@ -135,10 +135,13 @@ export interface PointsRules {
 }
 
 export interface PointsGame extends ScoredGame, PointsRules {
+  /** The set this game belongs to. */
+  setId: string | null
   rounds: BereRound[]
 }
 
 export interface PointsDraft extends PointsRules {
+  setId: string | null
   /** Becomes the id of the completed game, so one draft can never be saved twice. */
   id: string
   startedAt: string
@@ -151,11 +154,27 @@ export interface PointsDraft extends PointsRules {
 
 /** A game where only the winner is recorded. Winners have a total of 1, everyone else 0. */
 export interface WinnerGame extends ScoredGame {
+  /** The set this game belongs to. */
+  setId: string | null
   /** The name of the game, or empty. */
   title: string
 }
 
+/** Several games on the points or winner scorecard that count towards one overall winner. */
+export interface GameSet {
+  id: string
+  /** The name of the set, or empty. */
+  title: string
+  startedAt: string
+  updatedAt: string
+  /** `null` while more games are coming. */
+  completedAt: string | null
+  /** Who started the set. Others can join for later games. */
+  playerIds: string[]
+}
+
 export interface WinnerDraft {
+  setId: string | null
   /** Becomes the id of the completed game, so one draft can never be saved twice. */
   id: string
   startedAt: string
@@ -201,6 +220,7 @@ export interface AppData {
   pointsDraft: PointsDraft | null
   winnerGames: WinnerGame[]
   winnerDraft: WinnerDraft | null
+  sets: GameSet[]
   preferences: Preferences
 }
 

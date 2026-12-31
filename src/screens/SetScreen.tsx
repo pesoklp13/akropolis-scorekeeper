@@ -1,0 +1,160 @@
+import { useState } from 'react'
+import { Avatar } from '../components/Avatar'
+import { GameList } from '../components/GameList'
+import { Icon } from '../components/icons'
+import { TitleField } from '../components/PointsRulesField'
+import { Winner } from '../components/Results'
+import { ShareButton } from '../components/ShareButton'
+import { formatDate, plural, shareSetText } from '../domain/format'
+import { isPointsGame } from '../domain/kinds'
+import { rulesOf } from '../domain/points'
+import { gamesInSet, setName, standingsOf } from '../domain/sets'
+import { useApp } from '../state/context'
+import { navigate } from '../state/router'
+import { useStartPoints, useStartWinner } from '../state/useStartGame'
+import { Footer } from './GameScreen'
+import { NotFound } from './NotFound'
+
+/** The standings and games of a set, and the way to its next game. */
+export function SetScreen({ id }: { id?: string }) {
+  const { data, dispatch, playerById, confirm, notify } = useApp()
+  const startPoints = useStartPoints()
+  const startWinner = useStartWinner()
+  const [renaming, setRenaming] = useState(false)
+  const set = data.sets.find((s) => s.id === id)
+  if (!set) return <NotFound title="Set not found" back="/history" label="Game history" />
+
+  const games = gamesInSet(data, set.id)
+  const standings = standingsOf(set, games)
+  const winnerIds = standings.filter((s) => s.rank === 1).map((s) => s.playerId)
+  const last = games.at(-1)
+  const number = games.length + 1
+  const playing =
+    data.pointsDraft?.setId === set.id ? '/points' : data.winnerDraft?.setId === set.id ? '/winner' : null
+  const update = (patch: { title?: string; completedAt?: string | null }) =>
+    dispatch({ type: 'updateSet', id: set.id, patch, now: new Date().toISOString() })
+  const nameOf = (playerId: string) => playerById(playerId).name
+
+  const chooseGame = () => navigate(`/new/set/${set.id}`)
+  const playNext = () => {
+    // The next game repeats the last one, unless someone in it was removed since.
+    if (!last || last.playerIds.some((playerId) => playerById(playerId).archived)) return chooseGame()
+    if (isPointsGame(last)) return startPoints(last.playerIds, rulesOf(last), { id: set.id })
+    return startWinner(last.playerIds, last.title, { id: set.id })
+  }
+  const remove = async () => {
+    const yes = await confirm({
+      title: 'Delete this set?',
+      body: games.length > 0 ? 'Its games stay in the history as single games.' : 'It has no games yet.',
+      action: 'Delete set',
+      danger: true,
+    })
+    if (!yes) return
+    navigate('/', { replace: true })
+    dispatch({ type: 'deleteSet', id: set.id, now: new Date().toISOString() })
+    notify('Set deleted')
+  }
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-4">
+      <header className="cat-set flex items-center gap-3 rounded-md bg-(--cat) p-3 text-(--on-cat)">
+        <Icon name="set" className="size-10" />
+        <div className="min-w-0 flex-1">
+          <h1 className="leading-none">{setName(set)}</h1>
+          <p className="mt-1 leading-snug">
+            {set.completedAt ? `Finished ${formatDate(set.completedAt)}, ` : ''}
+            {plural(games.length, 'game')}
+            {set.completedAt ? '.' : ' so far.'}
+          </p>
+        </div>
+        <button
+          className="min-h-11 px-1 text-sm font-semibold underline underline-offset-4"
+          aria-label={renaming ? 'Done renaming the set' : 'Rename the set'}
+          aria-expanded={renaming}
+          onClick={() => setRenaming(!renaming)}
+        >
+          {renaming ? 'Done' : 'Rename'}
+        </button>
+      </header>
+      {renaming && (
+        <div className="slab p-3">
+          <TitleField
+            label="Name of the set"
+            example="Friday night"
+            value={set.title}
+            onChange={(title) => update({ title })}
+          />
+        </div>
+      )}
+      {set.completedAt && games.length > 0 && (
+        <Winner winnerIds={winnerIds} detail={`${plural(standings[0].wins, 'game')} won${winnerIds.length > 1 ? ' each' : ''}.`} />
+      )}
+      <section>
+        <h2 className="mb-2">Games won</h2>
+        <ol className="slab divide-y divide-line" aria-label="Standings">
+          {standings.map(({ playerId, wins, rank }) => {
+            const player = playerById(playerId)
+            return (
+              <li key={playerId} className="flex items-center gap-3 px-4 py-2">
+                <span className="num w-7 shrink-0 text-2xl whitespace-nowrap">{games.length > 0 ? rank : ''}</span>
+                <Avatar player={player} />
+                <span className="min-w-0 flex-1 text-lg font-semibold">{player.name}</span>
+                <span className="num text-3xl">{wins}</span>
+              </li>
+            )
+          })}
+        </ol>
+      </section>
+      {games.length > 0 && (
+        <section>
+          <h2 className="mb-2">Games</h2>
+          <GameList games={games} />
+        </section>
+      )}
+      <div className="grid gap-2 sm:grid-cols-2">
+        {!set.completedAt && !playing && last && (
+          <button className="btn" onClick={chooseGame}>
+            Play a different game
+          </button>
+        )}
+        {games.length > 0 && <ShareButton text={shareSetText(set, standings, games, nameOf)} />}
+        {set.completedAt && (
+          <button className="btn" onClick={() => update({ completedAt: null })}>
+            Add more games
+          </button>
+        )}
+        <button className="btn btn-danger" onClick={remove}>
+          Delete set
+        </button>
+      </div>
+      <Footer>
+        {set.completedAt ? (
+          <a className="btn btn-primary flex-1" href="#/">
+            Home
+          </a>
+        ) : (
+          <>
+            <button
+              className="btn flex-1"
+              disabled={games.length === 0 || playing !== null}
+              onClick={() => {
+                update({ completedAt: new Date().toISOString() })
+                window.scrollTo(0, 0)
+              }}
+            >
+              Finish set
+            </button>
+            <button className="btn btn-primary flex-1" onClick={(event) => {
+                // The second tap of a double tap on "Save game" lands here.
+                if (event.detail > 1) return
+                if (playing) navigate(playing)
+                else void playNext()
+              }}>
+              {playing ? `Resume game ${number}` : `Play game ${number}`}
+            </button>
+          </>
+        )}
+      </Footer>
+    </div>
+  )
+}

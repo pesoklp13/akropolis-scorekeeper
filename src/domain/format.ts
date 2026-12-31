@@ -1,6 +1,7 @@
 import { CATEGORIES } from './categories'
-import { formatTotal, GAME_NAMES } from './kinds'
-import { CATEGORY_IDS, type PlayerResult, type ScoredGame } from './types'
+import { formatTotal, gameName, GAME_NAMES } from './kinds'
+import { setName, type Standing } from './sets'
+import { CATEGORY_IDS, type GameSet, type PlayerResult, type ScoredGame } from './types'
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' })
 const dateTimeFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
@@ -61,6 +62,21 @@ export const shareWinnerText = (
   [
     ...shareHeader(title || 'Game', results, nameOf, date),
     `Players: ${joinNames(playerIds.map(nameOf))}`,
+  ].join('\n')
+
+/** The standings of a set, and who won each game. */
+export const shareSetText = (
+  set: Pick<GameSet, 'title' | 'startedAt' | 'completedAt'>,
+  standings: readonly Standing[],
+  games: readonly ScoredGame[],
+  nameOf: (id: string) => string,
+): string =>
+  [
+    `${setName(set)}, ${formatDate(set.completedAt ?? set.startedAt)}`,
+    '',
+    ...standings.map((s) => `${s.rank}. ${nameOf(s.playerId)}: ${plural(s.wins, 'game')} won`),
+    '',
+    ...games.map((game, index) => `Game ${index + 1}, ${gameName(game)}: ${joinNames(game.winnerIds.map(nameOf))}`),
   ].join('\n')
 
 /** Plain-text summary for the share sheet or clipboard. */

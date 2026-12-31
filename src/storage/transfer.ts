@@ -71,6 +71,7 @@ export function mergeData(current: AppData, incoming: AppData) {
   const pointsDraft = current.pointsDraft ?? incoming.pointsDraft
   const winnerGames = mergeById(current.winnerGames, incoming.winnerGames)
   const winnerDraft = current.winnerDraft ?? incoming.winnerDraft
+  const sets = mergeById(current.sets, incoming.sets)
   const kinds = [games, bereGames, hotGames, pointsGames, winnerGames]
   const data: AppData = {
     ...current,
@@ -83,6 +84,7 @@ export function mergeData(current: AppData, incoming: AppData) {
     hotDraft: hotDraft && hotGames.items.some((g) => g.id === hotDraft.id) ? null : hotDraft,
     pointsGames: pointsGames.items,
     pointsDraft: pointsDraft && pointsGames.items.some((g) => g.id === pointsDraft.id) ? null : pointsDraft,
+    sets: sets.items,
     winnerGames: winnerGames.items,
     winnerDraft: winnerDraft && winnerGames.items.some((g) => g.id === winnerDraft.id) ? null : winnerDraft,
   }
@@ -90,7 +92,7 @@ export function mergeData(current: AppData, incoming: AppData) {
     data,
     addedPlayers: players.added,
     addedGames: kinds.reduce((sum, kind) => sum + kind.added, 0),
-    updated: kinds.reduce((sum, kind) => sum + kind.updated, players.updated),
+    updated: kinds.reduce((sum, kind) => sum + kind.updated, players.updated + sets.added + sets.updated),
   }
 }
 

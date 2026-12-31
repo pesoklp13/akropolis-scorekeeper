@@ -27,6 +27,7 @@
   --points-ink: #28589c;
   --winner: #7a5200;
   --winner-ink: #7a5200;
+  --set: #6b3f94;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -95,6 +96,7 @@
 .cat-bere { --cat: var(--bere); --on-cat: #fff; }
 .cat-hot { --cat: var(--hot); --on-cat: #fff; }
 .cat-points { --cat: var(--points); --on-cat: #fff; }
+.cat-set { --cat: var(--set); --on-cat: #fff; }
 .cat-winner { --cat: var(--winner); --on-cat: #fff; }
 .cat-players, .cat-results { --cat: var(--action); --on-cat: var(--on-action); }
 

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Choice } from '../components/Choice'
 import { KIND_OPTIONS } from '../components/GameKindChoice'
-import { GameList } from '../components/GameList'
+import { GameList, SetList } from '../components/GameList'
 import { allGames, gamesOf } from '../domain/kinds'
 import { byNewest } from '../domain/games'
 import { plural } from '../domain/format'
@@ -24,6 +24,13 @@ export function HistoryScreen() {
   return (
     <div className="mx-auto max-w-xl space-y-4">
       <h1>Game history</h1>
+      {data.sets.length > 0 && (
+        <section className="space-y-2">
+          <h2>Sets</h2>
+          <SetList sets={data.sets} />
+          <h2 className="pt-2">Games</h2>
+        </section>
+      )}
       {saved.length === 0 ? (
         <p className="text-ink-soft">
           No saved games yet.{' '}

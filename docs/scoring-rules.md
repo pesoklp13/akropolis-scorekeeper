@@ -91,6 +91,11 @@ For any game with 2 to 20 players that counts points in rounds.
 
 For any game with 2 to 20 players. There are no scores: you mark one winner, or several for a shared win.
 
+## Sets of games
+
+Any number of Points and Winner games can form a set. Whoever wins the most games wins the set. A shared
+win counts for everyone who shares it, and players with equally many wins share the rank.
+
 ## Sources
 
 - [Gigamic Adds score calculator](https://www.en.gigamic-adds.com/game/akropolis/points-calculation),
