@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Avatar } from '../components/Avatar'
 import { GameKindChoice } from '../components/GameKindChoice'
+import { GameRecords } from '../components/GameRecords'
 import { PlayerCountFilter } from '../components/PlayerCountFilter'
 import { TitleFilter, useTitleFilter } from '../components/TitleFilter'
 import { GAME_NAMES, gamesOf, MOST_PLAYERS } from '../domain/kinds'
@@ -112,7 +113,7 @@ export function StatsScreen() {
                     {rows.map(({ player, stats }) => (
                       <tr key={player.id} className="border-b border-line last:border-0">
                         <th scope="row" className="sticky left-0 bg-slab text-left font-semibold">
-                          <a href={`#/stats/${player.id}${kind === 'akropolis' ? '' : `/${kind}`}`} className="flex min-h-12 min-w-40 items-center gap-2 px-3">
+                          <a href={`#/stats/${player.id}/${kind}`} className="flex min-h-12 min-w-40 items-center gap-2 px-3">
                             <Avatar player={player} className="size-7 text-sm" />
                             <span className="underline underline-offset-4">{player.name}</span>
                           </a>
@@ -130,8 +131,13 @@ export function StatsScreen() {
               <p className="text-sm text-ink-soft">
                 Shared wins count as wins. Select a player for{' '}
                 {kind === 'akropolis' ? 'district averages and score history' : kind === 'winner' ? 'their results' : 'their score history'}.
-                {!comparable && kind === 'points' && ' Choose one game above to compare scores.'}
+                {!comparable && kind === 'points' && ' Choose one game above to compare scores and see its records.'}
               </p>
+              <GameRecords
+                kind={kind}
+                games={games.filter((g) => playerCount === null || g.playerIds.length === playerCount)}
+                comparable={comparable}
+              />
             </>
           )}
         </>

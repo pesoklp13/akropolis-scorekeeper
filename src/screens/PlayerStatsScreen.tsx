@@ -1,14 +1,16 @@
 import { useState } from 'react'
 import { Avatar } from '../components/Avatar'
-import { GameKindChoice } from '../components/GameKindChoice'
+import { Facts, Highlights, type Highlight } from '../components/Facts'
+import { AnyKindChoice } from '../components/GameKindChoice'
 import { PlayerCountFilter } from '../components/PlayerCountFilter'
 import { TitleFilter, useTitleFilter } from '../components/TitleFilter'
 import { ProgressionChart } from '../components/ProgressionChart'
 import { CATEGORIES } from '../domain/categories'
-import { formatTotal, GAME_KINDS, GAME_NAMES, gamesOf } from '../domain/kinds'
+import { favouriteGames, finishingPlaces, headToHead, setRecord, winningStreaks } from '../domain/insights'
+import { allGames, formatTotal, GAME_KINDS, GAME_NAMES, gamesOf, isWinnerGame } from '../domain/kinds'
 import { formatAverage, formatDate, formatPercent, plural } from '../domain/format'
 import { gameStats, playerStats, type GameStats, type PlayerStats } from '../domain/stats'
-import { CATEGORY_IDS, type GameKind } from '../domain/types'
+import { CATEGORY_IDS, type GameKind, type ScoredGame } from '../domain/types'
 import { useApp } from '../state/context'
 import { NotFound } from './NotFound'
 import { playerCounts } from './StatsScreen'
@@ -16,17 +18,16 @@ import { playerCounts } from './StatsScreen'
 export function PlayerStatsScreen({ id, game }: { id: string; game?: string }) {
   const { data } = useApp()
   const [playerCount, setPlayerCount] = useState<number | null>(null)
-  const [kind, setKind] = useState<GameKind>(
-    () =>
-      GAME_KINDS.find((k) => k === game) ??
-      GAME_KINDS.find((k) => gamesOf(data, k).some((g) => g.playerIds.includes(id))) ??
-      'akropolis',
-  )
-  const filter = useTitleFilter(gamesOf(data, kind))
+  const [kind, setKind] = useState<GameKind | 'all'>(() => GAME_KINDS.find((k) => k === game) ?? 'all')
+  const filter = useTitleFilter(kind === 'all' ? [] : gamesOf(data, kind))
   const player = data.players.find((p) => p.id === id)
   if (!player) return <NotFound title="Player not found" back="/stats" label="Statistics" />
   const akropolis = kind === 'akropolis' ? playerStats(id, data.games, playerCount) : null
-  const stats = akropolis ?? (kind === 'akropolis' ? null : gameStats(id, filter.games, playerCount))
+  const games =
+    kind === 'all'
+      ? allGames(data)
+      : filter.games.filter((g) => playerCount === null || g.playerIds.length === playerCount)
+  const stats = akropolis ?? gameStats(id, games)
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
@@ -34,7 +35,7 @@ export function PlayerStatsScreen({ id, game }: { id: string; game?: string }) {
         <Avatar player={player} className="size-12 text-2xl" />
         <h1 className="font-sans">{player.name}</h1>
       </div>
-      <GameKindChoice
+      <AnyKindChoice
         value={kind}
         onChange={(next) => {
           setKind(next)
@@ -43,21 +44,22 @@ export function PlayerStatsScreen({ id, game }: { id: string; game?: string }) {
         }}
       />
       <TitleFilter {...filter} />
-      <PlayerCountFilter
-        value={playerCount}
-        onChange={setPlayerCount}
-        counts={playerCounts(kind)}
-      />
+      {kind !== 'all' && (
+        <PlayerCountFilter value={playerCount} onChange={setPlayerCount} counts={playerCounts(kind)} />
+      )}
       {stats ? (
         <Details
           key={`${kind} ${filter.value}`}
           kind={kind}
-          scores={filter.comparable && kind !== 'winner'}
-          stats={stats} averages={akropolis?.categoryAverages} />
+          games={games}
+          scores={filter.comparable && kind !== 'winner' && kind !== 'all'}
+          stats={stats}
+          averages={akropolis?.categoryAverages}
+        />
       ) : (
         <p className="text-ink-soft">
           {playerCount === null
-            ? `${player.name} has no saved ${GAME_NAMES[kind]} games yet.`
+            ? `${player.name} has no saved ${kind === 'all' ? '' : `${GAME_NAMES[kind]} `}games yet.`
             : `${player.name} has no saved games with ${playerCount} players.`}
         </p>
       )}
@@ -67,16 +69,22 @@ export function PlayerStatsScreen({ id, game }: { id: string; game?: string }) {
 
 function Details({
   kind,
+  games,
   scores,
   stats,
   averages,
 }: {
-  kind: GameKind
+  kind: GameKind | 'all'
+  games: ScoredGame[]
   /** Whether totals of these games can be compared. */
   scores: boolean
   stats: GameStats
   averages?: PlayerStats['categoryAverages']
 }) {
+  const { data } = useApp()
+  const { playerId } = stats
+  const streaks = winningStreaks(playerId, games)
+  const places = finishingPlaces(playerId, games)
   const facts: [string, string | number][] = [
     ['Games', stats.gamesPlayed],
     ['Wins', stats.wins],
@@ -90,16 +98,25 @@ function Details({
       ['Lowest', stats.lowest],
     )
   }
+  if (places) facts.push(['Average place', formatAverage(places.average)], ['Came last', places.last])
+  const highlights: Highlight[] = [
+    {
+      label: 'Winning streak',
+      value: streaks.current > 0 ? `${plural(streaks.current, 'win')} in a row now` : 'None at the moment',
+      detail: streaks.longest > 0 ? `longest ${streaks.longest}` : '',
+    },
+  ]
+  if (kind === 'all') {
+    const { favourite, best } = favouriteGames(playerId, games)
+    const sets = setRecord(playerId, data)
+    if (favourite) highlights.push({ label: 'Plays most', value: favourite.name, detail: plural(favourite.played, 'game') })
+    if (best) highlights.push({ label: 'Wins most often', value: best.name, detail: `won ${best.wins} of ${best.played}` })
+    if (sets.played > 0) highlights.push({ label: 'Sets of games', value: `${sets.won} won`, detail: `of ${sets.played} finished` })
+  }
   return (
     <>
-      <dl className="slab grid grid-cols-2 gap-x-6 px-4 py-2 sm:grid-cols-3">
-        {facts.map(([label, value]) => (
-          <div key={label} className="flex items-baseline justify-between py-1">
-            <dt className="text-ink-soft">{label}</dt>
-            <dd className="num text-xl">{value}</dd>
-          </div>
-        ))}
-      </dl>
+      <Facts facts={facts} />
+      <Highlights label="Highlights" rows={highlights} />
       {averages && <DistrictAverages averages={averages} />}
       {scores && (
         <section className="slab p-4">
@@ -107,20 +124,24 @@ function Details({
           <ProgressionChart points={stats.progression} />
         </section>
       )}
+      <HeadToHead playerId={playerId} games={games} />
       <section>
         <h2 className="mb-2">Recent results</h2>
         <ul className="slab divide-y divide-line">
           {[...stats.progression].reverse().slice(0, 10).map((point) => (
             <li key={point.gameId}>
-              <a href={`#/history/${point.gameId}`} className="flex min-h-12 items-center gap-3 px-4">
-                <span className="flex-1">{formatDate(point.completedAt)}</span>
-                <span className="text-ink-soft">
-                  {kind === 'winner'
+              <a href={`#/history/${point.gameId}`} className="flex min-h-12 items-center gap-3 px-4 py-2">
+                <span className="flex-1">
+                  {kind === 'all' && <span className="block font-semibold [overflow-wrap:anywhere]">{point.name}</span>}
+                  <span className="whitespace-nowrap">{formatDate(point.completedAt)}</span>
+                </span>
+                <span className="text-right text-ink-soft">
+                  {point.kind === 'winner'
                     ? `${point.rank === 1 ? 'won' : 'did not win'}, ${plural(point.playerCount, 'player')}`
                     : `rank ${point.rank} of ${plural(point.playerCount, 'player')}`}
                 </span>
-                {kind !== 'winner' && (
-                  <span className="num min-w-10 text-right text-xl">{formatTotal(kind, point.total)}</span>
+                {point.kind !== 'winner' && (
+                  <span className="num min-w-10 text-right text-xl">{formatTotal(point.kind, point.total)}</span>
                 )}
               </a>
             </li>
@@ -128,6 +149,51 @@ function Details({
         </ul>
       </section>
     </>
+  )
+}
+
+function HeadToHead({ playerId, games }: { playerId: string; games: ScoredGame[] }) {
+  const { playerById } = useApp()
+  const rivals = headToHead(playerId, games)
+  if (rivals.length === 0) return null
+  return (
+    <section>
+      <h2 className="mb-2">Head to head</h2>
+      <div className="slab">
+        <table className="w-full border-collapse text-right" aria-label="Head to head">
+          <thead>
+            <tr className="border-b border-line text-ink-soft">
+              {['Against', 'Ahead', 'Level', 'Behind'].map((label, index) => (
+                <th key={label} scope="col" className={`h-10 px-2 font-normal last:pr-4 ${index === 0 ? 'pl-4 text-left' : ''}`}>
+                  {label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rivals.map(({ playerId: id, ahead, level, behind }) => (
+              <tr key={id} className="border-b border-line last:border-0">
+                <th scope="row" className="py-2 pl-4 text-left font-semibold">
+                  <span className="flex items-center gap-2">
+                    <Avatar player={playerById(id)} className="size-7 shrink-0 text-sm" />
+                    <span className="min-w-0 [overflow-wrap:anywhere]">{playerById(id).name}</span>
+                  </span>
+                </th>
+                {[ahead, level, behind].map((count, index) => (
+                  <td key={index} className="num px-2 text-xl last:pr-4">
+                    {count}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-sm text-ink-soft">
+        How often {playerById(playerId).name} finished ahead of, level with or behind each player.
+        {games.some(isWinnerGame) && ' Winner games count when one of the two won.'}
+      </p>
+    </section>
   )
 }
 
