@@ -1,6 +1,6 @@
 import type { WinnerGame } from './types'
 
-type WinnerCore = Pick<WinnerGame, 'id' | 'completedAt' | 'updatedAt' | 'playerIds' | 'title'>
+type WinnerCore = Pick<WinnerGame, 'id' | 'completedAt' | 'updatedAt' | 'playerIds' | 'title' | 'setId'>
 
 /** Only the winners are known, so everyone else shares the next rank. */
 export function buildWinnerGame(core: WinnerCore, chosen: readonly string[]): WinnerGame {
@@ -12,6 +12,7 @@ export function buildWinnerGame(core: WinnerCore, chosen: readonly string[]): Wi
     updatedAt: core.updatedAt,
     playerIds: core.playerIds,
     title: core.title.trim(),
+    setId: core.setId,
     results: [
       ...winnerIds.map((playerId) => ({ playerId, total: 1, rank: 1 })),
       ...others.map((playerId) => ({ playerId, total: 0, rank: winnerIds.length + 1 })),

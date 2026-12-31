@@ -1,13 +1,16 @@
 import { useState } from 'react'
 import { Icon, type IconName } from '../components/icons'
 import { LimitField } from '../components/LimitField'
+import { Choice } from '../components/Choice'
 import { PlayerPicker } from '../components/PlayerPicker'
 import { PointsRulesField, TitleField } from '../components/PointsRulesField'
 import { byNewest } from '../domain/games'
 import { joinFewNames } from '../domain/format'
 import { defaultMode } from '../domain/hot'
-import { GAME_NAMES, lastPlayersOf, MOST_PLAYERS } from '../domain/kinds'
+import { GAME_NAMES, kindOf, lastPlayersOf, MOST_PLAYERS } from '../domain/kinds'
+import { newId } from '../domain/players'
 import { DEFAULT_RULES, rulesOf } from '../domain/points'
+import { gamesInSet, setName } from '../domain/sets'
 import {
   DEFAULT_BERE_LIMIT,
   MAX_TICKET_PLAYERS,
@@ -31,21 +34,35 @@ const MODES: { mode: HotMode; label: string; hint: string }[] = [
   { mode: 'pots', label: 'Shared pots', hint: 'No tickets, any number' },
 ]
 
-export function NewGameScreen() {
+const LENGTHS = [
+  ['one', 'One game'],
+  ['set', 'A set of games'],
+] as const
+
+/** With `setId`, the new game joins that set. */
+export function NewGameScreen({ setId }: { setId?: string }) {
   const { data, playerById } = useApp()
+  const set = data.sets.find((s) => s.id === setId)
+  const previous = set && gamesInSet(data, set.id).at(-1)
   const startGame = useStartGame()
   const startBere = useStartBere()
   const startHot = useStartHot()
   const startPoints = useStartPoints()
   const startWinner = useStartWinner()
-  const [game, setGame] = useState(data.preferences.lastGame)
-  const [chosen, setSelected] = useState<string[]>([])
+  const [game, setGame] = useState<GameKind>(() => {
+    const { lastGame } = data.preferences
+    if (!set) return lastGame
+    return previous ? kindOf(previous) : lastGame === 'winner' ? 'winner' : 'points'
+  })
+  const [chosen, setSelected] = useState<string[]>(previous?.playerIds ?? set?.playerIds ?? [])
   // Someone can be removed after they were chosen.
   const selected = chosen.filter((id) => !playerById(id).archived)
   const [limit, setLimit] = useState(DEFAULT_BERE_LIMIT)
 
   const [rules, setRules] = useState(DEFAULT_RULES)
   const [title, setTitle] = useState('')
+  const [length, setLength] = useState<'one' | 'set'>('one')
+  const [setTitleText, setSetTitleText] = useState('')
   const [chosenMode, setMode] = useState<HotMode>('tickets')
 
   const max = MOST_PLAYERS[game]
@@ -62,20 +79,22 @@ export function NewGameScreen() {
   const mode = tooMany ? defaultMode(selected.length) : chosenMode
   const enough = selected.length >= MIN_PLAYERS
   const label = game === 'akropolis' ? `Score ${selected.length} players` : 'Start game'
+  const anyGame = game === 'points' || game === 'winner'
   const start = () => {
+    const choice = set ? { id: set.id } : length === 'set' ? { id: newId(), title: setTitleText.trim() } : undefined
     if (game === 'bere') return startBere(selected, limit)
     if (game === 'hot') return startHot(selected, mode)
-    if (game === 'points') return startPoints(selected, rules)
-    if (game === 'winner') return startWinner(selected, title)
+    if (game === 'points') return startPoints(selected, rules, choice)
+    if (game === 'winner') return startWinner(selected, title, choice)
     return startGame(selected)
   }
 
   return (
     <div className="mx-auto max-w-xl space-y-5">
       <section>
-        <h1 className="mb-2">What are you playing?</h1>
+        <h1 className="mb-2">{set ? `Next game in ${setName(set)}` : 'What are you playing?'}</h1>
         <div className="grid grid-cols-3 gap-2">
-          {GAMES.map(({ kind, icon }) => (
+          {GAMES.filter(({ kind }) => !set || kind === 'points' || kind === 'winner').map(({ kind, icon }) => (
             <button
               key={kind}
               aria-pressed={game === kind}
@@ -148,6 +167,20 @@ export function NewGameScreen() {
           <h2>When does it end?</h2>
           <p className="mb-2 text-ink-soft">When someone reaches this many points.</p>
           <LimitField value={limit} onChange={setLimit} />
+        </section>
+      )}
+      {anyGame && !set && (
+        <section>
+          <h2 className="mb-2">How many games?</h2>
+          <Choice label="How many games?" options={LENGTHS} value={length} onChange={setLength} />
+          {length === 'set' && (
+            <div className="mt-3 space-y-3">
+              <p className="text-ink-soft">
+                Play as many games as you like, and mix Points and Winner. Whoever wins the most games wins the set.
+              </p>
+              <TitleField label="Name of the set" example="Friday night" value={setTitleText} onChange={setSetTitleText} />
+            </div>
+          )}
         </section>
       )}
       <button

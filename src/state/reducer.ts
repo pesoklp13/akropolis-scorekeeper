@@ -14,6 +14,7 @@ import type {
   Entry,
   GameDraft,
   GameInputs,
+  GameSet,
   HotDraft,
   HotMode,
   HotRace,
@@ -60,17 +61,20 @@ export type Action =
   | { type: 'discardHot' }
   | { type: 'saveHot'; now: string }
   | { type: 'updateHotGame'; id: string; races: HotRace[]; now: string }
-  | { type: 'startPoints'; id: string; playerIds: string[]; rules: PointsRules; now: string }
+  | { type: 'startPoints'; id: string; playerIds: string[]; rules: PointsRules; setId?: string | null; now: string }
   | { type: 'setPointsDraft'; draft: PointsDraft }
   | { type: 'addPointsRound' }
   | { type: 'discardPoints' }
   | { type: 'savePoints'; now: string }
   | { type: 'updatePointsGame'; id: string; rules: PointsRules; rounds: BereRound[]; now: string }
-  | { type: 'startWinner'; id: string; playerIds: string[]; title: string; now: string }
+  | { type: 'startWinner'; id: string; playerIds: string[]; title: string; setId?: string | null; now: string }
   | { type: 'setWinnerDraft'; draft: WinnerDraft }
   | { type: 'discardWinner' }
   | { type: 'saveWinner'; now: string }
   | { type: 'updateWinnerGame'; id: string; title: string; winnerIds: string[]; now: string }
+  | { type: 'startSet'; id: string; playerIds: string[]; title: string; now: string }
+  | { type: 'updateSet'; id: string; patch: Partial<Pick<GameSet, 'title' | 'completedAt'>>; now: string }
+  | { type: 'deleteSet'; id: string; now: string }
   | { type: 'setPreferences'; patch: Partial<Preferences> }
   | { type: 'replaceData'; data: AppData }
 
@@ -340,6 +344,7 @@ export function reducer(state: AppData, action: Action): AppData {
         ...state,
         pointsDraft: {
           id: action.id,
+          setId: action.setId ?? null,
           startedAt: action.now,
           playerIds: action.playerIds,
           ...action.rules,
@@ -392,6 +397,7 @@ export function reducer(state: AppData, action: Action): AppData {
         ...state,
         winnerDraft: {
           id: action.id,
+          setId: action.setId ?? null,
           startedAt: action.now,
           playerIds: action.playerIds,
           title: action.title,
@@ -429,6 +435,30 @@ export function reducer(state: AppData, action: Action): AppData {
             : g,
         ),
       }
+    case 'startSet': {
+      const { id, title, playerIds, now } = action
+      const set: GameSet = { id, title, startedAt: now, updatedAt: now, completedAt: null, playerIds }
+      return { ...state, sets: [...state.sets, set] }
+    }
+    case 'updateSet':
+      return {
+        ...state,
+        sets: state.sets.map((s) => (s.id === action.id ? { ...s, ...action.patch, updatedAt: action.now } : s)),
+      }
+    case 'deleteSet': {
+      // The games stay in the history, on their own.
+      const release = <T extends { setId: string | null; updatedAt: string }>(game: T): T =>
+        game.setId === action.id ? { ...game, setId: null, updatedAt: action.now } : game
+      const { pointsDraft, winnerDraft } = state
+      return {
+        ...state,
+        sets: state.sets.filter((s) => s.id !== action.id),
+        pointsGames: state.pointsGames.map(release),
+        winnerGames: state.winnerGames.map(release),
+        pointsDraft: pointsDraft?.setId === action.id ? { ...pointsDraft, setId: null } : pointsDraft,
+        winnerDraft: winnerDraft?.setId === action.id ? { ...winnerDraft, setId: null } : winnerDraft,
+      }
+    }
     case 'setPreferences':
       return { ...state, preferences: { ...state.preferences, ...action.patch } }
     case 'replaceData':

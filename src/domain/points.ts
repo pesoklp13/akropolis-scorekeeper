@@ -23,7 +23,7 @@ export function rankPoints(
 export const isPointsOver = ({ playerIds, limit, rounds }: Pick<PointsDraft, 'playerIds' | 'limit' | 'rounds'>) =>
   limit !== null && playerIds.some((id) => bereTotal(id, rounds) >= limit)
 
-type PointsCore = PointsRules & Pick<PointsGame, 'id' | 'completedAt' | 'updatedAt' | 'playerIds'>
+type PointsCore = PointsRules & Pick<PointsGame, 'id' | 'completedAt' | 'updatedAt' | 'playerIds' | 'setId'>
 
 /** The only place finished games are built, so stored results always match their rounds. */
 export function buildPointsGame(core: PointsCore, rounds: readonly BereRound[]): PointsGame {
@@ -35,6 +35,7 @@ export function buildPointsGame(core: PointsCore, rounds: readonly BereRound[]):
     updatedAt: core.updatedAt,
     playerIds: core.playerIds,
     title: core.title.trim(),
+    setId: core.setId,
     best: core.best,
     limit: core.limit,
     rounds: finalRounds,

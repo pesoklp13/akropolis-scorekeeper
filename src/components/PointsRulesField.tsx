@@ -24,6 +24,8 @@ export function TitleField({
   onChange,
   onPick = onChange,
   earlier = [],
+  label = 'Name of the game',
+  example = 'Uno',
 }: {
   value: string
   onChange: (title: string) => void
@@ -31,16 +33,18 @@ export function TitleField({
   onPick?: (title: string) => void
   /** Newest first. */
   earlier?: string[]
+  label?: string
+  example?: string
 }) {
   const suggestions = distinct(earlier).slice(0, 4)
   return (
     <section>
       <label className="block">
-        <span className="font-display text-xl font-bold">Name of the game</span>
+        <span className="font-display text-xl font-bold">{label}</span>
         <input
           type="text"
           className="field mt-1"
-          placeholder="Optional, for example Uno"
+          placeholder={`Optional, for example ${example}`}
           autoComplete="off"
           enterKeyHint="done"
           maxLength={MAX_TITLE_LENGTH}

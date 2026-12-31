@@ -38,7 +38,8 @@ export const nextColor = (players: readonly Player[]): string => {
 export const isInAnyGame = (
   data: Pick<
     AppData,
-    'games' | 'draft' | 'bereGames' | 'bereDraft' | 'hotGames' | 'hotDraft' | 'pointsGames' | 'pointsDraft' | 'winnerGames' | 'winnerDraft'
+    | 'sets'
+    | 'games' | 'draft' | 'bereGames' | 'bereDraft' | 'hotGames' | 'hotDraft' | 'pointsGames' | 'pointsDraft' | 'winnerGames' | 'winnerDraft'
   >,
   id: string,
 ): boolean => 
@@ -49,6 +50,7 @@ export const isInAnyGame = (
     data.hotDraft,
     data.pointsDraft,
     data.winnerDraft,
+    ...data.sets,
   ].some((g) => g?.playerIds.includes(id))
 
 const sameName = (a: string, b: string) => a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase()

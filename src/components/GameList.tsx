@@ -1,9 +1,43 @@
-import { formatDate, joinNames } from '../domain/format'
+import { formatDate, joinNames, plural } from '../domain/format'
 import { formatTotal, gameName, kindOf } from '../domain/kinds'
-import type { ScoredGame } from '../domain/types'
+import { gamesInSet, setName, standingsOf, type Standing } from '../domain/sets'
+import type { GameSet, ScoredGame } from '../domain/types'
 import { useApp } from '../state/context'
 
 const KIND_COLORS = { akropolis: 'text-ink-soft', bere: 'text-bere', hot: 'text-hot', points: 'text-points', winner: 'text-winner' }
+
+/** Sets and their results. The newest comes first. */
+export function SetList({ sets }: { sets: GameSet[] }) {
+  const { data, playerById } = useApp()
+  const dated = sets.map((set) => ({ set, date: set.completedAt ?? set.startedAt }))
+  return (
+    <ul className="slab divide-y divide-line" aria-label="Sets">
+      {dated
+        .sort((a, b) => Date.parse(b.date) - Date.parse(a.date))
+        .map(({ set, date }) => {
+          const games = gamesInSet(data, set.id)
+          const standings = standingsOf(set, games)
+          const names = (list: Standing[]) => joinNames(list.map((s) => playerById(s.playerId).name))
+          return (
+            <li key={set.id}>
+              <a href={`#/set/${set.id}`} className="block px-4 py-3">
+                <span className="flex justify-between gap-3">
+                  <span className="font-semibold">{setName(set)}</span>
+                  <time dateTime={date} className="shrink-0 text-sm text-ink-soft">
+                    {formatDate(date)}
+                  </time>
+                </span>
+                <span className="mt-0.5 block text-ink-soft">
+                  {set.completedAt ? `${names(standings.filter((s) => s.rank === 1))} won` : 'In progress'},{' '}
+                  {plural(games.length, 'game')}
+                </span>
+              </a>
+            </li>
+          )
+        })}
+    </ul>
+  )
+}
 
 export function GameList({ games }: { games: ScoredGame[] }) {
   const { playerById } = useApp()

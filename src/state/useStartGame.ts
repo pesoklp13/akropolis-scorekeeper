@@ -71,14 +71,22 @@ export function useStartHot(): (playerIds: string[], mode: HotMode) => Promise<v
   )
 }
 
+/** The set a new game belongs to. With a title, the set starts together with the game. */
+export interface SetChoice {
+  id: string
+  title?: string
+}
+
 /** Starts a game on the points scorecard. */
-export function useStartPoints(): (playerIds: string[], rules: PointsRules) => Promise<void> {
+export function useStartPoints(): (playerIds: string[], rules: PointsRules, set?: SetChoice) => Promise<void> {
   const { data, dispatch } = useApp()
   const canStart = useCanStart()
   return useCallback(
-    async (playerIds, rules) => {
+    async (playerIds, rules, set) => {
       if (!(await canStart(playerIds, data.pointsDraft !== null))) return
-      dispatch({ type: 'startPoints', id: newId(), playerIds, rules, now: new Date().toISOString() })
+      const now = new Date().toISOString()
+      if (set?.title !== undefined) dispatch({ type: 'startSet', id: set.id, title: set.title, playerIds, now })
+      dispatch({ type: 'startPoints', id: newId(), playerIds, rules, setId: set?.id, now })
       navigate('/points')
     },
     [data.pointsDraft, dispatch, canStart],
@@ -86,13 +94,15 @@ export function useStartPoints(): (playerIds: string[], rules: PointsRules) => P
 }
 
 /** Starts a game where only the winner is recorded. */
-export function useStartWinner(): (playerIds: string[], title: string) => Promise<void> {
+export function useStartWinner(): (playerIds: string[], title: string, set?: SetChoice) => Promise<void> {
   const { data, dispatch } = useApp()
   const canStart = useCanStart()
   return useCallback(
-    async (playerIds, title) => {
+    async (playerIds, title, set) => {
       if (!(await canStart(playerIds, data.winnerDraft !== null))) return
-      dispatch({ type: 'startWinner', id: newId(), playerIds, title, now: new Date().toISOString() })
+      const now = new Date().toISOString()
+      if (set?.title !== undefined) dispatch({ type: 'startSet', id: set.id, title: set.title, playerIds, now })
+      dispatch({ type: 'startWinner', id: newId(), playerIds, title, setId: set?.id, now })
       navigate('/winner')
     },
     [data.winnerDraft, dispatch, canStart],

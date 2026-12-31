@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Icon } from '../components/icons'
 import { PlayerPicker } from '../components/PlayerPicker'
+import { SetLink } from '../components/SetLink'
 import { TitleField } from '../components/PointsRulesField'
 import { WinnerPicker } from '../components/WinnerPicker'
 import { newId } from '../domain/players'
@@ -16,18 +17,18 @@ export function WinnerScreen() {
   const [changing, setChanging] = useState(false)
   const draft = data.winnerDraft
   if (!draft) return <NoGame />
-  const { id, playerIds, winnerIds } = draft
+  const { id, playerIds, winnerIds, setId } = draft
   const title = draft.title.trim()
 
   const save = () => {
     dispatch({ type: 'saveWinner', now: new Date().toISOString() })
-    navigate(`/history/${id}`, { replace: true })
+    navigate(setId ? `/set/${setId}` : `/history/${id}`, { replace: true })
     notify('Game saved')
   }
   const saveAndReplay = () => {
     const now = new Date().toISOString()
     dispatch({ type: 'saveWinner', now })
-    dispatch({ type: 'startWinner', id: newId(), playerIds, title, now })
+    dispatch({ type: 'startWinner', id: newId(), playerIds, title, setId, now })
     window.scrollTo(0, 0)
     notify('Game saved. New game started.')
   }
@@ -39,7 +40,7 @@ export function WinnerScreen() {
       danger: true,
     })
     if (!yes) return
-    navigate('/', { replace: true })
+    navigate(setId ? `/set/${setId}` : '/', { replace: true })
     dispatch({ type: 'discardWinner' })
   }
 
@@ -60,6 +61,7 @@ export function WinnerScreen() {
           {changing ? 'Done' : 'Change'}
         </button>
       </header>
+      {setId && <SetLink id={setId} />}
       {changing && (
         <section className="slab space-y-5 p-3">
           <TitleField
@@ -92,7 +94,7 @@ export function WinnerScreen() {
       </button>
       <Footer>
         <button className="btn flex-1" disabled={winnerIds.length === 0} onClick={saveAndReplay}>
-          Save and play again
+          {setId ? 'Save, next game' : 'Save and play again'}
         </button>
         <button className="btn btn-primary flex-1" disabled={winnerIds.length === 0} onClick={save}>
           Save game

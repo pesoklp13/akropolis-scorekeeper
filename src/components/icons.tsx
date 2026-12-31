@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { StepId } from '../domain/categories'
 
 /** Original line icons, drawn on a 24 × 24 grid. */
-const PATHS: Record<StepId | 'home' | 'new' | 'history' | 'stats' | 'settings' | 'bere' | 'hot' | 'points' | 'winner', ReactNode> = {
+const PATHS: Record<StepId | 'home' | 'new' | 'history' | 'stats' | 'settings' | 'bere' | 'hot' | 'points' | 'winner' | 'set', ReactNode> = {
   houses: <path d="M3 12 12 4l9 8M6 10v10h12V10M10 20v-5h4v5" />,
   // An amphora
   markets: <path d="M9 3h6M10 3v4c-3 2-4 4-4 7 0 3 2 5 4 7h4c2-2 4-4 4-7 0-3-1-5-4-7V3M10 6H6v5M14 6h4v5M6.5 13h11" />,
@@ -23,6 +23,8 @@ const PATHS: Record<StepId | 'home' | 'new' | 'history' | 'stats' | 'settings' |
   points: <path d="M6 5v14M10 5v14M14 5v14M18 5v14M3 16.5 21 7.5" />,
   // A trophy
   winner: <path d="M7 4h10v5a5 5 0 0 1-10 0ZM7 6H4c0 3 1 5 3.5 5M17 6h3c0 3-1 5-3.5 5M12 14v5M8 20h8" />,
+  // A podium
+  set: <path d="M3 20v-7h6M9 20V8h6v12M15 11h6v9M2 20h20M12 3v2" />,
   // A score sheet
   home: <path d="M6 3h12v18H6ZM9 8h6M9 12h6M9 16h3" />,
   new: <path d="M12 2.5 20.5 7.2v9.6L12 21.5l-8.5-4.7V7.2ZM12 8v8M8 12h8" />,

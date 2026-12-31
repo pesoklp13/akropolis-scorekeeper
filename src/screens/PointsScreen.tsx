@@ -5,6 +5,7 @@ import { PlayerPicker } from '../components/PlayerPicker'
 import { PointsEntry } from '../components/PointsEntry'
 import { PointsResults } from '../components/PointsResults'
 import { PointsRulesField } from '../components/PointsRulesField'
+import { SetLink } from '../components/SetLink'
 import { ShareButton } from '../components/ShareButton'
 import { finalizeRound, isBlankRound } from '../domain/bere'
 import { shareTotalsText } from '../domain/format'
@@ -100,6 +101,7 @@ function CurrentRound({ draft }: { draft: PointsDraft }) {
   return (
     <div className="mx-auto max-w-3xl space-y-3">
       <Banner draft={draft} title={over ? 'Game over' : `Round ${number}`} />
+      {draft.setId && <SetLink id={draft.setId} />}
       {over ? (
         <p className="slab p-3">
           Someone has reached {limit} points. Raise or remove the limit if you want to keep playing.
@@ -185,19 +187,19 @@ function EditRound({ draft, index }: { draft: PointsDraft; index: number }) {
 
 function DraftResults({ draft }: { draft: PointsDraft }) {
   const { dispatch, playerById, confirm, notify } = useApp()
-  const { id, playerIds, rounds, best } = draft
+  const { id, playerIds, rounds, best, setId } = draft
   const title = draft.title.trim()
   const results = rankPoints(playerIds, best, rounds)
 
   const save = () => {
     dispatch({ type: 'savePoints', now: new Date().toISOString() })
-    navigate(`/history/${id}`, { replace: true })
+    navigate(setId ? `/set/${setId}` : `/history/${id}`, { replace: true })
     notify('Game saved')
   }
   const saveAndReplay = () => {
     const now = new Date().toISOString()
     dispatch({ type: 'savePoints', now })
-    dispatch({ type: 'startPoints', id: newId(), playerIds, rules: { ...rulesOf(draft), title }, now })
+    dispatch({ type: 'startPoints', id: newId(), playerIds, rules: { ...rulesOf(draft), title }, setId, now })
     navigate('/points', { replace: true })
     notify('Game saved. New game started.')
   }
@@ -209,18 +211,19 @@ function DraftResults({ draft }: { draft: PointsDraft }) {
       danger: true,
     })
     if (!yes) return
-    navigate('/', { replace: true })
+    navigate(setId ? `/set/${setId}` : '/', { replace: true })
     dispatch({ type: 'discardPoints' })
   }
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <h1 className={title ? '' : 'sr-only'}>{title || 'Results'}</h1>
+      {setId && <SetLink id={setId} />}
       <PointsResults results={results} best={best} rounds={rounds} />
       <RoundTable title="Rounds" playerIds={playerIds} rounds={rounds} onSelect={editRound} />
       <div className="grid gap-2 sm:grid-cols-2">
         <button className="btn" onClick={saveAndReplay}>
-          Save and play again
+          {setId ? 'Save and play the next game' : 'Save and play again'}
         </button>
         <ShareButton
           text={shareTotalsText('points', results, (pid) => playerById(pid).name, new Date().toISOString(), title)}

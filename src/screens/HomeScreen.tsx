@@ -1,5 +1,6 @@
 import { GameList } from '../components/GameList'
 import { STEPS } from '../domain/categories'
+import { SetProgress } from '../components/SetLink'
 import { isBereOver } from '../domain/bere'
 import { byNewest } from '../domain/games'
 import { joinFewNames } from '../domain/format'
@@ -105,8 +106,9 @@ export function HomeScreen() {
           </a>
         </section>
       )}
+      <SetProgress />
       <section className="grid gap-2">
-        <a href="#/new" className={`btn min-h-14 text-lg ${draft || bereDraft || hotDraft || pointsDraft || winnerDraft ? '' : 'btn-primary'}`}>
+        <a href="#/new" className={`btn min-h-14 text-lg ${draft || bereDraft || hotDraft || pointsDraft || winnerDraft || data.sets.some((s) => !s.completedAt) ? '' : 'btn-primary'}`}>
           New game
         </a>
         {lastPlayers.length >= MIN_PLAYERS && (

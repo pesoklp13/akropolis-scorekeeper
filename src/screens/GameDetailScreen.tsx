@@ -3,6 +3,7 @@ import { RoundTable } from '../components/BereRounds'
 import { PointsResults } from '../components/PointsResults'
 import { HotResults } from '../components/HotResults'
 import { Results, Winner } from '../components/Results'
+import { SetLink } from '../components/SetLink'
 import { ShareButton } from '../components/ShareButton'
 import { formatDateTime, joinNames, shareText, shareTotalsText, shareWinnerText } from '../domain/format'
 import { allGames, isBereGame, isHotGame, isPointsGame, isWinnerGame, titleOf } from '../domain/kinds'
@@ -56,6 +57,7 @@ export function GameDetailScreen({ id }: { id: string }) {
         <h1>{titleOf(game) || formatDateTime(game.completedAt)}</h1>
         {titleOf(game) && <p className="text-ink-soft">{formatDateTime(game.completedAt)}</p>}
       </div>
+      {(points ?? winner)?.setId && <SetLink id={(points ?? winner)!.setId!} gameId={id} />}
       {akropolis && (
         <Results playerIds={game.playerIds} inputs={akropolis.inputs} results={akropolis.results} />
       )}
