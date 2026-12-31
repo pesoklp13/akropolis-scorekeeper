@@ -58,16 +58,16 @@ export function PlayerForm({ player, onSave, onClose }: Props) {
         )}
         <fieldset className="mt-4">
           <legend className="mb-2 font-semibold">Color</legend>
-          <div className="grid grid-cols-5 gap-3">
-            {PLAYER_COLORS.map((option, index) => (
+          <div className="grid grid-cols-6 gap-2">
+            {PLAYER_COLORS.map((option) => (
               <button
-                key={option}
+                key={option.value}
                 type="button"
-                aria-label={`Color ${index + 1}`}
-                aria-pressed={option === color}
-                className={`h-11 rounded-md ${ring(option === color)}`}
-                style={{ backgroundColor: option }}
-                onClick={() => setColor(option)}
+                aria-label={option.name}
+                aria-pressed={option.value === color}
+                className={`h-11 rounded-md ${ring(option.value === color)}`}
+                style={{ backgroundColor: option.value }}
+                onClick={() => setColor(option.value)}
               />
             ))}
           </div>

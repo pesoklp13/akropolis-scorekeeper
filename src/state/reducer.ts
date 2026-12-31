@@ -1,4 +1,5 @@
 import { buildGame, completeDraft } from '../domain/games'
+import { isInAnyGame } from '../domain/players'
 import { emptyInputs } from '../domain/scoring'
 import type {
   AppData,
@@ -19,6 +20,7 @@ export type Action =
       patch: Partial<Pick<Player, 'name' | 'color' | 'symbol' | 'archived'>>
       now: string
     }
+  | { type: 'removePlayer'; id: string; now: string }
   | { type: 'startDraft'; id: string; playerIds: string[]; now: string }
   | { type: 'setDraftPlayers'; playerIds: string[] }
   | { type: 'setCategory'; playerId: string; category: CategoryId; input: CategoryInput }
@@ -69,6 +71,22 @@ export function reducer(state: AppData, action: Action): AppData {
           p.id === action.id ? { ...p, ...action.patch, updatedAt: action.now } : p,
         ),
       }
+    case 'removePlayer': {
+      // Games refer to players by id, so anyone who appears in one is only hidden.
+      if (isInAnyGame(state, action.id)) {
+        return reducer(state, {
+          type: 'updatePlayer', id: action.id, patch: { archived: true }, now: action.now,
+        })
+      }
+      return {
+        ...state,
+        players: state.players.filter((p) => p.id !== action.id),
+        preferences: {
+          ...state.preferences,
+          lastPlayerIds: state.preferences.lastPlayerIds.filter((id) => id !== action.id),
+        },
+      }
+    }
     case 'startDraft':
       return {
         ...state,

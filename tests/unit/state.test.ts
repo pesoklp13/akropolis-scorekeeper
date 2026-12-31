@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { nameProblem } from '../../src/domain/players'
+import { nameProblem, nextColor, PLAYER_COLORS, textOn } from '../../src/domain/players'
 import { playerStats } from '../../src/domain/stats'
+import { parseData } from '../../src/storage/schema'
 import { inputs, play, run, withPlayers } from './helpers'
 
 const NOW = '2026-03-01T18:00:00.000Z'
@@ -60,6 +61,30 @@ describe('player identity', () => {
     )
     expect(state.players[0].name).toBe('Renamed')
     expect(playerStats('a', state.games)?.wins).toBe(1)
+  })
+  it('deletes a removed player who is in no game', () => {
+    const before = withPlayers('a', 'b', 'c')
+    before.preferences.lastPlayerIds = ['a', 'c']
+    const state = run(before, { type: 'removePlayer', id: 'c', now: NOW })
+    expect(state.players.map((p) => p.id)).toEqual(['a', 'b'])
+    expect(state.preferences.lastPlayerIds).toEqual(['a'])
+  })
+  it('only hides a removed player who is in a saved or unfinished game', () => {
+    const saved = play(withPlayers('a', 'b'), 'g1', NOW, { a: [30, 0], b: [10, 0] })
+    const drafted = run(withPlayers('a', 'b'), { type: 'startDraft', id: 'd', playerIds: ['a', 'b'], now: NOW })
+    for (const before of [saved, drafted]) {
+      const state = run(before, { type: 'removePlayer', id: 'a', now: NOW })
+      expect(state.players.map((p) => p.archived)).toEqual([true, false])
+      expect(state.games).toEqual(before.games)
+      expect(state.draft).toEqual(before.draft)
+      expect(parseData(state).problems).toEqual([])
+    }
+  })
+  it('offers yellow with dark text, and white text on the darker colors', () => {
+    const yellow = PLAYER_COLORS.find((c) => c.name === 'Yellow')!
+    expect(textOn(yellow.value)).toBe('#1c2a38')
+    for (const { value } of PLAYER_COLORS.filter((c) => c !== yellow)) expect(textOn(value)).toBe('#ffffff')
+    expect(nextColor(withPlayers('a').players)).not.toBe('#2563a8')
   })
   it('rejects empty and duplicate names', () => {
     const { players } = withPlayers('Anna', 'Ben')

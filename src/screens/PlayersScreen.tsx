@@ -1,17 +1,17 @@
 import { useState } from 'react'
 import { Avatar } from '../components/Avatar'
 import { PlayerForm, type PlayerDetails } from '../components/PlayerForm'
-import { newId } from '../domain/players'
+import { isInAnyGame, newId } from '../domain/players'
 import { plural } from '../domain/format'
 import type { Player } from '../domain/types'
 import { useApp } from '../state/context'
 
 export function PlayersScreen() {
-  const { data, dispatch, notify } = useApp()
+  const { data, dispatch, notify, confirm } = useApp()
   const [editing, setEditing] = useState<Player | 'new' | null>(null)
   const sorted = [...data.players].sort((a, b) => a.name.localeCompare(b.name))
   const active = sorted.filter((p) => !p.archived)
-  const archived = sorted.filter((p) => p.archived)
+  const removed = sorted.filter((p) => p.archived)
 
   const save = (details: PlayerDetails) => {
     const now = new Date().toISOString()
@@ -25,14 +25,28 @@ export function PlayersScreen() {
     }
     setEditing(null)
   }
-  const setArchived = (player: Player, value: boolean) => {
+  const restore = (player: Player) => {
     dispatch({
       type: 'updatePlayer',
       id: player.id,
-      patch: { archived: value },
+      patch: { archived: false },
       now: new Date().toISOString(),
     })
-    notify(value ? `${player.name} archived. Past results are kept.` : `${player.name} restored`)
+    notify(`${player.name} restored`)
+  }
+  const remove = async (player: Player) => {
+    const kept = isInAnyGame(data, player.id)
+    const yes = await confirm({
+      title: `Remove ${player.name}?`,
+      body: kept
+        ? 'They can no longer be chosen for new games. Their games and results are kept, and you can restore them later.'
+        : 'They are in no games, so their profile is deleted for good.',
+      action: 'Remove player',
+      danger: true,
+    })
+    if (!yes) return
+    dispatch({ type: 'removePlayer', id: player.id, now: new Date().toISOString() })
+    notify(kept ? `${player.name} removed. Past results are kept.` : `${player.name} removed`)
   }
 
   const row = (player: Player) => {
@@ -45,18 +59,18 @@ export function PlayersScreen() {
           <span className="text-sm text-ink-soft">{plural(games, 'game')}</span>
         </a>
         {player.archived ? (
-          <button className="btn" aria-label={`Restore ${player.name}`} onClick={() => setArchived(player, false)}>
+          <button className="btn px-3" aria-label={`Restore ${player.name}`} onClick={() => restore(player)}>
             Restore
           </button>
         ) : (
-          <>
-            <button className="btn px-3" aria-label={`Edit ${player.name}`} onClick={() => setEditing(player)}>
-              Edit
-            </button>
-            <button className="btn px-3" aria-label={`Archive ${player.name}`} onClick={() => setArchived(player, true)}>
-              Archive
-            </button>
-          </>
+          <button className="btn px-3" aria-label={`Edit ${player.name}`} onClick={() => setEditing(player)}>
+            Edit
+          </button>
+        )}
+        {(!player.archived || !isInAnyGame(data, player.id)) && (
+          <button className="btn px-3" aria-label={`Remove ${player.name}`} onClick={() => remove(player)}>
+            Remove
+          </button>
         )}
       </li>
     )
@@ -75,10 +89,10 @@ export function PlayersScreen() {
       ) : (
         <p className="text-ink-soft">Add the people you play with. They stay available for every game.</p>
       )}
-      {archived.length > 0 && (
+      {removed.length > 0 && (
         <section>
-          <h2 className="mb-2">Archived</h2>
-          <ul className="slab divide-y divide-line">{archived.map(row)}</ul>
+          <h2 className="mb-2">Removed</h2>
+          <ul className="slab divide-y divide-line">{removed.map(row)}</ul>
         </section>
       )}
       {editing && (

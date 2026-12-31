@@ -11,7 +11,7 @@ export function useStartGame(): (playerIds: string[]) => Promise<void> {
     async (playerIds) => {
       const active = playerIds.filter((id) => !playerById(id).archived)
       if (active.length !== playerIds.length || active.length < MIN_PLAYERS) {
-        notify('Some of these players are archived. Choose who is playing.')
+        notify('Some of these players were removed. Choose who is playing.')
         navigate('/new')
         return
       }
