@@ -44,13 +44,16 @@ export const shareTotalsText = (
   nameOf: (id: string) => string,
   date: string,
   title = '',
+  /** More about a player's score, on a line of its own. */
+  detail?: (playerId: string) => string,
 ): string =>
   [
     ...shareHeader(title || GAME_NAMES[kind], results, nameOf, date),
     '',
-    ...results.map((r) =>
+    ...results.flatMap((r) => [
       kind === 'hot' ? `${r.rank}. ${nameOf(r.playerId)}: ${formatTotal(kind, r.total)}` : shareLine(r, nameOf),
-    ),
+      ...(detail ? [`   ${detail(r.playerId)}`] : []),
+    ]),
   ].join('\n')
 
 /** For games where only the winner is known. */

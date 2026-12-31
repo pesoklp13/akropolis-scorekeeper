@@ -16,7 +16,7 @@ function winnerGame(state: AppData, id: string, hour: number, winnerIds: string[
   return run(open, { type: 'setWinnerDraft', draft: { ...open.winnerDraft!, winnerIds } }, { type: 'saveWinner', now: at(hour) })
 }
 function pointsGame(state: AppData, id: string, hour: number, entry: Record<string, number>): AppData {
-  const rules = { title: 'Uno', best: 'high' as const, limit: null }
+  const rules = { title: 'Uno', best: 'high' as const, limit: null, parts: null }
   const open = run(state, { type: 'startPoints', id, playerIds: Object.keys(entry), rules, setId: 's1', now: at(hour) })
   return run(
     open, { type: 'setPointsDraft', draft: { ...open.pointsDraft!, entry } },
@@ -58,7 +58,7 @@ describe('sets of games', () => {
   })
   it('upgrades games from before sets to single games', () => {
     const { sets, ...old } = sample()
-    const strip = ({ setId, ...game }: any) => game
+    const strip = ({ setId, parts, ...game }: any) => game
     const { data, problems } = parseData({
       ...old, schemaVersion: 4, pointsGames: old.pointsGames.map(strip), winnerGames: old.winnerGames.map(strip),
     })

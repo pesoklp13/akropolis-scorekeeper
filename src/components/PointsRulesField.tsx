@@ -1,6 +1,7 @@
 import { MAX_POINTS, MAX_TITLE_LENGTH, type PointsRules } from '../domain/types'
 import { Choice } from './Choice'
 import { LimitField } from './LimitField'
+import { PartsField } from './PartsField'
 
 const DEFAULT_LIMIT = 100
 const PRESETS = [50, 100, 500]
@@ -8,6 +9,11 @@ const PRESETS = [50, 100, 500]
 const BEST = [
   ['high', 'Highest total'],
   ['low', 'Lowest total'],
+] as const
+
+const COUNTING = [
+  ['rounds', 'In rounds'],
+  ['parts', 'In named parts'],
 ] as const
 
 const ENDING = [
@@ -77,6 +83,7 @@ export function PointsRulesField({
   onChange,
   earlier = [],
   finished = false,
+  started = finished ? Infinity : undefined,
 }: {
   rules: PointsRules
   onChange: (rules: PointsRules) => void
@@ -84,6 +91,8 @@ export function PointsRulesField({
   earlier?: PointsRules[]
   /** A finished game no longer needs an end. */
   finished?: boolean
+  /** For a game that has begun: how many parts can no longer be removed. */
+  started?: number
 }) {
   return (
     <div className="space-y-5">
@@ -97,7 +106,32 @@ export function PointsRulesField({
         <h2 className="mb-2">Who wins?</h2>
         <Choice label="Who wins?" options={BEST} value={rules.best} onChange={(best) => onChange({ ...rules, best })} />
       </section>
-      {!finished && (
+      {(started === undefined || rules.parts) && (
+        <section>
+          <h2 className="mb-2">{started === undefined ? 'How do you score?' : 'Parts of the score'}</h2>
+          {started === undefined && (
+            <Choice
+              label="How do you score?"
+              options={COUNTING}
+              value={rules.parts ? 'parts' : 'rounds'}
+              onChange={(counting) =>
+                onChange({ ...rules, parts: counting === 'rounds' ? null : (rules.parts ?? []), limit: null })
+              }
+            />
+          )}
+          {rules.parts && (
+            <>
+              {started === undefined && (
+                <p className="my-2 text-ink-soft">
+                  Name each part, in the order you want to count them. The app adds them up.
+                </p>
+              )}
+              <PartsField parts={rules.parts} fixed={started} onChange={(parts) => onChange({ ...rules, parts })} />
+            </>
+          )}
+        </section>
+      )}
+      {!finished && !rules.parts && (
         <section>
           <h2 className="mb-2">When does it end?</h2>
           <Choice

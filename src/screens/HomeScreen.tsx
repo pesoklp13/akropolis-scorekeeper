@@ -6,7 +6,7 @@ import { byNewest } from '../domain/games'
 import { joinFewNames } from '../domain/format'
 import { defaultMode, isHotOver } from '../domain/hot'
 import { allGames, GAME_NAMES, lastPlayersOf } from '../domain/kinds'
-import { DEFAULT_RULES, isPointsOver, rulesOf } from '../domain/points'
+import { DEFAULT_RULES, isPointsOver, roundName, rulesOf } from '../domain/points'
 import { DEFAULT_BERE_LIMIT, MAX_TICKET_PLAYERS, MIN_PLAYERS } from '../domain/types'
 import { useApp } from '../state/context'
 import { useStartBere, useStartGame, useStartHot, useStartPoints, useStartWinner } from '../state/useStartGame'
@@ -87,7 +87,7 @@ export function HomeScreen() {
           <h2>{pointsDraft.title.trim() || 'Points game'} in progress</h2>
           <p className="mb-3 text-ink-soft">
             {names(pointsDraft.playerIds)},{' '}
-            {isPointsOver(pointsDraft) ? 'finished but not saved' : `at round ${pointsDraft.rounds.length + 1}`}
+            {isPointsOver(pointsDraft) ? 'finished but not saved' : `at ${pointsDraft.parts ? roundName(pointsDraft.parts, pointsDraft.rounds.length) : `round ${pointsDraft.rounds.length + 1}`}`}
           </p>
           <a
             href={isPointsOver(pointsDraft) ? '#/points/results' : '#/points'}

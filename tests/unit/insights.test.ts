@@ -15,7 +15,7 @@ function points(id: string, n: number, totals: Record<string, number>, title = '
     }))
     .sort((a, b) => a.rank - b.rank)
   return {
-    id, completedAt: day(n), updatedAt: day(n), playerIds, results, title, best, setId, limit: null, rounds: [totals],
+    id, completedAt: day(n), updatedAt: day(n), playerIds, results, title, best, setId, limit: null, parts: null, rounds: [totals],
     winnerIds: results.filter((r) => r.rank === 1).map((r) => r.playerId),
   }
 }

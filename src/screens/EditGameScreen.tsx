@@ -5,7 +5,7 @@ import { PointsEntry } from '../components/PointsEntry'
 import { PointsRulesField, TitleField } from '../components/PointsRulesField'
 import { ScoreSheet } from '../components/ScoreSheet'
 import { WinnerPicker } from '../components/WinnerPicker'
-import { rulesOf } from '../domain/points'
+import { fitToParts, roundName, rulesOf } from '../domain/points'
 import { formatDateTime } from '../domain/format'
 import { MAX_NOTES_LENGTH, type BereGame, type CompletedGame, type HotGame, type PointsGame, type WinnerGame } from '../domain/types'
 import { useApp } from '../state/context'
@@ -143,14 +143,16 @@ function PointsEditor({ game }: { game: PointsGame }) {
   const { playerIds } = game
   const [rules, setRules] = useState(() => rulesOf(game))
   const [rounds, setRounds] = useState(game.rounds)
-  const [index, setIndex] = useState(rounds.length - 1)
+  const { parts } = rules
+  const [index, setIndex] = useState(parts ? 0 : rounds.length - 1)
   const back = () => navigate(`/history/${game.id}`, { replace: true })
   return (
     <div className="mx-auto max-w-3xl space-y-3">
-      <h1>Edit round {index + 1}</h1>
+      <h1>Edit {parts ? roundName(parts, index) : `round ${index + 1}`}</h1>
       <p className="text-ink-soft">{formatDateTime(game.completedAt)}</p>
       <PointsEntry
         key={index}
+        part={parts ? roundName(parts, index) : undefined}
         playerIds={playerIds}
         otherRounds={rounds.toSpliced(index, 1)}
         round={rounds[index]}
@@ -159,9 +161,23 @@ function PointsEditor({ game }: { game: PointsGame }) {
           setRounds((current) => current.with(index, { ...current[index], [playerId]: points }))
         }
       />
-      <RoundTable title="Rounds" playerIds={playerIds} rounds={rounds} selected={index} onSelect={setIndex} />
-      <p className="text-sm text-ink-soft">Tap a round to correct it.</p>
-      <PointsRulesField rules={rules} onChange={setRules} finished />
+      <RoundTable
+        title={parts ? 'Parts' : 'Rounds'}
+        playerIds={playerIds}
+        rounds={rounds}
+        parts={parts}
+        selected={index}
+        onSelect={setIndex}
+      />
+      <p className="text-sm text-ink-soft">Tap a {parts ? 'part' : 'round'} to correct it.</p>
+      <PointsRulesField
+        rules={rules}
+        onChange={(next) => {
+          setRules(next)
+          setRounds([...fitToParts(next.parts, rounds)])
+        }}
+        finished
+      />
       <Footer>
         <button className="btn flex-1" onClick={back}>
           Cancel

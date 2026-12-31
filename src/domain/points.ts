@@ -2,9 +2,17 @@ import { bereTotal, finalizeRound } from './bere'
 import { winnersOf } from './scoring'
 import type { BereRound, PointsDraft, PointsGame, PointsRules } from './types'
 
-export const DEFAULT_RULES: PointsRules = { title: '', best: 'high', limit: null }
+export const DEFAULT_RULES: PointsRules = { title: '', best: 'high', limit: null, parts: null }
 
-export const rulesOf = ({ title, best, limit }: PointsRules): PointsRules => ({ title, best, limit })
+export const rulesOf = ({ title, best, limit, parts }: PointsRules): PointsRules => ({ title, best, limit, parts })
+
+/** What to call a round, or a part of the score. */
+export const roundName = (parts: PointsRules['parts'], index: number): string =>
+  parts ? parts[index]?.trim() || `Part ${index + 1}` : `Round ${index + 1}`
+
+/** Every part has points, zeros if nothing was entered. */
+export const fitToParts = (parts: PointsRules['parts'], rounds: readonly BereRound[]): readonly BereRound[] =>
+  parts ? parts.map((_, index) => rounds[index] ?? {}) : rounds
 
 /** The best total wins. Players with equal totals share the rank. */
 export function rankPoints(
@@ -19,15 +27,15 @@ export function rankPoints(
     .sort((a, b) => a.rank - b.rank)
 }
 
-/** Without a limit, the players decide when the game ends. */
-export const isPointsOver = ({ playerIds, limit, rounds }: Pick<PointsDraft, 'playerIds' | 'limit' | 'rounds'>) =>
-  limit !== null && playerIds.some((id) => bereTotal(id, rounds) >= limit)
+/** A game in parts ends with the last part. Without a limit, the players decide when any other game ends. */
+export const isPointsOver = ({ playerIds, limit, parts, rounds }: Pick<PointsDraft, 'playerIds' | 'limit' | 'parts' | 'rounds'>) =>
+  parts ? rounds.length >= parts.length : limit !== null && playerIds.some((id) => bereTotal(id, rounds) >= limit)
 
 type PointsCore = PointsRules & Pick<PointsGame, 'id' | 'completedAt' | 'updatedAt' | 'playerIds' | 'setId'>
 
 /** The only place finished games are built, so stored results always match their rounds. */
 export function buildPointsGame(core: PointsCore, rounds: readonly BereRound[]): PointsGame {
-  const finalRounds = rounds.map((round) => finalizeRound(core.playerIds, round))
+  const finalRounds = fitToParts(core.parts, rounds).map((round) => finalizeRound(core.playerIds, round))
   const results = rankPoints(core.playerIds, core.best, finalRounds)
   return {
     id: core.id,
@@ -37,9 +45,17 @@ export function buildPointsGame(core: PointsCore, rounds: readonly BereRound[]):
     title: core.title.trim(),
     setId: core.setId,
     best: core.best,
-    limit: core.limit,
+    limit: core.parts ? null : core.limit,
+    parts: core.parts && core.parts.map((part) => part.trim()),
     rounds: finalRounds,
     results,
     winnerIds: winnersOf(results),
   }
 }
+
+/** What a player scored in each part, for shared text. */
+export const partScores = ({ parts, rounds }: Pick<PointsGame, 'parts' | 'rounds'>) =>
+  parts
+    ? (playerId: string) =>
+        rounds.map((round, index) => `${roundName(parts, index)} ${round[playerId] ?? 0}`).join(', ')
+    : undefined
