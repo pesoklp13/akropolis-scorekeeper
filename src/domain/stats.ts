@@ -1,7 +1,10 @@
-import { CATEGORY_IDS, type CategoryId, type CompletedGame, type Player, type ScoredGame } from './types'
+import { gameName, kindOf } from './kinds'
+import { CATEGORY_IDS, type CategoryId, type CompletedGame, type GameKind, type Player, type ScoredGame } from './types'
 
 export interface GamePoint {
   gameId: string
+  kind: GameKind
+  name: string
   completedAt: string
   total: number
   rank: number
@@ -66,6 +69,8 @@ export function gameStats(
     lowest: Math.min(...totals),
     progression: played.map(({ game, result }) => ({
       gameId: game.id,
+      kind: kindOf(game),
+      name: gameName(game),
       completedAt: game.completedAt,
       total: result.total,
       rank: result.rank,
