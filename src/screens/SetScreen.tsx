@@ -2,15 +2,18 @@ import { useState } from 'react'
 import { Avatar } from '../components/Avatar'
 import { GameList } from '../components/GameList'
 import { Icon } from '../components/icons'
+import { Members } from '../components/Members'
 import { TitleField } from '../components/PointsRulesField'
 import { Winner } from '../components/Results'
 import { ShareButton } from '../components/ShareButton'
-import { formatDate, plural, shareSetText } from '../domain/format'
+import { formatDate, joinNames, plural, shareSetText } from '../domain/format'
 import { isPointsGame } from '../domain/kinds'
 import { rulesOf } from '../domain/points'
-import { gamesInSet, setName, standingsOf } from '../domain/sets'
+import { gamesInSet, setName, setSides } from '../domain/sets'
+import { teamsOf, winningSides } from '../domain/teams'
 import { useApp } from '../state/context'
 import { navigate } from '../state/router'
+import { lookupWithTeams, shareNamer, sideNamer, TeamScope } from '../state/TeamScope'
 import { useStartPoints, useStartWinner } from '../state/useStartGame'
 import { Footer } from './GameScreen'
 import { NotFound } from './NotFound'
@@ -25,7 +28,7 @@ export function SetScreen({ id }: { id?: string }) {
   if (!set) return <NotFound title="Set not found" back="/history" label="Game history" />
 
   const games = gamesInSet(data, set.id)
-  const standings = standingsOf(set, games)
+  const { standings, teams } = setSides(set, games)
   const winnerIds = standings.filter((s) => s.rank === 1).map((s) => s.playerId)
   const last = games.at(-1)
   const number = games.length + 1
@@ -33,14 +36,14 @@ export function SetScreen({ id }: { id?: string }) {
     data.pointsDraft?.setId === set.id ? '/points' : data.winnerDraft?.setId === set.id ? '/winner' : null
   const update = (patch: { title?: string; completedAt?: string | null }) =>
     dispatch({ type: 'updateSet', id: set.id, patch, now: new Date().toISOString() })
-  const nameOf = (playerId: string) => playerById(playerId).name
+  const lookup = lookupWithTeams(playerById, teams)
 
   const chooseGame = () => navigate(`/new/set/${set.id}`)
   const playNext = () => {
     // The next game repeats the last one, unless someone in it was removed since.
     if (!last || last.playerIds.some((playerId) => playerById(playerId).archived)) return chooseGame()
-    if (isPointsGame(last)) return startPoints(last.playerIds, rulesOf(last), { id: set.id })
-    return startWinner(last.playerIds, last.title, { id: set.id })
+    if (isPointsGame(last)) return startPoints(last, rulesOf(last), { id: set.id })
+    return startWinner(last, last.title, { id: set.id })
   }
   const remove = async () => {
     const yes = await confirm({
@@ -86,25 +89,30 @@ export function SetScreen({ id }: { id?: string }) {
           />
         </div>
       )}
-      {set.completedAt && games.length > 0 && (
-        <Winner winnerIds={winnerIds} detail={`${plural(standings[0].wins, 'game')} won${winnerIds.length > 1 ? ' each' : ''}.`} />
-      )}
-      <section>
-        <h2 className="mb-2">Games won</h2>
-        <ol className="slab divide-y divide-line" aria-label="Standings">
-          {standings.map(({ playerId, wins, rank }) => {
-            const player = playerById(playerId)
-            return (
-              <li key={playerId} className="flex items-center gap-3 px-4 py-2">
-                <span className="num w-7 shrink-0 text-2xl whitespace-nowrap">{games.length > 0 ? rank : ''}</span>
-                <Avatar player={player} />
-                <span className="min-w-0 flex-1 text-lg font-semibold">{player.name}</span>
-                <span className="num text-3xl">{wins}</span>
-              </li>
-            )
-          })}
-        </ol>
-      </section>
+      <TeamScope teams={teams}>
+        {set.completedAt && games.length > 0 && (
+          <Winner winnerIds={winnerIds} detail={`${plural(standings[0].wins, 'game')} won${winnerIds.length > 1 ? ' each' : ''}.`} />
+        )}
+        <section>
+          <h2 className="mb-2">Games won</h2>
+          <ol className="slab divide-y divide-line" aria-label="Standings">
+            {standings.map(({ playerId, wins, rank }) => {
+              const player = lookup(playerId)
+              return (
+                <li key={playerId} className="flex items-center gap-3 px-4 py-2">
+                  <span className="num w-7 shrink-0 text-2xl whitespace-nowrap">{games.length > 0 ? rank : ''}</span>
+                  <Avatar player={player} />
+                  <span className="min-w-0 flex-1 text-lg leading-snug font-semibold">
+                    {player.name}
+                    <Members id={playerId} />
+                  </span>
+                  <span className="num text-3xl">{wins}</span>
+                </li>
+              )
+            })}
+          </ol>
+        </section>
+      </TeamScope>
       {games.length > 0 && (
         <section>
           <h2 className="mb-2">Games</h2>
@@ -117,7 +125,9 @@ export function SetScreen({ id }: { id?: string }) {
             Play a different game
           </button>
         )}
-        {games.length > 0 && <ShareButton text={shareSetText(set, standings, games, nameOf)} />}
+        {games.length > 0 && <ShareButton text={shareSetText(set, standings, games, shareNamer(playerById, teams), (game) =>
+                joinNames(winningSides(game).map(sideNamer(playerById, teamsOf(game)))),
+              )} />}
         {set.completedAt && (
           <button className="btn" onClick={() => update({ completedAt: null })}>
             Add more games

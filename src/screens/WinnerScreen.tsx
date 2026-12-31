@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { Icon } from '../components/icons'
-import { PlayerPicker } from '../components/PlayerPicker'
+import { LineupPicker } from '../components/LineupPicker'
 import { SetLink } from '../components/SetLink'
 import { TitleField } from '../components/PointsRulesField'
 import { WinnerPicker } from '../components/WinnerPicker'
 import { newId } from '../domain/players'
-import { MAX_ANY_PLAYERS, MIN_PLAYERS } from '../domain/types'
+import { sidesOf } from '../domain/teams'
 import { useApp } from '../state/context'
+import { TeamScope } from '../state/TeamScope'
 import { navigate } from '../state/router'
 import { Footer } from './GameScreen'
 import { NoGame } from './NotFound'
@@ -17,7 +18,7 @@ export function WinnerScreen() {
   const [changing, setChanging] = useState(false)
   const draft = data.winnerDraft
   if (!draft) return <NoGame />
-  const { id, playerIds, winnerIds, setId } = draft
+  const { id, playerIds, teams, winnerIds, setId } = draft
   const title = draft.title.trim()
 
   const save = () => {
@@ -28,7 +29,7 @@ export function WinnerScreen() {
   const saveAndReplay = () => {
     const now = new Date().toISOString()
     dispatch({ type: 'saveWinner', now })
-    dispatch({ type: 'startWinner', id: newId(), playerIds, title, setId, now })
+    dispatch({ type: 'startWinner', id: newId(), playerIds, teams, title, setId, now })
     window.scrollTo(0, 0)
     notify('Game saved. New game started.')
   }
@@ -71,23 +72,21 @@ export function WinnerScreen() {
           <div>
             <h2>Players</h2>
             <p className="mb-2 text-ink-soft">Tap a player to take them out of this game.</p>
-            <PlayerPicker
-              max={MAX_ANY_PLAYERS}
-              selected={playerIds}
-              onChange={(ids) => {
-                if (ids.length < MIN_PLAYERS) notify(`A game needs at least ${MIN_PLAYERS} players`)
-                else dispatch({ type: 'setWinnerDraft', draft: { ...draft, playerIds: ids } })
-              }}
+            <LineupPicker
+              lineup={draft}
+              onChange={(lineup) => dispatch({ type: 'setWinnerDraft', draft: { ...draft, ...lineup } })}
             />
           </div>
         </section>
       )}
       {!changing && (
-        <WinnerPicker
-          playerIds={playerIds}
-          winnerIds={winnerIds}
-          onChange={(ids) => dispatch({ type: 'setWinnerDraft', draft: { ...draft, winnerIds: ids } })}
-        />
+        <TeamScope teams={teams}>
+          <WinnerPicker
+            playerIds={sidesOf(draft)}
+            winnerIds={winnerIds}
+            onChange={(ids) => dispatch({ type: 'setWinnerDraft', draft: { ...draft, winnerIds: ids } })}
+          />
+        </TeamScope>
       )}
       <button className="btn btn-danger w-full" onClick={discard}>
         Discard game

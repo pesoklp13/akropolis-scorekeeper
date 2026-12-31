@@ -5,6 +5,7 @@ import { CATEGORY_IDS, type GameInputs, type PlayerResult, type ScoredGame } fro
 import { useApp } from '../state/context'
 import { Avatar } from './Avatar'
 import { Icon } from './icons'
+import { Members } from './Members'
 
 interface Props {
   playerIds: string[]
@@ -96,6 +97,9 @@ export function Winner({ winnerIds, detail }: { winnerIds: string[]; detail: str
           {joinNames(winnerIds.map((id) => playerById(id).name))}{' '}
           {winnerIds.length > 1 ? 'share the win' : 'wins'}
         </p>
+        {winnerIds.map((id) => (
+          <Members key={id} id={id} />
+        ))}
         <p className="text-ink-soft">{detail}</p>
       </div>
     </section>
@@ -112,7 +116,10 @@ export function Ranking({ results }: { results: ScoredGame['results'] }) {
           <li key={r.playerId} className="flex items-center gap-3 px-4 py-2">
             <span className="num w-6 text-2xl">{r.rank}</span>
             <Avatar player={player} />
-            <span className="min-w-0 flex-1 text-lg font-semibold">{player.name}</span>
+            <span className="min-w-0 flex-1 text-lg leading-snug font-semibold">
+              {player.name}
+              <Members id={r.playerId} />
+            </span>
             <span className="num text-3xl">{r.total}</span>
           </li>
         )

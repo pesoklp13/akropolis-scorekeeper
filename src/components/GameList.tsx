@@ -1,8 +1,10 @@
 import { formatDate, joinNames, plural } from '../domain/format'
 import { formatTotal, gameName, kindOf } from '../domain/kinds'
-import { gamesInSet, setName, standingsOf, type Standing } from '../domain/sets'
+import { gamesInSet, setName, setSides, type Standing } from '../domain/sets'
 import type { GameSet, ScoredGame } from '../domain/types'
+import { sideResults, teamsOf, winningSides } from '../domain/teams'
 import { useApp } from '../state/context'
+import { sideNamer } from '../state/TeamScope'
 
 const KIND_COLORS = { akropolis: 'text-ink-soft', bere: 'text-bere', hot: 'text-hot', gaudi: 'text-gaudi', points: 'text-points', winner: 'text-winner' }
 
@@ -16,8 +18,9 @@ export function SetList({ sets }: { sets: GameSet[] }) {
         .sort((a, b) => Date.parse(b.date) - Date.parse(a.date))
         .map(({ set, date }) => {
           const games = gamesInSet(data, set.id)
-          const standings = standingsOf(set, games)
-          const names = (list: Standing[]) => joinNames(list.map((s) => playerById(s.playerId).name))
+          const { standings, teams } = setSides(set, games)
+          const nameOf = sideNamer(playerById, teams)
+          const names = (list: Standing[]) => joinNames(list.map((s) => nameOf(s.playerId)))
           return (
             <li key={set.id}>
               <a href={`#/set/${set.id}`} className="block px-4 py-3">
@@ -43,29 +46,32 @@ export function GameList({ games }: { games: ScoredGame[] }) {
   const { playerById } = useApp()
   return (
     <ul className="slab divide-y divide-line">
-      {games.map((game) => (
-        <li key={game.id}>
-          <a href={`#/history/${game.id}`} className="block px-4 py-3">
-            <span className="flex justify-between gap-3">
-              <span className="font-semibold">
-                {joinNames(game.winnerIds.map((id) => playerById(id).name))} won
+      {games.map((game) => {
+        const nameOf = sideNamer(playerById, teamsOf(game))
+        return (
+          <li key={game.id}>
+            <a href={`#/history/${game.id}`} className="block px-4 py-3">
+              <span className="flex justify-between gap-3">
+                <span className="font-semibold">
+                  {joinNames(winningSides(game).map(nameOf))} won
+                </span>
+                <time dateTime={game.completedAt} className="shrink-0 text-sm text-ink-soft">
+                  {formatDate(game.completedAt)}
+                </time>
               </span>
-              <time dateTime={game.completedAt} className="shrink-0 text-sm text-ink-soft">
-                {formatDate(game.completedAt)}
-              </time>
-            </span>
-            <span className="mt-0.5 block text-ink-soft">
-              {game.results.map((r) => `${playerById(r.playerId).name} ${formatTotal(kindOf(game), r.total)}`.trim()).join(', ')}
-            </span>
-            <span
-              className={`mt-1 flex items-center gap-1.5 text-sm font-semibold ${KIND_COLORS[kindOf(game)]}`}
-            >
-              <span className="h-4.5 w-2 bg-current" aria-hidden="true" />
-              {gameName(game)}
-            </span>
-          </a>
-        </li>
-      ))}
+              <span className="mt-0.5 block text-ink-soft">
+                {sideResults(game).map((r) => `${nameOf(r.playerId)} ${formatTotal(kindOf(game), r.total)}`.trim()).join(', ')}
+              </span>
+              <span
+                className={`mt-1 flex items-center gap-1.5 text-sm font-semibold ${KIND_COLORS[kindOf(game)]}`}
+              >
+                <span className="h-4.5 w-2 bg-current" aria-hidden="true" />
+                {gameName(game)}
+              </span>
+            </a>
+          </li>
+        )
+      })}
     </ul>
   )
 }

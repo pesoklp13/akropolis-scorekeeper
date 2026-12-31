@@ -37,7 +37,7 @@ export function ProgressionChart({ points }: { points: GamePoint[] }) {
       <figcaption className="mb-1" aria-live="polite">
         <span className="num text-2xl">{active.total}</span>{' '}
         <span className="text-ink-soft">
-          {formatDate(active.completedAt)}, {plural(active.playerCount, 'player')}, rank {active.rank}
+          {formatDate(active.completedAt)}, {active.field}, rank {active.rank}
         </span>
       </figcaption>
       <svg

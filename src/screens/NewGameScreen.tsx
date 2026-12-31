@@ -4,20 +4,23 @@ import { LimitField } from '../components/LimitField'
 import { Choice } from '../components/Choice'
 import { PlayerPicker } from '../components/PlayerPicker'
 import { GaudiRules } from '../components/GaudiEntry'
+import { TeamsField } from '../components/TeamsField'
 import { PointsRulesField, TitleField } from '../components/PointsRulesField'
 import { byNewest } from '../domain/games'
-import { joinFewNames } from '../domain/format'
+import { joinFewNames, joinNames, plural } from '../domain/format'
 import { defaultMode } from '../domain/hot'
 import { GAME_NAMES, kindOf, lastPlayersOf, MOST_PLAYERS } from '../domain/kinds'
 import { newId } from '../domain/players'
 import { DEFAULT_RULES, rulesOf } from '../domain/points'
 import { gamesInSet, setName } from '../domain/sets'
+import { fitTeams } from '../domain/teams'
 import {
   DEFAULT_BERE_LIMIT,
   MAX_TICKET_PLAYERS,
   MIN_PLAYERS,
   type GameKind,
   type HotMode,
+  type Team,
 } from '../domain/types'
 import { useApp } from '../state/context'
 import { useStartBere, useStartGame, useStartGaudi, useStartHot, useStartPoints, useStartWinner } from '../state/useStartGame'
@@ -35,6 +38,11 @@ const MODES: { mode: HotMode; label: string; hint: string }[] = [
   { mode: 'tickets', label: 'Tickets', hint: `Real tickets, ${MIN_PLAYERS} to ${MAX_TICKET_PLAYERS} players` },
   { mode: 'pots', label: 'Shared pots', hint: 'No tickets, any number' },
 ]
+
+const LINEUPS = [
+  ['alone', 'Everyone alone'],
+  ['teams', 'In teams'],
+] as const
 
 const LENGTHS = [
   ['one', 'One game'],
@@ -61,6 +69,7 @@ export function NewGameScreen({ setId }: { setId?: string }) {
   // Someone can be removed after they were chosen.
   const selected = chosen.filter((id) => !playerById(id).archived)
   const [limit, setLimit] = useState(DEFAULT_BERE_LIMIT)
+  const [chosenTeams, setTeams] = useState<Team[] | null>(previous?.teams ?? null)
 
   const [expert, setExpert] = useState(false)
   const [rules, setRules] = useState(DEFAULT_RULES)
@@ -86,13 +95,17 @@ export function NewGameScreen({ setId }: { setId?: string }) {
   const needsParts = game === 'points' && rules.parts?.length === 0
   const label = game === 'akropolis' ? `Score ${selected.length} players` : 'Start game'
   const anyGame = game === 'points' || game === 'winner'
+  const teams = anyGame && enough && chosenTeams ? fitTeams(chosenTeams, selected) : null
+  const lineup = { playerIds: selected, teams }
+  const lastInTeams = [...data.pointsGames, ...data.winnerGames].sort(byNewest).find((g) => g.teams)
+  const lastTeams = lastInTeams?.playerIds.some((id) => playerById(id).archived) ? null : lastInTeams?.teams
   const start = () => {
     const choice = set ? { id: set.id } : length === 'set' ? { id: newId(), title: setTitleText.trim() } : undefined
     if (game === 'bere') return startBere(selected, limit)
     if (game === 'hot') return startHot(selected, mode)
     if (game === 'gaudi') return startGaudi(selected, expert)
-    if (game === 'points') return startPoints(selected, rules, choice)
-    if (game === 'winner') return startWinner(selected, title, choice)
+    if (game === 'points') return startPoints(lineup, rules, choice)
+    if (game === 'winner') return startWinner(lineup, title, choice)
     return startGame(selected)
   }
 
@@ -134,8 +147,45 @@ export function NewGameScreen({ setId }: { setId?: string }) {
             Same as last time: {joinFewNames(last.map((id) => playerById(id).name))}
           </button>
         )}
+        {anyGame && lastTeams && selected.length === 0 && (
+          <button
+            className="btn mb-2 h-auto w-full py-2"
+            onClick={() => {
+              setSelected(lastTeams.flatMap((team) => team.playerIds))
+              setTeams(lastTeams)
+            }}
+          >
+            Same teams as last time:{' '}
+            {lastTeams.flatMap((team) => team.playerIds).length > 6
+              ? `${plural(lastTeams.length, 'team')}, ${plural(lastTeams.flatMap((team) => team.playerIds).length, 'player')}`
+              : lastTeams.map((team) => joinNames(team.playerIds.map((id) => playerById(id).name))).join(' against ')}
+          </button>
+        )}
         <PlayerPicker selected={selected} onChange={setSelected} max={max} removable />
       </section>
+      {anyGame && (
+        <section>
+          <h2 className="mb-2">Alone or in teams?</h2>
+          <Choice
+            label="Alone or in teams?"
+            options={LINEUPS}
+            value={chosenTeams ? 'teams' : 'alone'}
+            onChange={(choice) =>
+              setTeams(choice === 'alone' ? null : (chosenTeams ?? [newId(), newId()].map((id) => ({ id, name: '', playerIds: [] }))))
+            }
+          />
+          {chosenTeams && (
+            <div className="mt-3 space-y-3">
+              <p className="text-ink-soft">
+                {teams
+                  ? 'A team scores and wins together. In the statistics, a win counts for everyone in the team.'
+                  : 'Choose who is playing first.'}
+              </p>
+              {teams && <TeamsField playerIds={selected} teams={teams} onChange={setTeams} />}
+            </div>
+          )}
+        </section>
+      )}
       {game === 'hot' && (
         <section>
           <h2 className="mb-2">How do you bet?</h2>

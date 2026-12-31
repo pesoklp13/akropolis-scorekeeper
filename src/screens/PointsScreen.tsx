@@ -1,7 +1,7 @@
 import { useState, type MouseEvent } from 'react'
 import { RoundTable } from '../components/BereRounds'
 import { Icon } from '../components/icons'
-import { PlayerPicker } from '../components/PlayerPicker'
+import { LineupPicker } from '../components/LineupPicker'
 import { PointsEntry } from '../components/PointsEntry'
 import { PointsResults } from '../components/PointsResults'
 import { PointsRulesField } from '../components/PointsRulesField'
@@ -11,8 +11,10 @@ import { finalizeRound, isBlankRound } from '../domain/bere'
 import { shareTotalsText } from '../domain/format'
 import { newId } from '../domain/players'
 import { isPointsOver, partScores, rankPoints, roundName, rulesOf } from '../domain/points'
-import { MAX_ANY_PLAYERS, MIN_PLAYERS, type PointsDraft } from '../domain/types'
+import { sidesOf } from '../domain/teams'
+import { type PointsDraft } from '../domain/types'
 import { useApp } from '../state/context'
+import { shareNamer, TeamScope } from '../state/TeamScope'
 import { navigate } from '../state/router'
 import { Footer } from './GameScreen'
 import { NoGame } from './NotFound'
@@ -22,17 +24,25 @@ export function PointsScreen({ view, round }: { view?: string; round?: string })
   const draft = useApp().data.pointsDraft
   if (!draft) return <NoGame />
   const index = Number(round) - 1
-  if (view === 'round' && draft.rounds[index]) return <EditRound key={index} draft={draft} index={index} />
-  if (view === 'results' && draft.rounds.length > 0) return <DraftResults draft={draft} />
-  return <CurrentRound draft={draft} />
+  return (
+    <TeamScope teams={draft.teams}>
+      {view === 'round' && draft.rounds[index] ? (
+        <EditRound key={index} draft={draft} index={index} />
+      ) : view === 'results' && draft.rounds.length > 0 ? (
+        <DraftResults draft={draft} />
+      ) : (
+        <CurrentRound draft={draft} />
+      )}
+    </TeamScope>
+  )
 }
 
 const editRound = (index: number) => navigate(`/points/round/${index + 1}`)
 
 function Banner({ draft, title }: { draft: PointsDraft; title: string }) {
-  const { dispatch, notify } = useApp()
+  const { dispatch } = useApp()
   const [changing, setChanging] = useState(false)
-  const { best, limit, parts, playerIds, rounds } = draft
+  const { best, limit, parts, rounds } = draft
   const name = draft.title.trim()
   return (
     <>
@@ -66,15 +76,12 @@ function Banner({ draft, title }: { draft: PointsDraft; title: string }) {
           <div>
             <h2>Players</h2>
             <p className="mb-2 text-ink-soft">
-              Tap a player to take them out of this game. Their points come back if you add them again.
+              Tap a player to take them out of this game.
+              {draft.teams ? ' Their team keeps its points.' : ' Their points come back if you add them again.'}
             </p>
-            <PlayerPicker
-              max={MAX_ANY_PLAYERS}
-              selected={playerIds}
-              onChange={(ids) => {
-                if (ids.length < MIN_PLAYERS) notify(`A game needs at least ${MIN_PLAYERS} players`)
-                else dispatch({ type: 'setPointsDraft', draft: { ...draft, playerIds: ids } })
-              }}
+            <LineupPicker
+              lineup={draft}
+              onChange={(lineup) => dispatch({ type: 'setPointsDraft', draft: { ...draft, ...lineup } })}
             />
           </div>
         </section>
@@ -85,7 +92,8 @@ function Banner({ draft, title }: { draft: PointsDraft; title: string }) {
 
 function CurrentRound({ draft }: { draft: PointsDraft }) {
   const { dispatch } = useApp()
-  const { playerIds, rounds, entry, limit, parts } = draft
+  const { rounds, entry, limit, parts } = draft
+  const playerIds = sidesOf(draft)
   const number = rounds.length + 1
   const over = isPointsOver(draft)
   const blank = isBlankRound(playerIds, entry)
@@ -164,7 +172,8 @@ function CurrentRound({ draft }: { draft: PointsDraft }) {
 
 function EditRound({ draft, index }: { draft: PointsDraft; index: number }) {
   const { dispatch } = useApp()
-  const { playerIds, rounds, parts } = draft
+  const { rounds, parts } = draft
+  const playerIds = sidesOf(draft)
   const [round, setRound] = useState(rounds[index])
   const number = index + 1
 
@@ -207,7 +216,8 @@ function EditRound({ draft, index }: { draft: PointsDraft; index: number }) {
 
 function DraftResults({ draft }: { draft: PointsDraft }) {
   const { dispatch, playerById, confirm, notify } = useApp()
-  const { id, playerIds, rounds, parts, best, setId } = draft
+  const { id, rounds, parts, best, setId, teams } = draft
+  const playerIds = sidesOf(draft)
   const title = draft.title.trim()
   const results = rankPoints(playerIds, best, rounds)
 
@@ -219,7 +229,7 @@ function DraftResults({ draft }: { draft: PointsDraft }) {
   const saveAndReplay = () => {
     const now = new Date().toISOString()
     dispatch({ type: 'savePoints', now })
-    dispatch({ type: 'startPoints', id: newId(), playerIds, rules: { ...rulesOf(draft), title }, setId, now })
+    dispatch({ type: 'startPoints', id: newId(), playerIds: draft.playerIds, teams, rules: { ...rulesOf(draft), title }, setId, now })
     navigate('/points', { replace: true })
     notify('Game saved. New game started.')
   }
@@ -255,7 +265,7 @@ function DraftResults({ draft }: { draft: PointsDraft }) {
           text={shareTotalsText(
             'points',
             results,
-            (pid) => playerById(pid).name,
+            shareNamer(playerById, teams),
             new Date().toISOString(),
             title,
             partScores(draft),

@@ -3,6 +3,7 @@ import { bereTotal } from '../domain/bere'
 import { MAX_POINTS, type BereRound, type Entry } from '../domain/types'
 import { useApp } from '../state/context'
 import { Avatar } from './Avatar'
+import { Members } from './Members'
 
 /** Everyone's points for one round of any game, with totals that include it. */
 export function PointsEntry({
@@ -30,7 +31,10 @@ export function PointsEntry({
           <div key={id} className="flex items-center gap-2.5 py-2">
             <Avatar player={player} />
             <div className="min-w-0 flex-1 leading-tight">
-              <div className="text-lg leading-snug font-semibold">{player.name}</div>
+              <div className="text-lg leading-snug font-semibold">
+                {player.name}
+                <Members id={id} />
+              </div>
               <div className="text-ink-soft">
                 Total{' '}
                 <output className="num text-xl text-ink" aria-label={`${player.name} total`}>

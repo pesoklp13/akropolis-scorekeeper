@@ -1,6 +1,7 @@
 import { CATEGORIES } from '../domain/categories'
 import { byNewest } from '../domain/games'
 import { roundName } from '../domain/points'
+import { sideOf, teamName } from '../domain/teams'
 import { scoreGaudi, TRACKS, TRACK_NAMES, GROUP_NAMES } from '../domain/gaudi'
 import { betsOf, betSummary, hotMoney } from '../domain/hot'
 import {
@@ -198,20 +199,24 @@ export function exportGaudiCsv(games: readonly GaudiGame[], players: readonly Pl
   return toCsv([header, ...rows])
 }
 
+/** The name of a player's team, or empty when everyone played alone. */
+const teamCell = ({ teams }: PointsGame | WinnerGame, playerId: string) =>
+  teams ? teamName(teams, teams.findIndex((team) => team.playerIds.includes(playerId))) : ''
+
 /** One row per player per game, newest game first, with a column for every round or part of the score. */
 export function exportPointsCsv(games: readonly PointsGame[], players: readonly Player[]): string {
   const names = new Map(players.map((p) => [p.id, p.name]))
   const columns = Array.from({ length: Math.max(0, ...games.map((g) => g.rounds.length)) }, (_, index) => index)
   const header = [
     'Game ID', 'Date', 'Game', 'Players', 'Wins with', 'Ends at', 'Player', 'Rank', 'Winner', 'Total',
-    ...columns.map((index) => `Round ${index + 1}`), 'Parts',
+    ...columns.map((index) => `Round ${index + 1}`), 'Parts', 'Team',
   ]
   const rows = [...games].sort(byNewest).flatMap((game) =>
     game.results.map((r) => [
       game.id, game.completedAt, game.title, game.playerIds.length, game.best === 'high' ? 'highest' : 'lowest',
       game.limit ?? '', names.get(r.playerId) ?? '', r.rank, game.winnerIds.includes(r.playerId) ? 'yes' : 'no',
-      r.total, ...columns.map((index) => game.rounds[index]?.[r.playerId] ?? ''),
-      game.parts?.map((_, index) => roundName(game.parts, index)).join('; ') ?? '',
+      r.total, ...columns.map((index) => game.rounds[index]?.[sideOf(game, r.playerId)] ?? ''),
+      game.parts?.map((_, index) => roundName(game.parts, index)).join('; ') ?? '', teamCell(game, r.playerId),
     ]),
   )
   return toCsv([header, ...rows])
@@ -223,8 +228,8 @@ export function exportWinnerCsv(games: readonly WinnerGame[], players: readonly 
   const rows = [...games].sort(byNewest).flatMap((game) =>
     game.results.map((r) => [
       game.id, game.completedAt, game.title, game.playerIds.length, names.get(r.playerId) ?? '',
-      game.winnerIds.includes(r.playerId) ? 'yes' : 'no',
+      game.winnerIds.includes(r.playerId) ? 'yes' : 'no', teamCell(game, r.playerId),
     ]),
   )
-  return toCsv([['Game ID', 'Date', 'Game', 'Players', 'Player', 'Winner'], ...rows])
+  return toCsv([['Game ID', 'Date', 'Game', 'Players', 'Player', 'Winner', 'Team'], ...rows])
 }
