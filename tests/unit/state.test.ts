@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { nameProblem, nextColor, PLAYER_COLORS, textOn } from '../../src/domain/players'
+import { nameProblem, nextColor, PLAYER_COLORS, removedPlayer, textOn } from '../../src/domain/players'
 import { playerStats } from '../../src/domain/stats'
 import { parseData } from '../../src/storage/schema'
 import { inputs, play, run, withPlayers } from './helpers'
@@ -91,5 +91,14 @@ describe('player identity', () => {
     expect(nameProblem('  ', players)).toBeTruthy()
     expect(nameProblem(' anna ', players)).toBeTruthy()
     expect(nameProblem('anna', players, 'Anna')).toBeNull()
+  })
+  it('lets a new player reuse the name of a removed one, but not a rename', () => {
+    const { players } = run(withPlayers('Anna', 'Ben'), {
+      type: 'updatePlayer', id: 'Anna', patch: { archived: true }, now: NOW,
+    })
+    expect(nameProblem('anna', players)).toBeNull()
+    expect(removedPlayer(' anna', players)?.id).toBe('Anna')
+    expect(removedPlayer('Ben', players)).toBeUndefined()
+    expect(nameProblem('anna', players, 'Ben')).toBeTruthy()
   })
 })

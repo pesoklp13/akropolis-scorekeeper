@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { newId } from '../domain/players'
 import { MAX_PLAYERS, type Player } from '../domain/types'
 import { useApp } from '../state/context'
+import { useAddPlayer } from '../state/useAddPlayer'
 import { useRemovePlayer } from '../state/useRemovePlayer'
 import { Avatar } from './Avatar'
 import { PlayerForm } from './PlayerForm'
@@ -21,6 +21,7 @@ export function PlayerPicker({
   removable?: boolean
 }) {
   const { data, dispatch } = useApp()
+  const addPlayer = useAddPlayer()
   const removePlayer = useRemovePlayer()
   const [adding, setAdding] = useState(false)
   const [editMode, setEditMode] = useState(false)
@@ -105,10 +106,8 @@ export function PlayerPicker({
         <PlayerForm
           onClose={() => setAdding(false)}
           onSave={(details) => {
-            const now = new Date().toISOString()
-            const player = { ...details, id: newId(), archived: false, createdAt: now, updatedAt: now }
-            dispatch({ type: 'addPlayer', player })
-            if (!full) onChange([...selected, player.id])
+            const id = addPlayer(details)
+            if (!full && !selected.includes(id)) onChange([...selected, id])
             setAdding(false)
           }}
         />

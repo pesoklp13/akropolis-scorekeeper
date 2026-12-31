@@ -12,14 +12,14 @@ export function useRemovePlayer(): (player: Player) => Promise<void> {
       const yes = await confirm({
         title: `Remove ${player.name}?`,
         body: kept
-          ? 'They can no longer be chosen for new games. Their games and results are kept, and you can restore them later from Players.'
+          ? 'They disappear from the players. Games they played stay in the history. To bring them back, add a player with the same name.'
           : 'They are in no games, so their profile is deleted for good.',
         action: 'Remove player',
         danger: true,
       })
       if (!yes) return
       dispatch({ type: 'removePlayer', id: player.id, now: new Date().toISOString() })
-      notify(kept ? `${player.name} removed. Past results are kept.` : `${player.name} removed`)
+      notify(kept ? `${player.name} removed. Games they played are kept.` : `${player.name} removed`)
     },
     [data, dispatch, confirm, notify],
   )
