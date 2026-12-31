@@ -1,8 +1,11 @@
+import { buildBereGame, finalizeRound, isBlankRound } from '../domain/bere'
 import { buildGame, completeDraft } from '../domain/games'
 import { isInAnyGame } from '../domain/players'
 import { emptyInputs } from '../domain/scoring'
 import type {
   AppData,
+  BereDraft,
+  BereRound,
   CategoryId,
   CategoryInput,
   Entry,
@@ -31,6 +34,14 @@ export type Action =
   | { type: 'saveDraft'; now: string }
   | { type: 'updateGame'; id: string; inputs: GameInputs; notes: string; now: string }
   | { type: 'deleteGame'; id: string }
+  | { type: 'startBere'; id: string; playerIds: string[]; limit: number; now: string }
+  | { type: 'setBereEntry'; playerId: string; points: Entry }
+  | { type: 'setBereLimit'; limit: number }
+  | { type: 'addBereRound' }
+  | { type: 'updateBereRound'; index: number; round: BereRound }
+  | { type: 'discardBere' }
+  | { type: 'saveBere'; now: string }
+  | { type: 'updateBereGame'; id: string; rounds: BereRound[]; now: string }
   | { type: 'setPreferences'; patch: Partial<Preferences> }
   | { type: 'replaceData'; data: AppData }
 
@@ -60,6 +71,9 @@ const inputsFor = (playerIds: readonly string[], existing: GameInputs = {}): Gam
 const editDraft = (state: AppData, edit: (draft: GameDraft) => GameDraft): AppData =>
   state.draft ? { ...state, draft: edit(state.draft) } : state
 
+const editBere = (state: AppData, edit: (draft: BereDraft) => BereDraft): AppData =>
+  state.bereDraft ? { ...state, bereDraft: edit(state.bereDraft) } : state
+
 export function reducer(state: AppData, action: Action): AppData {
   switch (action.type) {
     case 'addPlayer':
@@ -84,6 +98,7 @@ export function reducer(state: AppData, action: Action): AppData {
         preferences: {
           ...state.preferences,
           lastPlayerIds: state.preferences.lastPlayerIds.filter((id) => id !== action.id),
+          lastBerePlayerIds: state.preferences.lastBerePlayerIds.filter((id) => id !== action.id),
         },
       }
     }
@@ -98,7 +113,11 @@ export function reducer(state: AppData, action: Action): AppData {
           step: 1,
           notes: '',
         },
-        preferences: { ...state.preferences, lastPlayerIds: action.playerIds },
+        preferences: {
+          ...state.preferences,
+          lastPlayerIds: action.playerIds,
+          lastGame: 'akropolis',
+        },
       }
     case 'setDraftPlayers':
       return {
@@ -145,7 +164,76 @@ export function reducer(state: AppData, action: Action): AppData {
         ),
       }
     case 'deleteGame':
-      return { ...state, games: state.games.filter((g) => g.id !== action.id) }
+      return {
+        ...state,
+        games: state.games.filter((g) => g.id !== action.id),
+        bereGames: state.bereGames.filter((g) => g.id !== action.id),
+      }
+    case 'startBere':
+      return {
+        ...state,
+        bereDraft: {
+          id: action.id,
+          startedAt: action.now,
+          playerIds: action.playerIds,
+          limit: action.limit,
+          rounds: [],
+          entry: {},
+        },
+        preferences: {
+          ...state.preferences,
+          lastBerePlayerIds: action.playerIds,
+          lastGame: 'bere',
+        },
+      }
+    case 'setBereEntry':
+      return editBere(state, (draft) => ({
+        ...draft,
+        entry: { ...draft.entry, [action.playerId]: action.points },
+      }))
+    case 'setBereLimit':
+      return editBere(state, (draft) => ({ ...draft, limit: action.limit }))
+    case 'addBereRound':
+      // Adding clears the entry, so a second press finds nothing to add.
+      return editBere(state, (draft) =>
+        isBlankRound(draft.entry)
+          ? draft
+          : {
+              ...draft,
+              rounds: [...draft.rounds, finalizeRound(draft.playerIds, draft.entry)],
+              entry: {},
+            },
+      )
+    case 'updateBereRound':
+      return editBere(state, (draft) => ({
+        ...draft,
+        rounds: draft.rounds.map((round, index) =>
+          index === action.index ? finalizeRound(draft.playerIds, action.round) : round,
+        ),
+      }))
+    case 'discardBere':
+      return { ...state, bereDraft: null }
+    case 'saveBere': {
+      const draft = state.bereDraft
+      if (!draft || draft.rounds.length === 0) return state
+      const { id, playerIds, limit, rounds } = draft
+      const game = buildBereGame(
+        { id, completedAt: action.now, updatedAt: action.now, playerIds, limit },
+        rounds,
+      )
+      return {
+        ...state,
+        bereDraft: null,
+        bereGames: [...state.bereGames.filter((g) => g.id !== id), game],
+      }
+    }
+    case 'updateBereGame':
+      return {
+        ...state,
+        bereGames: state.bereGames.map((g) =>
+          g.id === action.id ? buildBereGame({ ...g, updatedAt: action.now }, action.rounds) : g,
+        ),
+      }
     case 'setPreferences':
       return { ...state, preferences: { ...state.preferences, ...action.patch } }
     case 'replaceData':

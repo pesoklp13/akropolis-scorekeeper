@@ -4,31 +4,55 @@ import { MIN_PLAYERS } from '../domain/types'
 import { useApp } from './context'
 import { navigate } from './router'
 
-/** Starts scoring a new game, asking first if that would discard an unfinished one. */
-export function useStartGame(): (playerIds: string[]) => Promise<void> {
-  const { data, dispatch, playerById, confirm, notify } = useApp()
+/** Checks the players, and asks before discarding an unfinished game of the same kind. */
+function useCanStart(): (playerIds: string[], unfinished: boolean) => Promise<boolean> {
+  const { playerById, confirm, notify } = useApp()
   return useCallback(
-    async (playerIds) => {
+    async (playerIds, unfinished) => {
       const active = playerIds.filter((id) => !playerById(id).archived)
       if (active.length !== playerIds.length || active.length < MIN_PLAYERS) {
         notify('Some of these players were removed. Choose who is playing.')
         navigate('/new')
-        return
+        return false
       }
-      if (
-        data.draft &&
-        !(await confirm({
+      return (
+        !unfinished ||
+        confirm({
           title: 'Discard the unfinished game?',
           body: 'You have a game in progress. Starting a new one deletes its scores.',
           action: 'Discard and start new',
           danger: true,
-        }))
-      ) {
-        return
-      }
+        })
+      )
+    },
+    [playerById, confirm, notify],
+  )
+}
+
+/** Starts scoring a new game of Akropolis. */
+export function useStartGame(): (playerIds: string[]) => Promise<void> {
+  const { data, dispatch } = useApp()
+  const canStart = useCanStart()
+  return useCallback(
+    async (playerIds) => {
+      if (!(await canStart(playerIds, data.draft !== null))) return
       dispatch({ type: 'startDraft', id: newId(), playerIds, now: new Date().toISOString() })
       navigate('/game')
     },
-    [data.draft, dispatch, playerById, confirm, notify],
+    [data.draft, dispatch, canStart],
+  )
+}
+
+/** Starts scoring a new game of 6 bere. */
+export function useStartBere(): (playerIds: string[], limit: number) => Promise<void> {
+  const { data, dispatch } = useApp()
+  const canStart = useCanStart()
+  return useCallback(
+    async (playerIds, limit) => {
+      if (!(await canStart(playerIds, data.bereDraft !== null))) return
+      dispatch({ type: 'startBere', id: newId(), playerIds, limit, now: new Date().toISOString() })
+      navigate('/bere')
+    },
+    [data.bereDraft, dispatch, canStart],
   )
 }

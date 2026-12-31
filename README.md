@@ -2,10 +2,11 @@
 
 A mobile-first scorekeeper for the board game Akropolis, made to be passed around the table. It
 scores one district type at a time for everyone, keeps your game history and statistics, and works
-offline.
+offline. It also keeps score for the card game 6 bere (6 nimmt!).
 
 > **Unofficial.** This is a fan-made utility. It is not affiliated with or endorsed by Gigamic.
-> Akropolis was designed by Jules Messaud and is published by Gigamic. No official artwork is used.
+> Akropolis was designed by Jules Messaud and is published by Gigamic. 6 bere (6 nimmt!) was designed by Wolfgang Kramer and is published by AMIGO,
+> which is not affiliated either. No official artwork is used.
 
 **App:** https://pesoklp13.github.io/akropolis-scorekeeper/
 
@@ -14,6 +15,8 @@ offline.
 - Eight-step scoring wizard, plus an overview of all categories on one page
 - Optional counter that works out district values from the number of districts per level
 - Official tie-breaker, with shared wins
+- 6 bere for 2 to 10 players: points per round, running totals, and an end limit you can change
+  (60 by default)
 - Unfinished games are saved after every change and can be resumed
 - Player profiles that keep their results when renamed, recolored or removed
 - Game history with filtering, editing, notes, sharing and rematches

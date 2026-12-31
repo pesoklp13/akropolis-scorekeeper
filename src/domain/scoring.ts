@@ -54,7 +54,7 @@ export function rankPlayers(playerIds: readonly string[], inputs: GameInputs): P
     .sort((a, b) => a.rank - b.rank)
 }
 
-export const winnersOf = (results: readonly PlayerResult[]): string[] =>
+export const winnersOf = (results: readonly Pick<PlayerResult, 'playerId' | 'rank'>[]): string[] =>
   results.filter((r) => r.rank === 1).map((r) => r.playerId)
 
 /** True when first place was decided by stones rather than by points. */

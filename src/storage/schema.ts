@@ -1,6 +1,9 @@
+import { buildBereGame } from '../domain/bere'
 import { buildGame } from '../domain/games'
 import {
   CATEGORY_IDS,
+  MAX_BERE_PLAYERS,
+  MAX_BERE_ROUNDS,
   MAX_ENTRY,
   MAX_LEVELS,
   MAX_NAME_LENGTH,
@@ -8,6 +11,9 @@ import {
   MAX_PLAYERS,
   MIN_PLAYERS,
   type AppData,
+  type BereDraft,
+  type BereGame,
+  type BereRound,
   type CategoryId,
   type CategoryInput,
   type CompletedGame,
@@ -19,7 +25,7 @@ import {
 } from '../domain/types'
 import { heightWeightedValue } from '../domain/scoring'
 
-export const SCHEMA_VERSION = 1
+export const SCHEMA_VERSION = 2
 
 type Json = Record<string, unknown>
 export type Migrations = Record<number, (data: Json) => Json>
@@ -28,7 +34,17 @@ export type Migrations = Record<number, (data: Json) => Json>
  * `MIGRATIONS[n]` upgrades version n to n + 1. When the stored shape changes, raise
  * SCHEMA_VERSION and add the step here. Backups go through the same path on import.
  */
-export const MIGRATIONS: Migrations = {}
+export const MIGRATIONS: Migrations = {
+  // 2 added 6 bere.
+  1: (data) => ({
+    ...data,
+    bereGames: [],
+    bereDraft: null,
+    preferences: isObject(data.preferences)
+      ? { ...data.preferences, lastBerePlayerIds: [], lastGame: 'akropolis' }
+      : data.preferences,
+  }),
+}
 
 export class SchemaError extends Error {}
 /** The data was written by a newer release and must not be overwritten. */
@@ -58,7 +74,9 @@ export const emptyData = (): AppData => ({
   players: [],
   games: [],
   draft: null,
-  preferences: { theme: 'system', lastPlayerIds: [] },
+  bereGames: [],
+  bereDraft: null,
+  preferences: { theme: 'system', lastPlayerIds: [], lastBerePlayerIds: [], lastGame: 'akropolis' },
 })
 
 const isObject = (x: unknown): x is Json => typeof x === 'object' && x !== null && !Array.isArray(x)
@@ -107,8 +125,8 @@ function parsePlayerInputs(x: unknown): PlayerInputs | null {
   return { categories, stones: x.stones }
 }
 
-function parsePlayerIds(x: unknown, known: ReadonlySet<string>): string[] | null {
-  if (!Array.isArray(x) || x.length < MIN_PLAYERS || x.length > MAX_PLAYERS) return null
+function parsePlayerIds(x: unknown, known: ReadonlySet<string>, max = MAX_PLAYERS): string[] | null {
+  if (!Array.isArray(x) || x.length < MIN_PLAYERS || x.length > max) return null
   if (new Set(x).size !== x.length || !x.every((id) => isId(id) && known.has(id))) return null
   return [...x]
 }
@@ -151,14 +169,56 @@ function parseDraft(x: unknown, known: ReadonlySet<string>): GameDraft | null {
   return { id: x.id, startedAt: x.startedAt, playerIds, inputs, step: x.step, notes }
 }
 
+/** Points for the given players only. Fails when a value is missing, unless blanks are allowed. */
+function parseRound(x: unknown, playerIds: readonly string[], allowBlank = false): BereRound | null {
+  if (!isObject(x)) return null
+  const entries: [string, number | null][] = []
+  for (const id of playerIds) {
+    const points = Object.hasOwn(x, id) ? x[id] : null
+    if (!isEntry(points) || (points === null && !allowBlank)) return null
+    if (points !== null) entries.push([id, points])
+  }
+  return Object.fromEntries(entries)
+}
+
+function parseBereCore(x: Json, known: ReadonlySet<string>) {
+  const playerIds = parsePlayerIds(x.playerIds, known, MAX_BERE_PLAYERS)
+  if (!playerIds || !isCount(x.limit) || x.limit < 1) return null
+  if (!Array.isArray(x.rounds) || x.rounds.length > MAX_BERE_ROUNDS) return null
+  const rounds = x.rounds.map((round) => parseRound(round, playerIds))
+  if (!rounds.every((round) => round !== null)) return null
+  return { playerIds, limit: x.limit, rounds }
+}
+
+function parseBereGame(x: unknown, known: ReadonlySet<string>): BereGame | null {
+  if (!isObject(x) || !isId(x.id) || !isDate(x.completedAt) || !isDate(x.updatedAt)) return null
+  const core = parseBereCore(x, known)
+  if (!core || core.rounds.length === 0) return null
+  const { rounds, ...rest } = core
+  return buildBereGame(
+    { id: x.id, completedAt: x.completedAt, updatedAt: x.updatedAt, ...rest },
+    rounds,
+  )
+}
+
+function parseBereDraft(x: unknown, known: ReadonlySet<string>): BereDraft | null {
+  if (!isObject(x) || !isId(x.id) || !isDate(x.startedAt)) return null
+  const core = parseBereCore(x, known)
+  const entry = core && parseRound(x.entry, core.playerIds, true)
+  if (!core || !entry) return null
+  return { id: x.id, startedAt: x.startedAt, ...core, entry }
+}
+
 function parsePreferences(x: unknown, known: ReadonlySet<string>): Preferences | null {
-  if (!isObject(x) || !Array.isArray(x.lastPlayerIds)) return null
+  if (!isObject(x) || !Array.isArray(x.lastPlayerIds) || !Array.isArray(x.lastBerePlayerIds)) return null
+  if (x.lastGame !== 'akropolis' && x.lastGame !== 'bere') return null
   if (x.theme !== 'system' && x.theme !== 'light' && x.theme !== 'dark') return null
+  const isKnown = (id: unknown): id is string => isId(id) && known.has(id)
   return {
     theme: x.theme,
-    lastPlayerIds: x.lastPlayerIds
-      .filter((id): id is string => isId(id) && known.has(id))
-      .slice(0, MAX_PLAYERS),
+    lastPlayerIds: x.lastPlayerIds.filter(isKnown).slice(0, MAX_PLAYERS),
+    lastBerePlayerIds: x.lastBerePlayerIds.filter(isKnown).slice(0, MAX_BERE_PLAYERS),
+    lastGame: x.lastGame,
   }
 }
 
@@ -202,10 +262,20 @@ export function parseData(raw: unknown): { data: AppData; problems: string[] } {
     if (!draft) problems.push('The unfinished game is not valid.')
     else if (games.some((g) => g.id === draft?.id)) draft = null
   }
+  const bereGames = parseList(source.bereGames, '6 bere game', (x) => parseBereGame(x, known), problems)
+  let bereDraft: BereDraft | null = null
+  if (source.bereDraft !== null && source.bereDraft !== undefined) {
+    bereDraft = parseBereDraft(source.bereDraft, known)
+    if (!bereDraft) problems.push('The unfinished 6 bere game is not valid.')
+    else if (bereGames.some((g) => g.id === bereDraft?.id)) bereDraft = null
+  }
   let preferences = parsePreferences(source.preferences, known)
   if (!preferences) {
     problems.push('The preferences are not valid.')
     preferences = emptyData().preferences
   }
-  return { data: { schemaVersion: SCHEMA_VERSION, players, games, draft, preferences }, problems }
+  return {
+    data: { schemaVersion: SCHEMA_VERSION, players, games, draft, bereGames, bereDraft, preferences },
+    problems,
+  }
 }

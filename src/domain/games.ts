@@ -1,5 +1,5 @@
 import { finalizeInputs, rankPlayers, winnersOf } from './scoring'
-import type { CompletedGame, GameDraft, GameInputs } from './types'
+import type { CompletedGame, GameDraft, GameInputs, ScoredGame } from './types'
 
 type GameCore = Pick<CompletedGame, 'id' | 'completedAt' | 'updatedAt' | 'playerIds' | 'notes'>
 
@@ -31,5 +31,5 @@ export const completeDraft = (draft: GameDraft, now: string): CompletedGame =>
     draft.inputs,
   )
 
-export const byNewest = (a: CompletedGame, b: CompletedGame): number =>
+export const byNewest = (a: ScoredGame, b: ScoredGame): number =>
   Date.parse(b.completedAt) - Date.parse(a.completedAt)

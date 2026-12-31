@@ -41,6 +41,15 @@ that is 27 points. `tests/unit/scoring.test.ts` checks this case.
   calculate it. You can enter the doubled district value by hand.
 - **The Athena expansion** and the solo mode.
 
+## 6 bere (6 nimmt!)
+
+1. After each round, every player adds the bull heads they collected to their total.
+2. The game ends after the round in which someone reaches the limit. The app starts at 60, and the
+   limit can be changed before and during a game. The printed rules use 66.
+3. The lowest total wins. Players with equal totals share the rank.
+
+The app takes 2 to 10 players, as the printed rules do.
+
 ## Sources
 
 - [Gigamic Adds score calculator](https://www.en.gigamic-adds.com/game/akropolis/points-calculation),
@@ -48,5 +57,8 @@ that is 27 points. `tests/unit/scoring.test.ts` checks this case.
 - Akropolis English rulebook, © Gigamic 2022
   ([copy hosted by a retailer](https://reglur.spilavinir.is/akropolis-english_rules.pdf)): height
   values, plaza stars, the worked example and the tie-breaker.
+- [6 bere rules](https://www.ihrysko.sk/files/product_pdf/6-bere.pdf) in Czech, hosted by a retailer: number
+  of players, limit and winner.
+- [6 nimmt! rules summary](https://officialgamerules.org/game-rules/6-nimmt-rules/): shared wins.
 
 Checked on 31 December 2026.

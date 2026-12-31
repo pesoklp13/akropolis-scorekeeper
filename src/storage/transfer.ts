@@ -1,6 +1,6 @@
 import { CATEGORIES } from '../domain/categories'
 import { byNewest } from '../domain/games'
-import { CATEGORY_IDS, type AppData, type CompletedGame, type Player } from '../domain/types'
+import { CATEGORY_IDS, type AppData, type BereGame, type CompletedGame, type Player } from '../domain/types'
 import { parseData, SchemaError } from './schema'
 
 const APP_ID = 'akropolis-scorekeeper'
@@ -51,17 +51,21 @@ export function mergeData(current: AppData, incoming: AppData) {
   const players = mergeById(current.players, incoming.players)
   const games = mergeById(current.games, incoming.games)
   const draft = current.draft ?? incoming.draft
+  const bereGames = mergeById(current.bereGames, incoming.bereGames)
+  const bereDraft = current.bereDraft ?? incoming.bereDraft
   const data: AppData = {
     ...current,
     players: players.items,
     games: games.items,
     draft: draft && games.items.some((g) => g.id === draft.id) ? null : draft,
+    bereGames: bereGames.items,
+    bereDraft: bereDraft && bereGames.items.some((g) => g.id === bereDraft.id) ? null : bereDraft,
   }
   return {
     data,
     addedPlayers: players.added,
-    addedGames: games.added,
-    updated: players.updated + games.updated,
+    addedGames: games.added + bereGames.added,
+    updated: players.updated + games.updated + bereGames.updated,
   }
 }
 
@@ -71,6 +75,9 @@ function csvCell(value: string | number): string {
   const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value
   return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe
 }
+
+const toCsv = (rows: (string | number)[][]): string =>
+  rows.map((row) => row.map(csvCell).join(',')).join('\r\n') + '\r\n'
 
 /** One row per player per game, newest game first. */
 export function exportCsv(games: readonly CompletedGame[], players: readonly Player[]): string {
@@ -94,5 +101,24 @@ export function exportCsv(games: readonly CompletedGame[], players: readonly Pla
       r.stones, r.total, game.notes,
     ]),
   )
-  return [header, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n') + '\r\n'
+  return toCsv([header, ...rows])
+}
+
+/** One row per player per game, newest game first, with a column for every round. */
+export function exportBereCsv(games: readonly BereGame[], players: readonly Player[]): string {
+  const names = new Map(players.map((p) => [p.id, p.name]))
+  const roundCount = Math.max(0, ...games.map((g) => g.rounds.length))
+  const columns = Array.from({ length: roundCount }, (_, index) => index)
+  const header = [
+    'Game ID', 'Date', 'Players', 'Ends at', 'Player', 'Rank', 'Winner', 'Total',
+    ...columns.map((index) => `Round ${index + 1}`),
+  ]
+  const rows = [...games].sort(byNewest).flatMap((game) =>
+    game.results.map((r) => [
+      game.id, game.completedAt, game.playerIds.length, game.limit, names.get(r.playerId) ?? '',
+      r.rank, game.winnerIds.includes(r.playerId) ? 'yes' : 'no', r.total,
+      ...columns.map((index) => game.rounds[index]?.[r.playerId] ?? ''),
+    ]),
+  )
+  return toCsv([header, ...rows])
 }

@@ -1,16 +1,25 @@
+import { BereResults } from '../components/BereResults'
+import { RoundTable } from '../components/BereRounds'
 import { Results } from '../components/Results'
 import { ShareButton } from '../components/ShareButton'
-import { formatDateTime, shareText } from '../domain/format'
+import { allGames, isBereGame } from '../domain/bere'
+import { formatDateTime, shareBereText, shareText } from '../domain/format'
+import type { CompletedGame } from '../domain/types'
 import { useApp } from '../state/context'
 import { navigate } from '../state/router'
-import { useStartGame } from '../state/useStartGame'
+import { useStartBere, useStartGame } from '../state/useStartGame'
 import { NotFound } from './NotFound'
 
 export function GameDetailScreen({ id }: { id: string }) {
   const { data, dispatch, playerById, confirm, notify } = useApp()
   const startGame = useStartGame()
-  const game = data.games.find((g) => g.id === id)
+  const startBere = useStartBere()
+  const game = allGames(data).find((g) => g.id === id)
   if (!game) return <NotFound title="Game not found" back="/history" label="Game history" />
+
+  const bere = isBereGame(game) ? game : null
+  const akropolis = bere ? null : (game as CompletedGame)
+  const nameOf = (playerId: string) => playerById(playerId).name
 
   const remove = async () => {
     const yes = await confirm({
@@ -28,19 +37,31 @@ export function GameDetailScreen({ id }: { id: string }) {
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <h1>{formatDateTime(game.completedAt)}</h1>
-      <Results playerIds={game.playerIds} inputs={game.inputs} results={game.results} />
-      {game.notes && (
+      {akropolis && (
+        <Results playerIds={game.playerIds} inputs={akropolis.inputs} results={akropolis.results} />
+      )}
+      {bere && (
+        <>
+          <BereResults results={bere.results} limit={bere.limit} />
+          <RoundTable title="Rounds" playerIds={bere.playerIds} rounds={bere.rounds} />
+        </>
+      )}
+      {akropolis?.notes && (
         <section className="slab p-3">
           <h2>Notes</h2>
-          <p className="whitespace-pre-wrap">{game.notes}</p>
+          <p className="whitespace-pre-wrap">{akropolis.notes}</p>
         </section>
       )}
       <div className="grid gap-2 sm:grid-cols-2">
-        <button className="btn btn-primary" onClick={() => startGame(game.playerIds)}>
+        <button className="btn btn-primary" onClick={() => (bere ? startBere(bere.playerIds, bere.limit) : startGame(game.playerIds))}>
           Rematch
         </button>
         <ShareButton
-          text={shareText(game.results, (pid) => playerById(pid).name, game.completedAt, game.notes)}
+          text={
+            akropolis
+              ? shareText(akropolis.results, nameOf, game.completedAt, akropolis.notes)
+              : shareBereText(game.results, nameOf, game.completedAt)
+          }
         />
         <a className="btn" href={`#/history/${id}/edit`}>
           Edit scores
