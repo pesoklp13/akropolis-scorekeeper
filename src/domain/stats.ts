@@ -1,4 +1,6 @@
+import { plural } from './format'
 import { gameName, kindOf } from './kinds'
+import { teamsOf, winningSides } from './teams'
 import { CATEGORY_IDS, type CategoryId, type CompletedGame, type GameKind, type Player, type ScoredGame } from './types'
 
 export interface GamePoint {
@@ -8,7 +10,8 @@ export interface GamePoint {
   completedAt: string
   total: number
   rank: number
-  playerCount: number
+  /** How many took part, such as "4 players" or "2 teams". */
+  field: string
 }
 
 /** Statistics that make sense for any game. */
@@ -17,7 +20,7 @@ export interface GameStats {
   gamesPlayed: number
   /** Every first place, shared ones included. */
   wins: number
-  /** The part of `wins` that was shared with another player. */
+  /** The part of `wins` that was shared with another player or team. */
   sharedWins: number
   /** 0–1 */
   winRate: number
@@ -62,7 +65,7 @@ export function gameStats(
     playerId,
     gamesPlayed: played.length,
     wins: won.length,
-    sharedWins: won.filter(({ game }) => game.winnerIds.length > 1).length,
+    sharedWins: won.filter(({ game }) => winningSides(game).length > 1).length,
     winRate: won.length / played.length,
     average: totals.reduce((sum, total) => sum + total, 0) / played.length,
     highest: Math.max(...totals),
@@ -74,7 +77,7 @@ export function gameStats(
       completedAt: game.completedAt,
       total: result.total,
       rank: result.rank,
-      playerCount: game.playerIds.length,
+      field: teamsOf(game) ? plural(teamsOf(game)!.length, 'team') : plural(game.playerIds.length, 'player'),
     })),
   }
 }

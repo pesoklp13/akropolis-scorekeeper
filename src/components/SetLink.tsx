@@ -1,6 +1,7 @@
 import { joinFewNames, plural } from '../domain/format'
-import { gamesInSet, setName, standingsOf } from '../domain/sets'
+import { gamesInSet, setName, setSides } from '../domain/sets'
 import { useApp } from '../state/context'
+import { sideNamer } from '../state/TeamScope'
 
 /** Leads from a game to its set. Without `gameId`, the game is still being played. */
 export function SetLink({ id, gameId }: { id: string; gameId?: string }) {
@@ -27,14 +28,15 @@ export function SetProgress() {
     .filter((set) => !set.completedAt && !playing.includes(set.id))
     .map((set) => {
       const games = gamesInSet(data, set.id)
-      const leaders = standingsOf(set, games).filter((s) => s.rank === 1)
+      const { standings, teams } = setSides(set, games)
+      const leaders = standings.filter((s) => s.rank === 1)
       return (
         <section key={set.id} className="slab border-2 border-ink p-4">
           <h2>{setName(set)} in progress</h2>
           <p className="mb-3 text-ink-soft">
             {games.length === 0
               ? 'No games yet'
-              : `${plural(games.length, 'game')}, led by ${joinFewNames(leaders.map((s) => playerById(s.playerId).name))}`}
+              : `${plural(games.length, 'game')}, led by ${joinFewNames(leaders.map((s) => sideNamer(playerById, teams)(s.playerId)))}`}
           </p>
           <a href={`#/set/${set.id}`} className="btn btn-primary w-full text-lg">
             Continue the set

@@ -9,8 +9,10 @@ import { WinnerPicker } from '../components/WinnerPicker'
 import { fitToParts, roundName, rulesOf } from '../domain/points'
 import { formatDateTime } from '../domain/format'
 import { MAX_NOTES_LENGTH, type BereGame, type CompletedGame, type GaudiGame, type HotGame, type PointsGame, type WinnerGame } from '../domain/types'
+import { sidesOf, winningSides } from '../domain/teams'
 import { useApp } from '../state/context'
 import { withCategory, withStones } from '../state/reducer'
+import { TeamScope } from '../state/TeamScope'
 import { navigate } from '../state/router'
 import { Footer } from './GameScreen'
 import { NotFound } from './NotFound'
@@ -20,9 +22,9 @@ export function EditGameScreen({ id }: { id: string }) {
   const gaudi = gaudiGames.find((g) => g.id === id)
   if (gaudi) return <GaudiEditor game={gaudi} />
   const points = pointsGames.find((g) => g.id === id)
-  if (points) return <PointsEditor game={points} />
+  if (points) return <TeamScope teams={points.teams}><PointsEditor game={points} /></TeamScope>
   const winner = winnerGames.find((g) => g.id === id)
-  if (winner) return <WinnerEditor game={winner} />
+  if (winner) return <TeamScope teams={winner.teams}><WinnerEditor game={winner} /></TeamScope>
   const hot = hotGames.find((g) => g.id === id)
   if (hot) return <HotEditor game={hot} />
   const bere = bereGames.find((g) => g.id === id)
@@ -143,7 +145,7 @@ function HotEditor({ game }: { game: HotGame }) {
 
 function PointsEditor({ game }: { game: PointsGame }) {
   const { dispatch, notify } = useApp()
-  const { playerIds } = game
+  const playerIds = sidesOf(game)
   const [rules, setRules] = useState(() => rulesOf(game))
   const [rounds, setRounds] = useState(game.rounds)
   const { parts } = rules
@@ -238,13 +240,13 @@ function GaudiEditor({ game }: { game: GaudiGame }) {
 function WinnerEditor({ game }: { game: WinnerGame }) {
   const { dispatch, notify } = useApp()
   const [title, setTitle] = useState(game.title)
-  const [winnerIds, setWinnerIds] = useState(game.winnerIds)
+  const [winnerIds, setWinnerIds] = useState(() => winningSides(game))
   const back = () => navigate(`/history/${game.id}`, { replace: true })
   return (
     <div className="mx-auto max-w-3xl space-y-3">
       <h1>Edit game</h1>
       <p className="text-ink-soft">{formatDateTime(game.completedAt)}</p>
-      <WinnerPicker playerIds={game.playerIds} winnerIds={winnerIds} onChange={setWinnerIds} />
+      <WinnerPicker playerIds={sidesOf(game)} winnerIds={winnerIds} onChange={setWinnerIds} />
       <TitleField value={title} onChange={setTitle} />
       <Footer>
         <button className="btn flex-1" onClick={back}>

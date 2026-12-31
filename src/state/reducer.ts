@@ -5,6 +5,7 @@ import { isInAnyGame } from '../domain/players'
 import { buildGaudiGame } from '../domain/gaudi'
 import { buildPointsGame, isPointsOver } from '../domain/points'
 import { emptyInputs } from '../domain/scoring'
+import { fitTeams, sidesOf } from '../domain/teams'
 import { buildWinnerGame } from '../domain/winner'
 import type {
   AppData,
@@ -24,6 +25,7 @@ import type {
   GaudiInput,
   PointsDraft,
   PointsRules,
+  Team,
   Preferences,
   WinnerDraft,
 } from '../domain/types'
@@ -69,13 +71,13 @@ export type Action =
   | { type: 'discardGaudi' }
   | { type: 'saveGaudi'; now: string }
   | { type: 'updateGaudiGame'; id: string; expert: boolean; inputs: Record<string, GaudiInput>; now: string }
-  | { type: 'startPoints'; id: string; playerIds: string[]; rules: PointsRules; setId?: string | null; now: string }
+  | { type: 'startPoints'; id: string; playerIds: string[]; teams?: Team[] | null; rules: PointsRules; setId?: string | null; now: string }
   | { type: 'setPointsDraft'; draft: PointsDraft }
   | { type: 'addPointsRound' }
   | { type: 'discardPoints' }
   | { type: 'savePoints'; now: string }
   | { type: 'updatePointsGame'; id: string; rules: PointsRules; rounds: BereRound[]; now: string }
-  | { type: 'startWinner'; id: string; playerIds: string[]; title: string; setId?: string | null; now: string }
+  | { type: 'startWinner'; id: string; playerIds: string[]; teams?: Team[] | null; title: string; setId?: string | null; now: string }
   | { type: 'setWinnerDraft'; draft: WinnerDraft }
   | { type: 'discardWinner' }
   | { type: 'saveWinner'; now: string }
@@ -393,6 +395,7 @@ export function reducer(state: AppData, action: Action): AppData {
           setId: action.setId ?? null,
           startedAt: action.now,
           playerIds: action.playerIds,
+          teams: action.teams ?? null,
           ...action.rules,
           rounds: [],
           entry: {},
@@ -402,12 +405,14 @@ export function reducer(state: AppData, action: Action): AppData {
     case 'setPointsDraft': {
       if (state.pointsDraft?.id !== action.draft.id) return state
       const { playerIds, rounds } = action.draft
+      const teams = action.draft.teams && fitTeams(action.draft.teams, playerIds)
       return {
         ...state,
         pointsDraft: {
           ...action.draft,
+          teams,
           // Points of players who left stay in the rounds, so adding them again restores them.
-          rounds: rounds.map((round) => ({ ...round, ...finalizeRound(playerIds, round) })),
+          rounds: rounds.map((round) => ({ ...round, ...finalizeRound(sidesOf({ playerIds, teams }), round) })),
         },
         preferences: { ...state.preferences, lastPointsPlayerIds: playerIds },
       }
@@ -417,8 +422,8 @@ export function reducer(state: AppData, action: Action): AppData {
       const draft = state.pointsDraft
       if (!draft) return state
       // Nobody has to score in a part, but there is an end to them.
-      if (draft.parts ? isPointsOver(draft) : isBlankRound(draft.playerIds, draft.entry)) return state
-      const rounds = [...draft.rounds, finalizeRound(draft.playerIds, draft.entry)]
+      if (draft.parts ? isPointsOver(draft) : isBlankRound(sidesOf(draft), draft.entry)) return state
+      const rounds = [...draft.rounds, finalizeRound(sidesOf(draft), draft.entry)]
       return { ...state, pointsDraft: { ...draft, rounds, entry: {} } }
     }
     case 'discardPoints':
@@ -448,6 +453,7 @@ export function reducer(state: AppData, action: Action): AppData {
           setId: action.setId ?? null,
           startedAt: action.now,
           playerIds: action.playerIds,
+          teams: action.teams ?? null,
           title: action.title,
           winnerIds: [],
         },
@@ -456,9 +462,11 @@ export function reducer(state: AppData, action: Action): AppData {
     case 'setWinnerDraft': {
       if (state.winnerDraft?.id !== action.draft.id) return state
       const { playerIds, winnerIds } = action.draft
+      const teams = action.draft.teams && fitTeams(action.draft.teams, playerIds)
+      const sides = sidesOf({ playerIds, teams })
       return {
         ...state,
-        winnerDraft: { ...action.draft, winnerIds: winnerIds.filter((id) => playerIds.includes(id)) },
+        winnerDraft: { ...action.draft, teams, winnerIds: winnerIds.filter((id) => sides.includes(id)) },
         preferences: { ...state.preferences, lastWinnerPlayerIds: playerIds },
       }
     }

@@ -1,4 +1,5 @@
-import type { AppData, GameSet, PointsGame, WinnerGame } from './types'
+import { sameTeams } from './teams'
+import type { AppData, GameSet, PointsGame, Team, WinnerGame } from './types'
 
 export interface Standing {
   playerId: string
@@ -34,4 +35,25 @@ export function standingsOf(
   return scored
     .map((s) => ({ ...s, rank: 1 + scored.filter((other) => other.wins > s.wins).length }))
     .sort((a, b) => a.rank - b.rank)
+}
+
+/** The standings to show: per team while the same teams play every game, otherwise per player. */
+export function setSides(
+  set: Pick<GameSet, 'playerIds'>,
+  games: readonly (PointsGame | WinnerGame)[],
+): { standings: Standing[]; teams: Team[] | null } {
+  const standings = standingsOf(set, games)
+  const teams = games.at(-1)?.teams
+  if (!teams || !games.every((game) => game.teams && sameTeams(game.teams, teams))) return { standings, teams: null }
+  const winsOf = (team: Team) => standings.find((s) => s.playerId === team.playerIds[0])?.wins ?? 0
+  return {
+    teams,
+    standings: teams
+      .map((team) => ({
+        playerId: team.id,
+        wins: winsOf(team),
+        rank: 1 + teams.filter((other) => winsOf(other) > winsOf(team)).length,
+      }))
+      .sort((a, b) => a.rank - b.rank),
+  }
 }

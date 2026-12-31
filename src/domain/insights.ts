@@ -1,6 +1,7 @@
 import { allGames, gameName, isPointsGame, isWinnerGame, kindOf } from './kinds'
 import { gamesInSet, standingsOf } from './sets'
 import { gameStats } from './stats'
+import { areTeammates, winningSides } from './teams'
 import type { AppData, Player, ScoredGame } from './types'
 
 /** Fewer games than this say little about which game someone is good at. */
@@ -65,6 +66,7 @@ export function headToHead(playerId: string, games: readonly ScoredGame[]): Riva
     const own = rankIn(game, playerId)
     if (own === undefined) continue
     for (const { playerId: id, rank } of game.results) {
+      if (areTeammates(game, playerId, id)) continue
       // When only the winner is known, two players who both lost can't be compared.
       if (id === playerId || (isWinnerGame(game) && own > 1 && rank > 1)) continue
       const rival = rivals.get(id) ?? { playerId: id, ahead: 0, level: 0, behind: 0 }
@@ -212,7 +214,7 @@ export function gameSummary(all: readonly ScoredGame[], comparable = true): Game
     const winning = games.map((game) => game.results.find((r) => r.rank === 1)!.total)
     const margins = games.flatMap((game, index): GameRecord[] => {
       const others = game.results.filter((r) => r.rank > 1).map((r) => Math.abs(r.total - winning[index]))
-      return game.winnerIds.length === 1 && others.length > 0
+      return winningSides(game).length === 1 && others.length > 0
         ? [{ game, playerIds: game.winnerIds, value: Math.min(...others) }]
         : []
     })

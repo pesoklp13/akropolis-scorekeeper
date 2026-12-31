@@ -33,7 +33,7 @@ describe('points for any game', () => {
     expect(rankPoints(['a', 'b', 'c'], 'low', rounds).map((r) => [r.playerId, r.rank])).toEqual([['c', 1], ['a', 2], ['b', 2]])
   })
   it('only ends by itself with a limit', () => {
-    const game = { playerIds: ['a', 'b'], rounds: [{ a: 100, b: 0 }], parts: null }
+    const game = { playerIds: ['a', 'b'], teams: null, rounds: [{ a: 100, b: 0 }], parts: null }
     expect(isPointsOver({ ...game, limit: null })).toBe(false)
     expect(isPointsOver({ ...game, limit: 101 })).toBe(false)
     expect(isPointsOver({ ...game, limit: 100 })).toBe(true)
@@ -179,6 +179,6 @@ describe('data of the scorecards for any game', () => {
     const winner = savedWinner()
     expect(exportWinnerCsv(winner.winnerGames, winner.players)).toContain('Chess,3,b,yes')
     expect(shareTotalsText('points', points.pointsGames[0].results, (id) => id, NOW, 'Golf')).toMatch(/^Golf, .*\nWinner: b\n\n1\. b: 1 point\n/)
-    expect(shareWinnerText(winner.winnerGames[0], (id) => id, NOW)).toMatch(/^Chess, .*\nWinner: b\nPlayers: a, b and c$/)
+    expect(shareWinnerText(winner.winnerGames[0], ['a', 'b', 'c'], (id) => id, NOW)).toMatch(/^Chess, .*\nWinner: b\nPlayers: a, b and c$/)
   })
 })

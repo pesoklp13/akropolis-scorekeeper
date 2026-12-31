@@ -15,12 +15,12 @@ function points(id: string, n: number, totals: Record<string, number>, title = '
     }))
     .sort((a, b) => a.rank - b.rank)
   return {
-    id, completedAt: day(n), updatedAt: day(n), playerIds, results, title, best, setId, limit: null, parts: null, rounds: [totals],
+    id, completedAt: day(n), updatedAt: day(n), playerIds, results, title, best, setId, teams: null, limit: null, parts: null, rounds: [totals],
     winnerIds: results.filter((r) => r.rank === 1).map((r) => r.playerId),
   }
 }
 const winner = (id: string, n: number, winnerIds: string[], title = 'Chess', setId: string | null = null): WinnerGame => ({
-  id, completedAt: day(n), updatedAt: day(n), playerIds: ['a', 'b', 'c'], title, setId, winnerIds,
+  id, completedAt: day(n), updatedAt: day(n), playerIds: ['a', 'b', 'c'], title, setId, teams: null, winnerIds,
   results: ['a', 'b', 'c'].map((playerId) => ({ playerId, total: winnerIds.includes(playerId) ? 1 : 0, rank: winnerIds.includes(playerId) ? 1 : winnerIds.length + 1 })),
 })
 

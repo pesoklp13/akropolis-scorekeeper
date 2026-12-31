@@ -25,6 +25,7 @@ history and statistics, and works offline. The repository and web address still 
 - Points for any game with 2 to 20 players: points per round or per named part of the
   score, the highest or lowest total wins, and an optional limit that ends a game in rounds
 - Winner for any game with 2 to 20 players: only marks who won, shared wins included
+- Teams in Points and Winner games: a team scores and wins together, and its members share the result
 - Sets: several Points and Winner games that count towards one overall winner
 - Unfinished games are saved after every change and can be resumed
 - Player profiles that keep their results when renamed, recolored or removed

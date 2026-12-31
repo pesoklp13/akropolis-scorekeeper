@@ -7,8 +7,10 @@ import { joinFewNames } from '../domain/format'
 import { defaultMode, isHotOver } from '../domain/hot'
 import { allGames, GAME_NAMES, lastPlayersOf } from '../domain/kinds'
 import { DEFAULT_RULES, isPointsOver, roundName, rulesOf } from '../domain/points'
+import { sidesOf, type Lineup } from '../domain/teams'
 import { DEFAULT_BERE_LIMIT, MAX_TICKET_PLAYERS, MIN_PLAYERS } from '../domain/types'
 import { useApp } from '../state/context'
+import { sideNamer } from '../state/TeamScope'
 import { useStartBere, useStartGame, useStartGaudi, useStartHot, useStartPoints, useStartWinner } from '../state/useStartGame'
 
 export function HomeScreen() {
@@ -22,19 +24,26 @@ export function HomeScreen() {
   const { draft, bereDraft, bereGames, hotDraft, hotGames, gaudiDraft, gaudiGames, pointsDraft, winnerDraft, preferences } = data
   const games = allGames(data).sort(byNewest)
   const names = (ids: string[]) => joinFewNames(ids.map((id) => playerById(id).name))
+  const sideNames = (lineup: Lineup) => joinFewNames(sidesOf(lineup).map(sideNamer(playerById, lineup.teams)))
   const { lastGame } = preferences
   const lastPoints = [...data.pointsGames].sort(byNewest)[0]
-  const lastTitle = [...data.winnerGames].sort(byNewest)[0]?.title ?? ''
+  const lastWinner = [...data.winnerGames].sort(byNewest)[0]
+  const lastTitle = lastWinner?.title ?? ''
   const lastName = { points: lastPoints?.title, winner: lastTitle, akropolis: '', bere: '', hot: '', gaudi: '' }[lastGame]
   const lastPlayers = lastPlayersOf(preferences, lastGame).filter((id) => !playerById(id).archived)
+  /** The same teams too, if everyone who played is still there. */
+  const again = (game?: Lineup): Lineup =>
+    game?.teams && game.playerIds.length === lastPlayers.length && game.playerIds.every((id) => lastPlayers.includes(id))
+      ? { playerIds: game.playerIds, teams: game.teams }
+      : { playerIds: lastPlayers }
   const playAgain = () => {
     if (lastGame === 'akropolis') return startGame(lastPlayers)
     if (lastGame === 'bere') {
       return startBere(lastPlayers, [...bereGames].sort(byNewest)[0]?.limit ?? DEFAULT_BERE_LIMIT)
     }
     if (lastGame === 'gaudi') return startGaudi(lastPlayers, [...gaudiGames].sort(byNewest)[0]?.expert ?? false)
-    if (lastGame === 'points') return startPoints(lastPlayers, lastPoints ? rulesOf(lastPoints) : DEFAULT_RULES)
-    if (lastGame === 'winner') return startWinner(lastPlayers, lastTitle)
+    if (lastGame === 'points') return startPoints(again(lastPoints), lastPoints ? rulesOf(lastPoints) : DEFAULT_RULES)
+    if (lastGame === 'winner') return startWinner(again(lastWinner), lastTitle)
     const lastMode = [...hotGames].sort(byNewest)[0]?.mode
     return startHot(
       lastPlayers,
@@ -97,7 +106,7 @@ export function HomeScreen() {
         <section className="slab border-2 border-ink p-4">
           <h2>{pointsDraft.title.trim() || 'Points game'} in progress</h2>
           <p className="mb-3 text-ink-soft">
-            {names(pointsDraft.playerIds)},{' '}
+            {sideNames(pointsDraft)},{' '}
             {isPointsOver(pointsDraft) ? 'finished but not saved' : `at ${pointsDraft.parts ? roundName(pointsDraft.parts, pointsDraft.rounds.length) : `round ${pointsDraft.rounds.length + 1}`}`}
           </p>
           <a
@@ -111,7 +120,7 @@ export function HomeScreen() {
       {winnerDraft && (
         <section className="slab border-2 border-ink p-4">
           <h2>{winnerDraft.title.trim() || 'Game'} in progress</h2>
-          <p className="mb-3 text-ink-soft">{names(winnerDraft.playerIds)}</p>
+          <p className="mb-3 text-ink-soft">{sideNames(winnerDraft)}</p>
           <a href="#/winner" className="btn btn-primary w-full text-lg">
             Choose the winner
           </a>

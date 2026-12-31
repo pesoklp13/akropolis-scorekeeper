@@ -150,6 +150,15 @@ export interface GaudiDraft {
   inputs: Record<string, GaudiInput>
 }
 
+/** Players who score and win together. */
+export interface Team {
+  /** Points are kept under this id. */
+  id: string
+  /** The name of the team, or empty. */
+  name: string
+  playerIds: string[]
+}
+
 /** What makes a game on the points scorecard, which works for any game with rounds. */
 export interface PointsRules {
   /** The name of the game, or empty. */
@@ -165,11 +174,14 @@ export interface PointsRules {
 export interface PointsGame extends ScoredGame, PointsRules {
   /** The set this game belongs to. */
   setId: string | null
+  /** Rounds then have points per team. `null` when everyone plays alone. */
+  teams: Team[] | null
   rounds: BereRound[]
 }
 
 export interface PointsDraft extends PointsRules {
   setId: string | null
+  teams: Team[] | null
   /** Becomes the id of the completed game, so one draft can never be saved twice. */
   id: string
   startedAt: string
@@ -184,6 +196,8 @@ export interface PointsDraft extends PointsRules {
 export interface WinnerGame extends ScoredGame {
   /** The set this game belongs to. */
   setId: string | null
+  /** `null` when everyone plays alone. */
+  teams: Team[] | null
   /** The name of the game, or empty. */
   title: string
 }
@@ -208,6 +222,8 @@ export interface WinnerDraft {
   startedAt: string
   playerIds: string[]
   title: string
+  teams: Team[] | null
+  /** The winning teams, or players when there are no teams. */
   winnerIds: string[]
 }
 
@@ -266,6 +282,8 @@ export const MAX_HOT_PLAYERS = 20
 export const MAX_TICKET_PLAYERS = 8
 /** For the scorecards that work for any game. */
 export const MAX_ANY_PLAYERS = 20
+export const MIN_TEAMS = 2
+export const MAX_TEAMS = 8
 export const MAX_POINTS = 99_999
 export const MAX_TITLE_LENGTH = 40
 export const MAX_PARTS = 20

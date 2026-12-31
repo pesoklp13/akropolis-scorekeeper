@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { shareSetText } from '../../src/domain/format'
+import { joinNames, shareSetText } from '../../src/domain/format'
 import { isInAnyGame } from '../../src/domain/players'
 import { gamesInSet, standingsOf } from '../../src/domain/sets'
 import type { AppData } from '../../src/domain/types'
@@ -58,7 +58,7 @@ describe('sets of games', () => {
   })
   it('upgrades games from before sets to single games', () => {
     const { sets, ...old } = sample()
-    const strip = ({ setId, parts, ...game }: any) => game
+    const strip = ({ setId, parts, teams, ...game }: any) => game
     const { data, problems } = parseData({
       ...old, schemaVersion: 4, pointsGames: old.pointsGames.map(strip), winnerGames: old.winnerGames.map(strip),
     })
@@ -78,7 +78,7 @@ describe('sets of games', () => {
   it('shares the standings and who won each game', () => {
     const state = sample()
     const games = gamesInSet(state, 's1')
-    const text = shareSetText(state.sets[0], standingsOf(state.sets[0], games), games, (id) => id)
+    const text = shareSetText(state.sets[0], standingsOf(state.sets[0], games), games, (id) => id, (game) => joinNames(game.winnerIds))
     expect(text).toMatch(/^Friday, /)
     expect(text).toContain('1. b: 2 games won\n2. a: 1 game won')
     expect(text).toContain('Game 2, Uno: b\nGame 3, Chess: b and c')

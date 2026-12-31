@@ -138,8 +138,8 @@ function Details({
                 </span>
                 <span className="text-right text-ink-soft">
                   {point.kind === 'winner'
-                    ? `${point.rank === 1 ? 'won' : 'did not win'}, ${plural(point.playerCount, 'player')}`
-                    : `rank ${point.rank} of ${plural(point.playerCount, 'player')}`}
+                    ? `${point.rank === 1 ? 'won' : 'did not win'}, ${point.field}`
+                    : `rank ${point.rank} of ${point.field}`}
                 </span>
                 {point.kind !== 'winner' && (
                   <span className="num min-w-10 text-right text-xl">{formatTotal(point.kind, point.total)}</span>

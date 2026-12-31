@@ -11,8 +11,10 @@ import { allGames, isBereGame, isGaudiGame, isHotGame, isPointsGame, isWinnerGam
 import { gaudiDetail } from '../domain/gaudi'
 import { partScores, rulesOf } from '../domain/points'
 import type { CompletedGame } from '../domain/types'
+import { sideResults, sidesOf, teamName, teamsOf, winningSides } from '../domain/teams'
 import { useApp } from '../state/context'
 import { navigate } from '../state/router'
+import { shareNamer, TeamScope } from '../state/TeamScope'
 import { useStartBere, useStartGame, useStartGaudi, useStartHot, useStartPoints, useStartWinner } from '../state/useStartGame'
 import { NotFound } from './NotFound'
 
@@ -33,14 +35,15 @@ export function GameDetailScreen({ id }: { id: string }) {
   const points = isPointsGame(game) ? game : null
   const winner = isWinnerGame(game) ? game : null
   const akropolis = bere || hot || gaudi || points || winner ? null : (game as CompletedGame)
-  const nameOf = (playerId: string) => playerById(playerId).name
+  const teams = teamsOf(game)
+  const nameOf = shareNamer(playerById, teams)
 
   const rematch = () => {
     if (bere) return startBere(bere.playerIds, bere.limit)
     if (hot) return startHot(hot.playerIds, hot.mode)
     if (gaudi) return startGaudi(gaudi.playerIds, gaudi.expert)
-    if (points) return startPoints(points.playerIds, rulesOf(points))
-    if (winner) return startWinner(winner.playerIds, winner.title)
+    if (points) return startPoints(points, rulesOf(points))
+    if (winner) return startWinner(winner, winner.title)
     return startGame(game.playerIds)
   }
   const remove = async () => {
@@ -57,73 +60,78 @@ export function GameDetailScreen({ id }: { id: string }) {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
-      <div>
-        <h1>{titleOf(game) || formatDateTime(game.completedAt)}</h1>
-        {titleOf(game) && <p className="text-ink-soft">{formatDateTime(game.completedAt)}</p>}
-      </div>
-      {(points ?? winner)?.setId && <SetLink id={(points ?? winner)!.setId!} gameId={id} />}
-      {akropolis && (
-        <Results playerIds={game.playerIds} inputs={akropolis.inputs} results={akropolis.results} />
-      )}
-      {bere && (
-        <>
-          <BereResults results={bere.results} limit={bere.limit} />
-          <RoundTable title="Rounds" playerIds={bere.playerIds} rounds={bere.rounds} />
-        </>
-      )}
-      {hot && <HotResults mode={hot.mode} races={hot.races} results={hot.results} />}
-      {gaudi && <GaudiResults {...gaudi} />}
-      {points && (
-        <>
-          <PointsResults results={points.results} best={points.best} rounds={points.rounds} parts={points.parts} />
-          <RoundTable
-            title={points.parts ? 'Parts' : 'Rounds'}
-            playerIds={points.playerIds}
-            rounds={points.rounds}
-            parts={points.parts}
+    <TeamScope teams={teams}>
+      <div className="mx-auto max-w-3xl space-y-4">
+        <div>
+          <h1>{titleOf(game) || formatDateTime(game.completedAt)}</h1>
+          {titleOf(game) && <p className="text-ink-soft">{formatDateTime(game.completedAt)}</p>}
+        </div>
+        {(points ?? winner)?.setId && <SetLink id={(points ?? winner)!.setId!} gameId={id} />}
+        {akropolis && (
+          <Results playerIds={game.playerIds} inputs={akropolis.inputs} results={akropolis.results} />
+        )}
+        {bere && (
+          <>
+            <BereResults results={bere.results} limit={bere.limit} />
+            <RoundTable title="Rounds" playerIds={bere.playerIds} rounds={bere.rounds} />
+          </>
+        )}
+        {hot && <HotResults mode={hot.mode} races={hot.races} results={hot.results} />}
+        {gaudi && <GaudiResults {...gaudi} />}
+        {points && (
+          <>
+            <PointsResults results={sideResults(points)} best={points.best} rounds={points.rounds} parts={points.parts} />
+            <RoundTable
+              title={points.parts ? 'Parts' : 'Rounds'}
+              playerIds={sidesOf(points)}
+              rounds={points.rounds}
+              parts={points.parts}
+            />
+          </>
+        )}
+        {winner && (
+          <Winner
+            winnerIds={winningSides(winner)}
+            detail={teams ? `Teams: ${joinNames(teams.map((_, index) => teamName(teams, index)))}` : `Players: ${joinNames(winner.playerIds.map(nameOf))}`}
           />
-        </>
-      )}
-      {winner && (
-        <Winner winnerIds={winner.winnerIds} detail={`Players: ${joinNames(winner.playerIds.map(nameOf))}`} />
-      )}
-      {akropolis?.notes && (
-        <section className="slab p-3">
-          <h2>Notes</h2>
-          <p className="whitespace-pre-wrap">{akropolis.notes}</p>
-        </section>
-      )}
-      <div className="grid gap-2 sm:grid-cols-2">
-        <button className="btn btn-primary" onClick={rematch}>
-          Rematch
-        </button>
-        <ShareButton
-          text={
-            akropolis
-              ? shareText(akropolis.results, nameOf, game.completedAt, akropolis.notes)
-              : winner
-                ? shareWinnerText(winner, nameOf, game.completedAt)
-                : shareTotalsText(
-                    hot ? 'hot' : gaudi ? 'gaudi' : points ? 'points' : 'bere',
-                    game.results,
-                    nameOf,
-                    game.completedAt,
-                    titleOf(game),
-                    points ? partScores(points) : gaudi ? gaudiDetail(gaudi) : undefined,
-                  )
-          }
-        />
-        <a className="btn" href={`#/history/${id}/edit`}>
-          {winner ? 'Edit game' : 'Edit scores'}
-        </a>
-        <a className="btn" href="#/">
-          Home
-        </a>
-        <button className="btn btn-danger sm:col-span-2" onClick={remove}>
-          Delete game
-        </button>
+        )}
+        {akropolis?.notes && (
+          <section className="slab p-3">
+            <h2>Notes</h2>
+            <p className="whitespace-pre-wrap">{akropolis.notes}</p>
+          </section>
+        )}
+        <div className="grid gap-2 sm:grid-cols-2">
+          <button className="btn btn-primary" onClick={rematch}>
+            Rematch
+          </button>
+          <ShareButton
+            text={
+              akropolis
+                ? shareText(akropolis.results, nameOf, game.completedAt, akropolis.notes)
+                : winner
+                  ? shareWinnerText({ ...winner, results: sideResults(winner) }, sidesOf(winner), nameOf, game.completedAt)
+                  : shareTotalsText(
+                      hot ? 'hot' : gaudi ? 'gaudi' : points ? 'points' : 'bere',
+                      sideResults(game),
+                      nameOf,
+                      game.completedAt,
+                      titleOf(game),
+                      points ? partScores(points) : gaudi ? gaudiDetail(gaudi) : undefined,
+                    )
+            }
+          />
+          <a className="btn" href={`#/history/${id}/edit`}>
+            {winner ? 'Edit game' : 'Edit scores'}
+          </a>
+          <a className="btn" href="#/">
+            Home
+          </a>
+          <button className="btn btn-danger sm:col-span-2" onClick={remove}>
+            Delete game
+          </button>
+        </div>
       </div>
-    </div>
+    </TeamScope>
   )
 }

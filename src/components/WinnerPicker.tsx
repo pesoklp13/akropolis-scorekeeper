@@ -1,6 +1,7 @@
 import { useApp } from '../state/context'
 import { Avatar } from './Avatar'
 import { Icon } from './icons'
+import { Members } from './Members'
 
 /** Tap whoever won. Several players can share the win. */
 export function WinnerPicker({
@@ -28,7 +29,10 @@ export function WinnerPicker({
               onClick={() => onChange(won ? winnerIds.filter((other) => other !== id) : [...winnerIds, id])}
             >
               <Avatar player={player} />
-              <span className="min-w-0 flex-1">{player.name}</span>
+              <span className="min-w-0 flex-1 leading-snug">
+                {player.name}
+                <Members id={id} />
+              </span>
               {won && <Icon name="winner" className="size-7" />}
             </button>
           </li>
