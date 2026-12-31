@@ -1,14 +1,16 @@
 import { useState } from 'react'
-import { Avatar } from '../components/Avatar'
-import { GameKindChoice } from '../components/GameKindChoice'
+import { AnyKindChoice } from '../components/GameKindChoice'
 import { GameRecords } from '../components/GameRecords'
+import { Leaderboard } from '../components/Leaderboard'
+import { OverallStats } from '../components/OverallStats'
 import { PlayerCountFilter } from '../components/PlayerCountFilter'
 import { TitleFilter, useTitleFilter } from '../components/TitleFilter'
-import { GAME_NAMES, gamesOf, MOST_PLAYERS } from '../domain/kinds'
+import { GAME_KINDS, GAME_NAMES, gamesOf, MOST_PLAYERS } from '../domain/kinds'
 import { formatAverage, formatPercent } from '../domain/format'
 import { leaderboard, type SortKey } from '../domain/stats'
 import { MIN_PLAYERS, type GameKind } from '../domain/types'
 import { useApp } from '../state/context'
+import { navigate } from '../state/router'
 
 const COLUMNS: { key: SortKey; label: string; format?: (n: number) => string }[] = [
   { key: 'name', label: 'Player' },
@@ -36,10 +38,25 @@ const POINTS_COLUMNS = COLUMNS.map((column) => (column.key === 'highest' ? { ...
 export const playerCounts = (kind: GameKind) =>
   Array.from({ length: MOST_PLAYERS[kind] - MIN_PLAYERS + 1 }, (_, i) => i + MIN_PLAYERS)
 
-export function StatsScreen() {
+/** `game` is what follows /stats/game. Without it, all games are added up. */
+export function StatsScreen({ game }: { game?: string }) {
+  const kind = GAME_KINDS.find((k) => k === game) ?? 'all'
+  return (
+    <div className="space-y-4">
+      <h1>Statistics</h1>
+      <AnyKindChoice
+        value={kind}
+        // In the address, so that going back from a player or a game returns to the same choice.
+        onChange={(next) => navigate(next === 'all' ? '/stats' : `/stats/game/${next}`, { replace: true })}
+      />
+      {kind === 'all' ? <OverallStats /> : <KindStats key={kind} kind={kind} />}
+    </div>
+  )
+}
+
+function KindStats({ kind }: { kind: GameKind }) {
   const { data } = useApp()
   const { players } = data
-  const [kind, setKind] = useState(data.preferences.lastGame)
   const bere = kind === 'bere'
   const filter = useTitleFilter(gamesOf(data, kind))
   const { games, comparable } = filter
@@ -62,16 +79,7 @@ export function StatsScreen() {
     }))
 
   return (
-    <div className="space-y-4">
-      <h1>Statistics</h1>
-      <GameKindChoice
-        value={kind}
-        onChange={(next) => {
-          setKind(next)
-          setPlayerCount(null)
-          filter.reset()
-        }}
-      />
+    <>
       {games.length === 0 ? (
         <p className="text-ink-soft">Statistics appear once you save your first {GAME_NAMES[kind]} game.</p>
       ) : (
@@ -86,48 +94,18 @@ export function StatsScreen() {
             <p className="text-ink-soft">No saved games with {playerCount} players.</p>
           ) : (
             <>
-              <div className="slab overflow-x-auto">
-                <table className="w-full border-collapse text-right">
-                  <caption className="sr-only">Leaderboard</caption>
-                  <thead>
-                    <tr className="border-b border-line">
-                      {columns.map(({ key, label }) => (
-                        <th
-                          key={key}
-                          scope="col"
-                          aria-sort={sortKey === key ? (sort.descending ? 'descending' : 'ascending') : 'none'}
-                          className={key === 'name' ? 'sticky left-0 bg-slab text-left' : ''}
-                        >
-                          <button
-                            className={`min-h-12 px-3 whitespace-nowrap ${sortKey === key ? 'font-bold' : 'font-normal text-ink-soft'}`}
-                            onClick={() => sortBy(key)}
-                          >
-                            {label}
-                            <span aria-hidden="true">{sortKey === key ? (sort.descending ? ' ▾' : ' ▴') : ''}</span>
-                          </button>
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.map(({ player, stats }) => (
-                      <tr key={player.id} className="border-b border-line last:border-0">
-                        <th scope="row" className="sticky left-0 bg-slab text-left font-semibold">
-                          <a href={`#/stats/${player.id}/${kind}`} className="flex min-h-12 min-w-40 items-center gap-2 px-3">
-                            <Avatar player={player} className="size-7 text-sm" />
-                            <span className="underline underline-offset-4">{player.name}</span>
-                          </a>
-                        </th>
-                        {columns.slice(1).map(({ key, format = String }) => (
-                          <td key={key} className="px-3 tabular-nums">
-                            {format(stats[key as Exclude<SortKey, 'name'>])}
-                          </td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <Leaderboard
+                columns={columns}
+                rows={rows.map(({ player, stats }) => ({
+                  player,
+                  cells: columns
+                    .slice(1)
+                    .map(({ key, format = String }) => format(stats[key as Exclude<SortKey, 'name'>])),
+                }))}
+                sort={{ key: sortKey, descending: sort.descending }}
+                onSort={sortBy}
+                hrefOf={(player) => `#/stats/${player.id}/${kind}`}
+              />
               <p className="text-sm text-ink-soft">
                 Shared wins count as wins. Select a player for{' '}
                 {kind === 'akropolis' ? 'district averages and score history' : kind === 'winner' ? 'their results' : 'their score history'}.
@@ -142,6 +120,6 @@ export function StatsScreen() {
           )}
         </>
       )}
-    </div>
+    </>
   )
 }
