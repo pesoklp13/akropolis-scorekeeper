@@ -41,7 +41,7 @@ export interface Player {
   updatedAt: string
 }
 
-export type GameKind = 'akropolis' | 'bere'
+export type GameKind = 'akropolis' | 'bere' | 'hot'
 
 /** What every finished game has in common, whichever game was played. */
 export interface ScoredGame {
@@ -81,6 +81,49 @@ export interface BereDraft {
   entry: BereRound
 }
 
+export const MASCOTS = ['gobbler', 'hurley', 'dangle', 'mum'] as const
+export type Mascot = (typeof MASCOTS)[number]
+export type HotBet = Mascot | 'yes' | 'no'
+/** Real tickets with printed amounts, or a fixed pot per bet that its winners share. */
+export type HotMode = 'tickets' | 'pots'
+
+/** One player's bets in one race. The lists have one place per bet. */
+export interface HotBets {
+  picks: (HotBet | null)[]
+  /** The bet that pays double. Used in the last race only. */
+  double: number | null
+  /** The amounts on the tickets. A wrong side bet loses its amount. */
+  paid: Entry[]
+}
+
+export interface HotRace {
+  /** Bets per player. */
+  slots: number
+  /** Per player id. May include players who left after this race. */
+  bets: Record<string, HotBets>
+  /** The first three mascots, in finishing order. */
+  order: Mascot[]
+  /** Whether the side bet came true. */
+  side: 'yes' | 'no' | null
+}
+
+export interface HotGame extends ScoredGame {
+  mode: HotMode
+  races: HotRace[]
+}
+
+export interface HotDraft {
+  /** Becomes the id of the completed game, so one draft can never be saved twice. */
+  id: string
+  startedAt: string
+  playerIds: string[]
+  mode: HotMode
+  /** Finished races. */
+  races: HotRace[]
+  /** The race being played. It counts once it is moved to `races`. */
+  entry: HotRace
+}
+
 export interface GameDraft {
   /** Becomes the id of the completed game, so one draft can never be saved twice. */
   id: string
@@ -98,6 +141,7 @@ export interface Preferences {
   theme: Theme
   lastPlayerIds: string[]
   lastBerePlayerIds: string[]
+  lastHotPlayerIds: string[]
   /** The game started most recently, offered first next time. */
   lastGame: GameKind
 }
@@ -109,6 +153,8 @@ export interface AppData {
   draft: GameDraft | null
   bereGames: BereGame[]
   bereDraft: BereDraft | null
+  hotGames: HotGame[]
+  hotDraft: HotDraft | null
   preferences: Preferences
 }
 
@@ -118,6 +164,10 @@ export const MAX_ENTRY = 999
 export const MAX_BERE_PLAYERS = 10
 export const DEFAULT_BERE_LIMIT = 60
 export const MAX_BERE_ROUNDS = 500
+export const MAX_HOT_PLAYERS = 20
+/** The game has enough tickets for this many. */
+export const MAX_TICKET_PLAYERS = 8
+export const RACE_COUNT = 3
 export const MAX_LEVELS = 10
 export const MAX_NAME_LENGTH = 24
 export const MAX_NOTES_LENGTH = 500

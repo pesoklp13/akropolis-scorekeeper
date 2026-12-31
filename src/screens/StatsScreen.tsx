@@ -2,10 +2,10 @@ import { useState } from 'react'
 import { Avatar } from '../components/Avatar'
 import { GameKindChoice } from '../components/GameKindChoice'
 import { PlayerCountFilter } from '../components/PlayerCountFilter'
-import { GAME_NAMES } from '../domain/bere'
+import { GAME_NAMES, gamesOf, MOST_PLAYERS } from '../domain/kinds'
 import { formatAverage, formatPercent } from '../domain/format'
 import { leaderboard, type SortKey } from '../domain/stats'
-import { MAX_BERE_PLAYERS, MIN_PLAYERS } from '../domain/types'
+import { MIN_PLAYERS, type GameKind } from '../domain/types'
 import { useApp } from '../state/context'
 
 const COLUMNS: { key: SortKey; label: string; format?: (n: number) => string }[] = [
@@ -26,14 +26,15 @@ const BERE_COLUMNS = COLUMNS.map((column) =>
       ? { ...column, key: 'highest' as const, label: 'Highest' }
       : column,
 )
-export const BERE_COUNTS = Array.from({ length: MAX_BERE_PLAYERS - MIN_PLAYERS + 1 }, (_, i) => i + MIN_PLAYERS)
+export const playerCounts = (kind: GameKind) =>
+  Array.from({ length: MOST_PLAYERS[kind] - MIN_PLAYERS + 1 }, (_, i) => i + MIN_PLAYERS)
 
 export function StatsScreen() {
   const { data } = useApp()
   const { players } = data
   const [kind, setKind] = useState(data.preferences.lastGame)
   const bere = kind === 'bere'
-  const games = bere ? data.bereGames : data.games
+  const games = gamesOf(data, kind)
   const columns = bere ? BERE_COLUMNS : COLUMNS
   const [playerCount, setPlayerCount] = useState<number | null>(null)
   const [sort, setSort] = useState<{ key: SortKey; descending: boolean }>({
@@ -68,7 +69,7 @@ export function StatsScreen() {
           <PlayerCountFilter
             value={playerCount}
             onChange={setPlayerCount}
-            counts={bere ? BERE_COUNTS : undefined}
+            counts={playerCounts(kind)}
           />
           {rows.length === 0 ? (
             <p className="text-ink-soft">No saved games with {playerCount} players.</p>
@@ -101,7 +102,7 @@ export function StatsScreen() {
                     {rows.map(({ player, stats }) => (
                       <tr key={player.id} className="border-b border-line last:border-0">
                         <th scope="row" className="sticky left-0 bg-slab text-left font-semibold">
-                          <a href={`#/stats/${player.id}${bere ? '/bere' : ''}`} className="flex min-h-12 min-w-40 items-center gap-2 px-3">
+                          <a href={`#/stats/${player.id}${kind === 'akropolis' ? '' : `/${kind}`}`} className="flex min-h-12 min-w-40 items-center gap-2 px-3">
                             <Avatar player={player} className="size-7 text-sm" />
                             <span className="underline underline-offset-4">{player.name}</span>
                           </a>
@@ -118,7 +119,7 @@ export function StatsScreen() {
               </div>
               <p className="text-sm text-ink-soft">
                 Shared wins count as wins. Select a player for{' '}
-                {bere ? 'their score history' : 'district averages and score history'}.
+                {kind === 'akropolis' ? 'district averages and score history' : 'their score history'}.
               </p>
             </>
           )}

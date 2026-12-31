@@ -1,26 +1,34 @@
 import { BereResults } from '../components/BereResults'
 import { RoundTable } from '../components/BereRounds'
+import { HotResults } from '../components/HotResults'
 import { Results } from '../components/Results'
 import { ShareButton } from '../components/ShareButton'
-import { allGames, isBereGame } from '../domain/bere'
-import { formatDateTime, shareBereText, shareText } from '../domain/format'
+import { formatDateTime, shareText, shareTotalsText } from '../domain/format'
+import { allGames, isBereGame, isHotGame } from '../domain/kinds'
 import type { CompletedGame } from '../domain/types'
 import { useApp } from '../state/context'
 import { navigate } from '../state/router'
-import { useStartBere, useStartGame } from '../state/useStartGame'
+import { useStartBere, useStartGame, useStartHot } from '../state/useStartGame'
 import { NotFound } from './NotFound'
 
 export function GameDetailScreen({ id }: { id: string }) {
   const { data, dispatch, playerById, confirm, notify } = useApp()
   const startGame = useStartGame()
   const startBere = useStartBere()
+  const startHot = useStartHot()
   const game = allGames(data).find((g) => g.id === id)
   if (!game) return <NotFound title="Game not found" back="/history" label="Game history" />
 
   const bere = isBereGame(game) ? game : null
-  const akropolis = bere ? null : (game as CompletedGame)
+  const hot = isHotGame(game) ? game : null
+  const akropolis = bere || hot ? null : (game as CompletedGame)
   const nameOf = (playerId: string) => playerById(playerId).name
 
+  const rematch = () => {
+    if (bere) return startBere(bere.playerIds, bere.limit)
+    if (hot) return startHot(hot.playerIds, hot.mode)
+    return startGame(game.playerIds)
+  }
   const remove = async () => {
     const yes = await confirm({
       title: 'Delete this game?',
@@ -46,6 +54,7 @@ export function GameDetailScreen({ id }: { id: string }) {
           <RoundTable title="Rounds" playerIds={bere.playerIds} rounds={bere.rounds} />
         </>
       )}
+      {hot && <HotResults mode={hot.mode} races={hot.races} results={hot.results} />}
       {akropolis?.notes && (
         <section className="slab p-3">
           <h2>Notes</h2>
@@ -53,14 +62,14 @@ export function GameDetailScreen({ id }: { id: string }) {
         </section>
       )}
       <div className="grid gap-2 sm:grid-cols-2">
-        <button className="btn btn-primary" onClick={() => (bere ? startBere(bere.playerIds, bere.limit) : startGame(game.playerIds))}>
+        <button className="btn btn-primary" onClick={rematch}>
           Rematch
         </button>
         <ShareButton
           text={
             akropolis
               ? shareText(akropolis.results, nameOf, game.completedAt, akropolis.notes)
-              : shareBereText(game.results, nameOf, game.completedAt)
+              : shareTotalsText(hot ? 'hot' : 'bere', game.results, nameOf, game.completedAt)
           }
         />
         <a className="btn" href={`#/history/${id}/edit`}>

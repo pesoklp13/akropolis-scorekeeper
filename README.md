@@ -1,22 +1,24 @@
-# Akropolis Scorekeeper
+# Game Scorecards
 
-A mobile-first scorekeeper for the board game Akropolis, made to be passed around the table. It
-scores one district type at a time for everyone, keeps your game history and statistics, and works
-offline. It also keeps score for the card game 6 bere (6 nimmt!).
+A mobile-first scorekeeper for board games, made to be passed around the table. It has scorecards for
+Akropolis, 6 bere (6 nimmt!) and Hot Streak, keeps your game history and statistics, and works
+offline. The repository and web address still use its first name, Akropolis Scorekeeper.
 
 > **Unofficial.** This is a fan-made utility. It is not affiliated with or endorsed by Gigamic.
-> Akropolis was designed by Jules Messaud and is published by Gigamic. 6 bere (6 nimmt!) was designed by Wolfgang Kramer and is published by AMIGO,
-> which is not affiliated either. No official artwork is used.
+> Akropolis was designed by Jules Messaud and is published by Gigamic. 6 bere (6 nimmt!) was
+> designed by Wolfgang Kramer and is published by AMIGO. Hot Streak was designed by Jon Perry and is
+> published by CMYK. Neither publisher is affiliated with this app. No official artwork is used.
 
 **App:** https://pesoklp13.github.io/akropolis-scorekeeper/
 
 ## Features
 
-- Eight-step scoring wizard, plus an overview of all categories on one page
-- Optional counter that works out district values from the number of districts per level
-- Official tie-breaker, with shared wins
+- Akropolis for 2 to 4 players: an eight-step scoring wizard, an overview of all categories on one
+  page, a counter that works out district values, and the official tie-breaker
 - 6 bere for 2 to 10 players: points per round, running totals, and an end limit you can change
   (60 by default)
+- Hot Streak for 2 to 20 players: everyone's bets and payouts over three races, with the real tickets
+  (up to 8 players) or with shared pots for bigger groups
 - Unfinished games are saved after every change and can be resumed
 - Player profiles that keep their results when renamed, recolored or removed
 - Game history with filtering, editing, notes, sharing and rematches

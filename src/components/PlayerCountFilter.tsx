@@ -1,13 +1,11 @@
-const AKROPOLIS_COUNTS = [2, 3, 4]
-
 export function PlayerCountFilter({
   value,
   onChange,
-  counts = AKROPOLIS_COUNTS,
+  counts,
 }: {
   value: number | null
   onChange: (value: number | null) => void
-  counts?: number[]
+  counts: number[]
 }) {
   // More buttons than this get too narrow to tap.
   if (counts.length > 4) {

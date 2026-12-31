@@ -1,5 +1,6 @@
 import { buildBereGame, finalizeRound, isBlankRound } from '../domain/bere'
 import { buildGame, completeDraft } from '../domain/games'
+import { buildHotGame, isHotOver, isRaceComplete, newRace, withHotPlayers } from '../domain/hot'
 import { isInAnyGame } from '../domain/players'
 import { emptyInputs } from '../domain/scoring'
 import type {
@@ -11,6 +12,9 @@ import type {
   Entry,
   GameDraft,
   GameInputs,
+  HotDraft,
+  HotMode,
+  HotRace,
   Player,
   Preferences,
 } from '../domain/types'
@@ -43,6 +47,14 @@ export type Action =
   | { type: 'discardBere' }
   | { type: 'saveBere'; now: string }
   | { type: 'updateBereGame'; id: string; rounds: BereRound[]; now: string }
+  | { type: 'startHot'; id: string; playerIds: string[]; mode: HotMode; now: string }
+  | { type: 'setHotEntry'; race: HotRace }
+  | { type: 'setHotPlayers'; playerIds: string[] }
+  | { type: 'addHotRace' }
+  | { type: 'updateHotRaces'; races: HotRace[] }
+  | { type: 'discardHot' }
+  | { type: 'saveHot'; now: string }
+  | { type: 'updateHotGame'; id: string; races: HotRace[]; now: string }
   | { type: 'setPreferences'; patch: Partial<Preferences> }
   | { type: 'replaceData'; data: AppData }
 
@@ -75,6 +87,9 @@ const editDraft = (state: AppData, edit: (draft: GameDraft) => GameDraft): AppDa
 const editBere = (state: AppData, edit: (draft: BereDraft) => BereDraft): AppData =>
   state.bereDraft ? { ...state, bereDraft: edit(state.bereDraft) } : state
 
+const editHot = (state: AppData, edit: (draft: HotDraft) => HotDraft): AppData =>
+  state.hotDraft ? { ...state, hotDraft: edit(state.hotDraft) } : state
+
 export function reducer(state: AppData, action: Action): AppData {
   switch (action.type) {
     case 'addPlayer':
@@ -100,6 +115,7 @@ export function reducer(state: AppData, action: Action): AppData {
           ...state.preferences,
           lastPlayerIds: state.preferences.lastPlayerIds.filter((id) => id !== action.id),
           lastBerePlayerIds: state.preferences.lastBerePlayerIds.filter((id) => id !== action.id),
+          lastHotPlayerIds: state.preferences.lastHotPlayerIds.filter((id) => id !== action.id),
         },
       }
     }
@@ -169,6 +185,7 @@ export function reducer(state: AppData, action: Action): AppData {
         ...state,
         games: state.games.filter((g) => g.id !== action.id),
         bereGames: state.bereGames.filter((g) => g.id !== action.id),
+        hotGames: state.hotGames.filter((g) => g.id !== action.id),
       }
     case 'startBere':
       return {
@@ -243,6 +260,59 @@ export function reducer(state: AppData, action: Action): AppData {
         ...state,
         bereGames: state.bereGames.map((g) =>
           g.id === action.id ? buildBereGame({ ...g, updatedAt: action.now }, action.rounds) : g,
+        ),
+      }
+    case 'startHot':
+      return {
+        ...state,
+        hotDraft: {
+          id: action.id,
+          startedAt: action.now,
+          playerIds: action.playerIds,
+          mode: action.mode,
+          races: [],
+          entry: newRace(action.mode, action.playerIds.length),
+        },
+        preferences: { ...state.preferences, lastHotPlayerIds: action.playerIds, lastGame: 'hot' },
+      }
+    case 'setHotEntry':
+      return editHot(state, (draft) => ({ ...draft, entry: action.race }))
+    case 'setHotPlayers':
+      return {
+        ...editHot(state, (draft) => withHotPlayers(draft, action.playerIds)),
+        preferences: { ...state.preferences, lastHotPlayerIds: action.playerIds },
+      }
+    case 'addHotRace':
+      // Adding starts an empty race, so a second press finds nothing to add.
+      return editHot(state, (draft) =>
+        isHotOver(draft) || !isRaceComplete(draft.entry, draft.races.length)
+          ? draft
+          : {
+              ...draft,
+              races: [...draft.races, draft.entry],
+              entry: newRace(draft.mode, draft.playerIds.length),
+            },
+      )
+    case 'updateHotRaces':
+      return editHot(state, (draft) => ({ ...draft, races: action.races }))
+    case 'discardHot':
+      return { ...state, hotDraft: null }
+    case 'saveHot': {
+      const draft = state.hotDraft
+      if (!draft || !isHotOver(draft)) return state
+      const { id, playerIds, mode, races } = draft
+      const game = buildHotGame({ id, completedAt: action.now, updatedAt: action.now, playerIds, mode }, races)
+      return {
+        ...state,
+        hotDraft: null,
+        hotGames: [...state.hotGames.filter((g) => g.id !== id), game],
+      }
+    }
+    case 'updateHotGame':
+      return {
+        ...state,
+        hotGames: state.hotGames.map((g) =>
+          g.id === action.id ? buildHotGame({ ...g, updatedAt: action.now }, action.races) : g,
         ),
       }
     case 'setPreferences':

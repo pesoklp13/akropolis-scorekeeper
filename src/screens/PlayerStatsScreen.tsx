@@ -4,25 +4,27 @@ import { GameKindChoice } from '../components/GameKindChoice'
 import { PlayerCountFilter } from '../components/PlayerCountFilter'
 import { ProgressionChart } from '../components/ProgressionChart'
 import { CATEGORIES } from '../domain/categories'
-import { GAME_NAMES } from '../domain/bere'
+import { formatTotal, GAME_KINDS, GAME_NAMES, gamesOf } from '../domain/kinds'
 import { formatAverage, formatDate, formatPercent, plural } from '../domain/format'
 import { gameStats, playerStats, type GameStats, type PlayerStats } from '../domain/stats'
 import { CATEGORY_IDS, type GameKind } from '../domain/types'
 import { useApp } from '../state/context'
 import { NotFound } from './NotFound'
-import { BERE_COUNTS } from './StatsScreen'
+import { playerCounts } from './StatsScreen'
 
-export function PlayerStatsScreen({ id, bere }: { id: string; bere: boolean }) {
+export function PlayerStatsScreen({ id, game }: { id: string; game?: string }) {
   const { data } = useApp()
   const [playerCount, setPlayerCount] = useState<number | null>(null)
-  const plays = (games: { playerIds: string[] }[]) => games.some((g) => g.playerIds.includes(id))
   const [kind, setKind] = useState<GameKind>(
-    bere || (!plays(data.games) && plays(data.bereGames)) ? 'bere' : 'akropolis',
+    () =>
+      GAME_KINDS.find((k) => k === game) ??
+      GAME_KINDS.find((k) => gamesOf(data, k).some((g) => g.playerIds.includes(id))) ??
+      'akropolis',
   )
   const player = data.players.find((p) => p.id === id)
   if (!player) return <NotFound title="Player not found" back="/stats" label="Statistics" />
   const akropolis = kind === 'akropolis' ? playerStats(id, data.games, playerCount) : null
-  const stats = akropolis ?? (kind === 'bere' ? gameStats(id, data.bereGames, playerCount) : null)
+  const stats = akropolis ?? (kind === 'akropolis' ? null : gameStats(id, gamesOf(data, kind), playerCount))
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
@@ -40,10 +42,10 @@ export function PlayerStatsScreen({ id, bere }: { id: string; bere: boolean }) {
       <PlayerCountFilter
         value={playerCount}
         onChange={setPlayerCount}
-        counts={kind === 'bere' ? BERE_COUNTS : undefined}
+        counts={playerCounts(kind)}
       />
       {stats ? (
-        <Details key={kind} stats={stats} averages={akropolis?.categoryAverages} />
+        <Details key={kind} kind={kind} stats={stats} averages={akropolis?.categoryAverages} />
       ) : (
         <p className="text-ink-soft">
           {playerCount === null
@@ -55,7 +57,15 @@ export function PlayerStatsScreen({ id, bere }: { id: string; bere: boolean }) {
   )
 }
 
-function Details({ stats, averages }: { stats: GameStats; averages?: PlayerStats['categoryAverages'] }) {
+function Details({
+  kind,
+  stats,
+  averages,
+}: {
+  kind: GameKind
+  stats: GameStats
+  averages?: PlayerStats['categoryAverages']
+}) {
   const facts: [string, string | number][] = [
     ['Games', stats.gamesPlayed],
     ['Wins', stats.wins],
@@ -90,7 +100,7 @@ function Details({ stats, averages }: { stats: GameStats; averages?: PlayerStats
                 <span className="text-ink-soft">
                   rank {point.rank} of {plural(point.playerCount, 'player')}
                 </span>
-                <span className="num w-10 text-right text-xl">{point.total}</span>
+                <span className="num min-w-10 text-right text-xl">{formatTotal(kind, point.total)}</span>
               </a>
             </li>
           ))}

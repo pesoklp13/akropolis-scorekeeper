@@ -1,13 +1,10 @@
-import { GAME_NAMES } from '../domain/bere'
+import { GAME_KINDS, GAME_NAMES } from '../domain/kinds'
 import type { GameKind } from '../domain/types'
 import { Choice } from './Choice'
 
-const OPTIONS = [
-  ['akropolis', GAME_NAMES.akropolis],
-  ['bere', GAME_NAMES.bere],
-] as const
+export const KIND_OPTIONS = GAME_KINDS.map((kind) => [kind, GAME_NAMES[kind]] as const)
 
-/** Statistics never mix the games: high totals win one and lose the other. */
+/** Statistics never mix the games: high totals win some and lose another. */
 export function GameKindChoice(props: { value: GameKind; onChange: (kind: GameKind) => void }) {
-  return <Choice label="Game" options={OPTIONS} {...props} />
+  return <Choice label="Game" options={KIND_OPTIONS} {...props} />
 }

@@ -2,7 +2,7 @@
   "name": "akropolis-scorekeeper",
   "version": "1.0.0",
   "private": true,
-  "description": "Unofficial, offline-first scorekeeper for the Akropolis board game",
+  "description": "Unofficial, offline-first scorekeeper for the board games Akropolis, 6 bere and Hot Streak",
   "license": "MIT",
   "type": "module",
   "engines": {

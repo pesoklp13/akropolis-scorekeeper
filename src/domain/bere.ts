@@ -1,15 +1,5 @@
 import { winnersOf } from './scoring'
-import type { AppData, BereDraft, BereGame, BereRound, ScoredGame } from './types'
-
-export const GAME_NAMES = { akropolis: 'Akropolis', bere: '6 bere' } as const
-
-export const isBereGame = (game: ScoredGame): game is BereGame => 'rounds' in game
-
-/** Saved games of both kinds. */
-export const allGames = (data: Pick<AppData, 'games' | 'bereGames'>): ScoredGame[] => [
-  ...data.games,
-  ...data.bereGames,
-]
+import type { BereDraft, BereGame, BereRound } from './types'
 
 export const isBlankRound = (playerIds: readonly string[], round: BereRound): boolean =>
   playerIds.every((id) => (round[id] ?? null) === null)

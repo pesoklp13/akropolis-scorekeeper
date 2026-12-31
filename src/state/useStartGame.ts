@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 import { newId } from '../domain/players'
-import { MIN_PLAYERS } from '../domain/types'
+import { MIN_PLAYERS, type HotMode } from '../domain/types'
 import { useApp } from './context'
 import { navigate } from './router'
 
@@ -54,5 +54,19 @@ export function useStartBere(): (playerIds: string[], limit: number) => Promise<
       navigate('/bere')
     },
     [data.bereDraft, dispatch, canStart],
+  )
+}
+
+/** Starts scoring a new game of Hot Streak. */
+export function useStartHot(): (playerIds: string[], mode: HotMode) => Promise<void> {
+  const { data, dispatch } = useApp()
+  const canStart = useCanStart()
+  return useCallback(
+    async (playerIds, mode) => {
+      if (!(await canStart(playerIds, data.hotDraft !== null))) return
+      dispatch({ type: 'startHot', id: newId(), playerIds, mode, now: new Date().toISOString() })
+      navigate('/hot')
+    },
+    [data.hotDraft, dispatch, canStart],
   )
 }

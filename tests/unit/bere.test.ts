@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { isBereOver, rankBere } from '../../src/domain/bere'
-import { shareBereText } from '../../src/domain/format'
+import { shareTotalsText } from '../../src/domain/format'
 import { isInAnyGame } from '../../src/domain/players'
 import { gameStats, leaderboard } from '../../src/domain/stats'
 import type { AppData, BereRound } from '../../src/domain/types'
@@ -115,7 +115,7 @@ describe('6 bere data', () => {
   })
   it('shares results and keeps statistics separate from Akropolis', () => {
     const state: AppData = play(saved(), 'g1', NOW, { a: [30, 1], b: [40, 2] })
-    expect(shareBereText(state.bereGames[0].results, (id) => id.toUpperCase(), NOW)).toBe(
+    expect(shareTotalsText('bere', state.bereGames[0].results, (id) => id.toUpperCase(), NOW)).toBe(
       '6 bere, 1 Mar 2026\nWinner: A\n\n1. A: 5 points\n2. B: 64 points',
     )
     expect(gameStats('a', state.bereGames)).toMatchObject({ gamesPlayed: 1, wins: 1, lowest: 5 })

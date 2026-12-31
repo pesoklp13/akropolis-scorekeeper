@@ -6,7 +6,7 @@ import { LimitField } from '../components/LimitField'
 import { PlayerPicker } from '../components/PlayerPicker'
 import { ShareButton } from '../components/ShareButton'
 import { isBereOver, isBlankRound, rankBere } from '../domain/bere'
-import { shareBereText } from '../domain/format'
+import { shareTotalsText } from '../domain/format'
 import { newId } from '../domain/players'
 import { MAX_BERE_PLAYERS, MIN_PLAYERS, type BereDraft } from '../domain/types'
 import { useApp } from '../state/context'
@@ -218,7 +218,7 @@ function DraftResults({ draft }: { draft: BereDraft }) {
           Save and play again
         </button>
         <ShareButton
-          text={shareBereText(results, (pid) => playerById(pid).name, new Date().toISOString())}
+          text={shareTotalsText('bere', results, (pid) => playerById(pid).name, new Date().toISOString())}
         />
         <button className="btn btn-danger sm:col-span-2" onClick={discard}>
           Discard game

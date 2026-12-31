@@ -13,4 +13,5 @@ test-results/
 .vscode/
 # Personal backups exported from the app
 akropolis-backup-*.json
-akropolis-games-*.csv
+scorecards-backup-*.json
+*-games-*.csv
