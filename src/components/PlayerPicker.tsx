@@ -5,7 +5,8 @@ import { useApp } from '../state/context'
 import { Avatar } from './Avatar'
 import { PlayerForm } from './PlayerForm'
 
-/** Tap to select 2–4 players. New profiles join the selection right away. */
+/** Tap to select 2–4 players. New profiles join the selection right away.
+ * In edit mode, a tap opens the player's profile instead. */
 export function PlayerPicker({
   selected,
   onChange,
@@ -15,8 +16,10 @@ export function PlayerPicker({
 }) {
   const { data, dispatch } = useApp()
   const [adding, setAdding] = useState(false)
+  const [editMode, setEditMode] = useState(false)
+  const [editing, setEditing] = useState<Player | null>(null)
   const full = selected.length >= MAX_PLAYERS
-  // Someone archived mid-game still belongs to this selection.
+  // Someone removed mid-game still belongs to this selection.
   const choices = data.players
     .filter((p) => !p.archived || selected.includes(p.id))
     .sort((a, b) => a.name.localeCompare(b.name))
@@ -36,16 +39,21 @@ export function PlayerPicker({
           return (
             <li key={player.id}>
               <button
-                aria-pressed={isSelected}
-                disabled={full && !isSelected}
-                onClick={() => toggle(player)}
+                aria-label={editMode ? `Edit ${player.name}` : undefined}
+                aria-pressed={editMode ? undefined : isSelected}
+                disabled={!editMode && full && !isSelected}
+                onClick={() => (editMode ? setEditing(player) : toggle(player))}
                 className={`flex min-h-16 w-full items-center gap-2 rounded-md border-2 bg-slab px-3 text-left ${
                   isSelected ? 'border-ink font-semibold' : 'border-line'
                 }`}
               >
                 <Avatar player={player} />
                 <span className="min-w-0 flex-1">{player.name}</span>
-                {isSelected && (
+                {editMode ? (
+                  <svg viewBox="0 0 24 24" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M4 20v-4L16 4l4 4L8 20ZM13 7l4 4" />
+                  </svg>
+                ) : isSelected && (
                   <svg viewBox="0 0 24 24" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true">
                     <path d="m5 12 5 5 9-11" />
                   </svg>
@@ -60,6 +68,24 @@ export function PlayerPicker({
           </button>
         </li>
       </ul>
+      {choices.length > 0 && (
+        <button
+          className="btn btn-quiet mt-1 w-full"
+          onClick={() => setEditMode(!editMode)}
+        >
+          {editMode ? 'Done editing' : 'Change names or colors'}
+        </button>
+      )}
+      {editing && (
+        <PlayerForm
+          player={editing}
+          onClose={() => setEditing(null)}
+          onSave={(patch) => {
+            dispatch({ type: 'updatePlayer', id: editing.id, patch, now: new Date().toISOString() })
+            setEditing(null)
+          }}
+        />
+      )}
       {adding && (
         <PlayerForm
           onClose={() => setAdding(false)}

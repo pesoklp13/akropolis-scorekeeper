@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
 import { Dialog } from '../components/Dialog'
-import { PLAYER_COLORS } from '../domain/players'
 import type { AppData, Player } from '../domain/types'
 import { emptyData } from '../storage/schema'
 import {
@@ -23,7 +22,7 @@ const isLocked = (status: StorageStatus) => status === 'newer' || status === 'qu
 const unknownPlayer = (id: string): Player => ({
   id,
   name: 'Unknown player',
-  color: PLAYER_COLORS[7],
+  color: '#55606a',
   symbol: null,
   archived: true,
   createdAt: '',

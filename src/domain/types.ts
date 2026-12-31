@@ -35,6 +35,7 @@ export interface Player {
   color: string
   /** Optional symbol shown instead of the player's initial. */
   symbol: string | null
+  /** Removed, but kept because games refer to them. Shown as "Removed". */
   archived: boolean
   createdAt: string
   updatedAt: string

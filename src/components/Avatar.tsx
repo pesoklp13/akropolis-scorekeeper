@@ -1,3 +1,4 @@
+import { textOn } from '../domain/players'
 import type { Player } from '../domain/types'
 
 const HEXAGON = 'polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%)'
@@ -13,8 +14,8 @@ export function Avatar({
   return (
     <span
       aria-hidden="true"
-      className={`inline-flex shrink-0 items-center justify-center font-display font-bold text-white ${className}`}
-      style={{ backgroundColor: player.color, clipPath: HEXAGON }}
+      className={`inline-flex shrink-0 items-center justify-center font-display font-bold ${className}`}
+      style={{ backgroundColor: player.color, color: textOn(player.color), clipPath: HEXAGON }}
     >
       {player.symbol ?? (Array.from(player.name.trim())[0] ?? '?').toLocaleUpperCase()}
     </span>

@@ -15,7 +15,7 @@ offline.
 - Optional counter that works out district values from the number of districts per level
 - Official tie-breaker, with shared wins
 - Unfinished games are saved after every change and can be resumed
-- Player profiles that keep their results when renamed or archived
+- Player profiles that keep their results when renamed, recolored or removed
 - Game history with filtering, editing, notes, sharing and rematches
 - Leaderboard and player statistics, filterable by player count
 - JSON backup with merge or replace, and CSV export
