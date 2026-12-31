@@ -75,6 +75,7 @@ export interface BereDraft {
   startedAt: string
   playerIds: string[]
   limit: number
+  /** May also hold points of players removed mid-game, so re-adding restores them. */
   rounds: BereRound[]
   /** The round being entered. It counts once it is moved to `rounds`. */
   entry: BereRound

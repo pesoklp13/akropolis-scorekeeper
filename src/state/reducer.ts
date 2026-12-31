@@ -37,6 +37,7 @@ export type Action =
   | { type: 'startBere'; id: string; playerIds: string[]; limit: number; now: string }
   | { type: 'setBereEntry'; playerId: string; points: Entry }
   | { type: 'setBereLimit'; limit: number }
+  | { type: 'setBerePlayers'; playerIds: string[] }
   | { type: 'addBereRound' }
   | { type: 'updateBereRound'; index: number; round: BereRound }
   | { type: 'discardBere' }
@@ -193,10 +194,20 @@ export function reducer(state: AppData, action: Action): AppData {
       }))
     case 'setBereLimit':
       return editBere(state, (draft) => ({ ...draft, limit: action.limit }))
+    case 'setBerePlayers':
+      return {
+        ...editBere(state, (draft) => ({
+          ...draft,
+          playerIds: action.playerIds,
+          // Points of players who left stay in the rounds, so adding them again restores them.
+          rounds: draft.rounds.map((round) => ({ ...round, ...finalizeRound(action.playerIds, round) })),
+        })),
+        preferences: { ...state.preferences, lastBerePlayerIds: action.playerIds },
+      }
     case 'addBereRound':
       // Adding clears the entry, so a second press finds nothing to add.
       return editBere(state, (draft) =>
-        isBlankRound(draft.entry)
+        isBlankRound(draft.playerIds, draft.entry)
           ? draft
           : {
               ...draft,
@@ -208,7 +219,7 @@ export function reducer(state: AppData, action: Action): AppData {
       return editBere(state, (draft) => ({
         ...draft,
         rounds: draft.rounds.map((round, index) =>
-          index === action.index ? finalizeRound(draft.playerIds, action.round) : round,
+          index === action.index ? { ...round, ...finalizeRound(draft.playerIds, action.round) } : round,
         ),
       }))
     case 'discardBere':

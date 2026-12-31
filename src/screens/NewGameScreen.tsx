@@ -24,7 +24,9 @@ export function NewGameScreen() {
   const startGame = useStartGame()
   const startBere = useStartBere()
   const [game, setGame] = useState(data.preferences.lastGame)
-  const [selected, setSelected] = useState<string[]>([])
+  const [chosen, setSelected] = useState<string[]>([])
+  // Someone can be removed after they were chosen.
+  const selected = chosen.filter((id) => !playerById(id).archived)
   const [limit, setLimit] = useState(DEFAULT_BERE_LIMIT)
 
   const bere = game === 'bere'
@@ -70,7 +72,7 @@ export function NewGameScreen() {
             Same as last time: {joinNames(last.map((id) => playerById(id).name))}
           </button>
         )}
-        <PlayerPicker selected={selected} onChange={setSelected} max={max} />
+        <PlayerPicker selected={selected} onChange={setSelected} max={max} removable />
       </section>
       {bere && (
         <section>

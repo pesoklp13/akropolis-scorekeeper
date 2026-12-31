@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { newId } from '../domain/players'
 import { MAX_PLAYERS, type Player } from '../domain/types'
 import { useApp } from '../state/context'
+import { useRemovePlayer } from '../state/useRemovePlayer'
 import { Avatar } from './Avatar'
 import { PlayerForm } from './PlayerForm'
 
@@ -11,12 +12,16 @@ export function PlayerPicker({
   selected,
   onChange,
   max = MAX_PLAYERS,
+  removable = false,
 }: {
   selected: string[]
   onChange: (ids: string[]) => void
   max?: number
+  /** Whether profiles can be removed here, not only edited. */
+  removable?: boolean
 }) {
   const { data, dispatch } = useApp()
+  const removePlayer = useRemovePlayer()
   const [adding, setAdding] = useState(false)
   const [editMode, setEditMode] = useState(false)
   const [editing, setEditing] = useState<Player | null>(null)
@@ -75,13 +80,21 @@ export function PlayerPicker({
           className="btn btn-quiet mt-1 w-full"
           onClick={() => setEditMode(!editMode)}
         >
-          {editMode ? 'Done editing' : 'Change names or colors'}
+          {editMode ? 'Done editing' : removable ? 'Edit or remove players' : 'Change names or colors'}
         </button>
       )}
       {editing && (
         <PlayerForm
           player={editing}
           onClose={() => setEditing(null)}
+          onRemove={
+            removable
+              ? () => {
+                  setEditing(null)
+                  void removePlayer(editing)
+                }
+              : undefined
+          }
           onSave={(patch) => {
             dispatch({ type: 'updatePlayer', id: editing.id, patch, now: new Date().toISOString() })
             setEditing(null)

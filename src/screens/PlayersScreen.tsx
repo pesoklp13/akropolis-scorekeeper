@@ -6,9 +6,11 @@ import { isInAnyGame, newId } from '../domain/players'
 import { plural } from '../domain/format'
 import type { Player } from '../domain/types'
 import { useApp } from '../state/context'
+import { useRemovePlayer } from '../state/useRemovePlayer'
 
 export function PlayersScreen() {
-  const { data, dispatch, notify, confirm } = useApp()
+  const { data, dispatch, notify } = useApp()
+  const remove = useRemovePlayer()
   const [editing, setEditing] = useState<Player | 'new' | null>(null)
   const sorted = [...data.players].sort((a, b) => a.name.localeCompare(b.name))
   const active = sorted.filter((p) => !p.archived)
@@ -35,21 +37,6 @@ export function PlayersScreen() {
     })
     notify(`${player.name} restored`)
   }
-  const remove = async (player: Player) => {
-    const kept = isInAnyGame(data, player.id)
-    const yes = await confirm({
-      title: `Remove ${player.name}?`,
-      body: kept
-        ? 'They can no longer be chosen for new games. Their games and results are kept, and you can restore them later.'
-        : 'They are in no games, so their profile is deleted for good.',
-      action: 'Remove player',
-      danger: true,
-    })
-    if (!yes) return
-    dispatch({ type: 'removePlayer', id: player.id, now: new Date().toISOString() })
-    notify(kept ? `${player.name} removed. Past results are kept.` : `${player.name} removed`)
-  }
-
   const row = (player: Player) => {
     const games = allGames(data).filter((g) => g.playerIds.includes(player.id)).length
     return (
