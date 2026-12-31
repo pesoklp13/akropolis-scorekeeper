@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 import { newId } from '../domain/players'
-import { MIN_PLAYERS, type HotMode } from '../domain/types'
+import { MIN_PLAYERS, type HotMode, type PointsRules } from '../domain/types'
 import { useApp } from './context'
 import { navigate } from './router'
 
@@ -19,7 +19,7 @@ function useCanStart(): (playerIds: string[], unfinished: boolean) => Promise<bo
         !unfinished ||
         confirm({
           title: 'Discard the unfinished game?',
-          body: 'You have a game in progress. Starting a new one deletes its scores.',
+          body: 'You have a game in progress. Starting a new one deletes it.',
           action: 'Discard and start new',
           danger: true,
         })
@@ -68,5 +68,33 @@ export function useStartHot(): (playerIds: string[], mode: HotMode) => Promise<v
       navigate('/hot')
     },
     [data.hotDraft, dispatch, canStart],
+  )
+}
+
+/** Starts a game on the points scorecard. */
+export function useStartPoints(): (playerIds: string[], rules: PointsRules) => Promise<void> {
+  const { data, dispatch } = useApp()
+  const canStart = useCanStart()
+  return useCallback(
+    async (playerIds, rules) => {
+      if (!(await canStart(playerIds, data.pointsDraft !== null))) return
+      dispatch({ type: 'startPoints', id: newId(), playerIds, rules, now: new Date().toISOString() })
+      navigate('/points')
+    },
+    [data.pointsDraft, dispatch, canStart],
+  )
+}
+
+/** Starts a game where only the winner is recorded. */
+export function useStartWinner(): (playerIds: string[], title: string) => Promise<void> {
+  const { data, dispatch } = useApp()
+  const canStart = useCanStart()
+  return useCallback(
+    async (playerIds, title) => {
+      if (!(await canStart(playerIds, data.winnerDraft !== null))) return
+      dispatch({ type: 'startWinner', id: newId(), playerIds, title, now: new Date().toISOString() })
+      navigate('/winner')
+    },
+    [data.winnerDraft, dispatch, canStart],
   )
 }

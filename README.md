@@ -1,8 +1,8 @@
 # Game Scorecards
 
 A mobile-first scorekeeper for board games, made to be passed around the table. It has scorecards for
-Akropolis, 6 bere (6 nimmt!) and Hot Streak, keeps your game history and statistics, and works
-offline. The repository and web address still use its first name, Akropolis Scorekeeper.
+Akropolis, 6 bere (6 nimmt!) and Hot Streak, plus two that work for any game. It keeps your game
+history and statistics, and works offline. The repository and web address still use its first name, Akropolis Scorekeeper.
 
 > **Unofficial.** This is a fan-made utility. It is not affiliated with or endorsed by Gigamic.
 > Akropolis was designed by Jules Messaud and is published by Gigamic. 6 bere (6 nimmt!) was
@@ -19,6 +19,9 @@ offline. The repository and web address still use its first name, Akropolis Scor
   (60 by default)
 - Hot Streak for 2 to 20 players: everyone's bets and payouts over three races, with the real tickets
   (up to 8 players) or with shared pots for bigger groups
+- Points for any game with 2 to 20 players: points per round, the highest or lowest total wins, and
+  an optional limit that ends the game
+- Winner for any game with 2 to 20 players: only marks who won, shared wins included
 - Unfinished games are saved after every change and can be resumed
 - Player profiles that keep their results when renamed, recolored or removed
 - Game history with filtering, editing, notes, sharing and rematches

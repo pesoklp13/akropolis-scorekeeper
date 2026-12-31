@@ -1,8 +1,12 @@
 import { buildBereGame } from '../domain/bere'
 import { buildGame } from '../domain/games'
 import { buildHotGame, isHotOver, isLastRace, isRaceComplete, slotsFor } from '../domain/hot'
+import { GAME_KINDS } from '../domain/kinds'
+import { buildPointsGame } from '../domain/points'
+import { buildWinnerGame } from '../domain/winner'
 import {
   CATEGORY_IDS,
+  MAX_ANY_PLAYERS,
   MAX_BERE_PLAYERS,
   MAX_BERE_ROUNDS,
   MAX_ENTRY,
@@ -12,7 +16,9 @@ import {
   MAX_NAME_LENGTH,
   MAX_NOTES_LENGTH,
   MAX_PLAYERS,
+  MAX_POINTS,
   MAX_TICKET_PLAYERS,
+  MAX_TITLE_LENGTH,
   MIN_PLAYERS,
   RACE_COUNT,
   type AppData,
@@ -33,11 +39,15 @@ import {
   type Mascot,
   type Player,
   type PlayerInputs,
+  type PointsDraft,
+  type PointsGame,
   type Preferences,
+  type WinnerDraft,
+  type WinnerGame,
 } from '../domain/types'
 import { heightWeightedValue } from '../domain/scoring'
 
-export const SCHEMA_VERSION = 3
+export const SCHEMA_VERSION = 4
 
 type Json = Record<string, unknown>
 export type Migrations = Record<number, (data: Json) => Json>
@@ -62,6 +72,17 @@ export const MIGRATIONS: Migrations = {
     hotGames: [],
     hotDraft: null,
     preferences: isObject(data.preferences) ? { ...data.preferences, lastHotPlayerIds: [] } : data.preferences,
+  }),
+  // 4 added the points and winner scorecards for any game.
+  3: (data) => ({
+    ...data,
+    pointsGames: [],
+    pointsDraft: null,
+    winnerGames: [],
+    winnerDraft: null,
+    preferences: isObject(data.preferences)
+      ? { ...data.preferences, lastPointsPlayerIds: [], lastWinnerPlayerIds: [] }
+      : data.preferences,
   }),
 }
 
@@ -97,11 +118,17 @@ export const emptyData = (): AppData => ({
   bereDraft: null,
   hotGames: [],
   hotDraft: null,
+  pointsGames: [],
+  pointsDraft: null,
+  winnerGames: [],
+  winnerDraft: null,
   preferences: {
     theme: 'system',
     lastPlayerIds: [],
     lastBerePlayerIds: [],
     lastHotPlayerIds: [],
+    lastPointsPlayerIds: [],
+    lastWinnerPlayerIds: [],
     lastGame: 'akropolis',
   },
 })
@@ -197,11 +224,11 @@ function parseDraft(x: unknown, known: ReadonlySet<string>): GameDraft | null {
 }
 
 /** Fails when a required player has no points. Others may have left during the game. */
-function parseRound(x: unknown, required: readonly string[]): BereRound | null {
+function parseRound(x: unknown, required: readonly string[], isValue = isEntry): BereRound | null {
   if (!isObject(x) || !required.every((id) => Object.hasOwn(x, id) && x[id] !== null)) return null
   const entries: [string, number | null][] = []
   for (const [id, points] of Object.entries(x)) {
-    if (!isId(id) || !isEntry(points)) return null
+    if (!isId(id) || !isValue(points)) return null
     entries.push([id, points])
   }
   return Object.fromEntries(entries)
@@ -290,10 +317,64 @@ function parseHotDraft(x: unknown, known: ReadonlySet<string>): HotDraft | null 
   return { id: x.id, startedAt: x.startedAt, ...core, entry }
 }
 
+/** Points can be negative in some games. */
+const isPointsEntry = (x: unknown): x is number | null =>
+  x === null || (typeof x === 'number' && Number.isInteger(x) && Math.abs(x) <= MAX_POINTS)
+
+const isTitle = (x: unknown): x is string => typeof x === 'string' && x.length <= MAX_TITLE_LENGTH
+
+function parsePointsCore(x: Json, known: ReadonlySet<string>) {
+  const playerIds = parsePlayerIds(x.playerIds, known, MAX_ANY_PLAYERS)
+  if (!playerIds || !isTitle(x.title) || (x.best !== 'high' && x.best !== 'low')) return null
+  if (!isPointsEntry(x.limit) || (x.limit !== null && x.limit < 1)) return null
+  if (!Array.isArray(x.rounds) || x.rounds.length > MAX_BERE_ROUNDS) return null
+  const rounds = x.rounds.map((round) => parseRound(round, playerIds, isPointsEntry))
+  if (!rounds.every((round) => round !== null)) return null
+  return { playerIds, title: x.title, best: x.best as 'high' | 'low', limit: x.limit, rounds }
+}
+
+function parsePointsGame(x: unknown, known: ReadonlySet<string>): PointsGame | null {
+  if (!isObject(x) || !isId(x.id) || !isDate(x.completedAt) || !isDate(x.updatedAt)) return null
+  const core = parsePointsCore(x, known)
+  if (!core || core.rounds.length === 0) return null
+  return buildPointsGame({ id: x.id, completedAt: x.completedAt, updatedAt: x.updatedAt, ...core }, core.rounds)
+}
+
+function parsePointsDraft(x: unknown, known: ReadonlySet<string>): PointsDraft | null {
+  if (!isObject(x) || !isId(x.id) || !isDate(x.startedAt)) return null
+  const core = parsePointsCore(x, known)
+  const entry = core && parseRound(x.entry, [], isPointsEntry)
+  if (!core || !entry) return null
+  return { id: x.id, startedAt: x.startedAt, ...core, entry }
+}
+
+function parseWinnerCore(x: Json, known: ReadonlySet<string>) {
+  const playerIds = parsePlayerIds(x.playerIds, known, MAX_ANY_PLAYERS)
+  if (!playerIds || !isTitle(x.title) || !Array.isArray(x.winnerIds)) return null
+  const { winnerIds } = x
+  if (new Set(winnerIds).size !== winnerIds.length || !winnerIds.every((id) => playerIds.includes(id))) return null
+  return { playerIds, title: x.title, winnerIds: winnerIds as string[] }
+}
+
+function parseWinnerGame(x: unknown, known: ReadonlySet<string>): WinnerGame | null {
+  if (!isObject(x) || !isId(x.id) || !isDate(x.completedAt) || !isDate(x.updatedAt)) return null
+  const core = parseWinnerCore(x, known)
+  if (!core || core.winnerIds.length === 0) return null
+  return buildWinnerGame({ id: x.id, completedAt: x.completedAt, updatedAt: x.updatedAt, ...core }, core.winnerIds)
+}
+
+function parseWinnerDraft(x: unknown, known: ReadonlySet<string>): WinnerDraft | null {
+  if (!isObject(x) || !isId(x.id) || !isDate(x.startedAt)) return null
+  const core = parseWinnerCore(x, known)
+  return core && { id: x.id, startedAt: x.startedAt, ...core }
+}
+
 function parsePreferences(x: unknown, known: ReadonlySet<string>): Preferences | null {
   if (!isObject(x) || !Array.isArray(x.lastPlayerIds)) return null
   if (!Array.isArray(x.lastBerePlayerIds) || !Array.isArray(x.lastHotPlayerIds)) return null
-  if (x.lastGame !== 'akropolis' && x.lastGame !== 'bere' && x.lastGame !== 'hot') return null
+  if (!Array.isArray(x.lastPointsPlayerIds) || !Array.isArray(x.lastWinnerPlayerIds)) return null
+  const lastGame = GAME_KINDS.find((kind) => kind === x.lastGame)
+  if (!lastGame) return null
   if (x.theme !== 'system' && x.theme !== 'light' && x.theme !== 'dark') return null
   const isKnown = (id: unknown): id is string => isId(id) && known.has(id)
   return {
@@ -301,7 +382,9 @@ function parsePreferences(x: unknown, known: ReadonlySet<string>): Preferences |
     lastPlayerIds: x.lastPlayerIds.filter(isKnown).slice(0, MAX_PLAYERS),
     lastBerePlayerIds: x.lastBerePlayerIds.filter(isKnown).slice(0, MAX_BERE_PLAYERS),
     lastHotPlayerIds: x.lastHotPlayerIds.filter(isKnown).slice(0, MAX_HOT_PLAYERS),
-    lastGame: x.lastGame,
+    lastPointsPlayerIds: x.lastPointsPlayerIds.filter(isKnown).slice(0, MAX_ANY_PLAYERS),
+    lastWinnerPlayerIds: x.lastWinnerPlayerIds.filter(isKnown).slice(0, MAX_ANY_PLAYERS),
+    lastGame,
   }
 }
 
@@ -359,6 +442,20 @@ export function parseData(raw: unknown): { data: AppData; problems: string[] } {
     if (!hotDraft) problems.push('The unfinished Hot Streak game is not valid.')
     else if (hotGames.some((g) => g.id === hotDraft?.id)) hotDraft = null
   }
+  const pointsGames = parseList(source.pointsGames, 'points game', (x) => parsePointsGame(x, known), problems)
+  let pointsDraft: PointsDraft | null = null
+  if (source.pointsDraft !== null && source.pointsDraft !== undefined) {
+    pointsDraft = parsePointsDraft(source.pointsDraft, known)
+    if (!pointsDraft) problems.push('The unfinished points game is not valid.')
+    else if (pointsGames.some((g) => g.id === pointsDraft?.id)) pointsDraft = null
+  }
+  const winnerGames = parseList(source.winnerGames, 'winner game', (x) => parseWinnerGame(x, known), problems)
+  let winnerDraft: WinnerDraft | null = null
+  if (source.winnerDraft !== null && source.winnerDraft !== undefined) {
+    winnerDraft = parseWinnerDraft(source.winnerDraft, known)
+    if (!winnerDraft) problems.push('The unfinished winner game is not valid.')
+    else if (winnerGames.some((g) => g.id === winnerDraft?.id)) winnerDraft = null
+  }
   let preferences = parsePreferences(source.preferences, known)
   if (!preferences) {
     problems.push('The preferences are not valid.')
@@ -374,6 +471,10 @@ export function parseData(raw: unknown): { data: AppData; problems: string[] } {
       bereDraft,
       hotGames,
       hotDraft,
+      pointsGames,
+      pointsDraft,
+      winnerGames,
+      winnerDraft,
       preferences,
     },
     problems,

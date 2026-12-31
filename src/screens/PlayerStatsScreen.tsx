@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Avatar } from '../components/Avatar'
 import { GameKindChoice } from '../components/GameKindChoice'
 import { PlayerCountFilter } from '../components/PlayerCountFilter'
+import { TitleFilter, useTitleFilter } from '../components/TitleFilter'
 import { ProgressionChart } from '../components/ProgressionChart'
 import { CATEGORIES } from '../domain/categories'
 import { formatTotal, GAME_KINDS, GAME_NAMES, gamesOf } from '../domain/kinds'
@@ -21,10 +22,11 @@ export function PlayerStatsScreen({ id, game }: { id: string; game?: string }) {
       GAME_KINDS.find((k) => gamesOf(data, k).some((g) => g.playerIds.includes(id))) ??
       'akropolis',
   )
+  const filter = useTitleFilter(gamesOf(data, kind))
   const player = data.players.find((p) => p.id === id)
   if (!player) return <NotFound title="Player not found" back="/stats" label="Statistics" />
   const akropolis = kind === 'akropolis' ? playerStats(id, data.games, playerCount) : null
-  const stats = akropolis ?? (kind === 'akropolis' ? null : gameStats(id, gamesOf(data, kind), playerCount))
+  const stats = akropolis ?? (kind === 'akropolis' ? null : gameStats(id, filter.games, playerCount))
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
@@ -37,19 +39,25 @@ export function PlayerStatsScreen({ id, game }: { id: string; game?: string }) {
         onChange={(next) => {
           setKind(next)
           setPlayerCount(null)
+          filter.reset()
         }}
       />
+      <TitleFilter {...filter} />
       <PlayerCountFilter
         value={playerCount}
         onChange={setPlayerCount}
         counts={playerCounts(kind)}
       />
       {stats ? (
-        <Details key={kind} kind={kind} stats={stats} averages={akropolis?.categoryAverages} />
+        <Details
+          key={`${kind} ${filter.value}`}
+          kind={kind}
+          scores={filter.comparable && kind !== 'winner'}
+          stats={stats} averages={akropolis?.categoryAverages} />
       ) : (
         <p className="text-ink-soft">
           {playerCount === null
-            ? `${player.name} has no saved games of ${GAME_NAMES[kind]} yet.`
+            ? `${player.name} has no saved ${GAME_NAMES[kind]} games yet.`
             : `${player.name} has no saved games with ${playerCount} players.`}
         </p>
       )}
@@ -59,10 +67,13 @@ export function PlayerStatsScreen({ id, game }: { id: string; game?: string }) {
 
 function Details({
   kind,
+  scores,
   stats,
   averages,
 }: {
   kind: GameKind
+  /** Whether totals of these games can be compared. */
+  scores: boolean
   stats: GameStats
   averages?: PlayerStats['categoryAverages']
 }) {
@@ -71,10 +82,14 @@ function Details({
     ['Wins', stats.wins],
     ['Shared wins', stats.sharedWins],
     ['Win rate', formatPercent(stats.winRate)],
-    ['Average', formatAverage(stats.average)],
-    ['Highest', stats.highest],
-    ['Lowest', stats.lowest],
   ]
+  if (scores) {
+    facts.push(
+      ['Average', formatAverage(stats.average)],
+      ['Highest', stats.highest],
+      ['Lowest', stats.lowest],
+    )
+  }
   return (
     <>
       <dl className="slab grid grid-cols-2 gap-x-6 px-4 py-2 sm:grid-cols-3">
@@ -86,10 +101,12 @@ function Details({
         ))}
       </dl>
       {averages && <DistrictAverages averages={averages} />}
-      <section className="slab p-4">
-        <h2>Score over time</h2>
-        <ProgressionChart points={stats.progression} />
-      </section>
+      {scores && (
+        <section className="slab p-4">
+          <h2>Score over time</h2>
+          <ProgressionChart points={stats.progression} />
+        </section>
+      )}
       <section>
         <h2 className="mb-2">Recent results</h2>
         <ul className="slab divide-y divide-line">
@@ -98,9 +115,13 @@ function Details({
               <a href={`#/history/${point.gameId}`} className="flex min-h-12 items-center gap-3 px-4">
                 <span className="flex-1">{formatDate(point.completedAt)}</span>
                 <span className="text-ink-soft">
-                  rank {point.rank} of {plural(point.playerCount, 'player')}
+                  {kind === 'winner'
+                    ? `${point.rank === 1 ? 'won' : 'did not win'}, ${plural(point.playerCount, 'player')}`
+                    : `rank ${point.rank} of ${plural(point.playerCount, 'player')}`}
                 </span>
-                <span className="num min-w-10 text-right text-xl">{formatTotal(kind, point.total)}</span>
+                {kind !== 'winner' && (
+                  <span className="num min-w-10 text-right text-xl">{formatTotal(kind, point.total)}</span>
+                )}
               </a>
             </li>
           ))}

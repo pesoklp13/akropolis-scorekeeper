@@ -1,9 +1,9 @@
 import { formatDate, joinNames } from '../domain/format'
-import { formatTotal, GAME_NAMES, kindOf } from '../domain/kinds'
+import { formatTotal, gameName, kindOf } from '../domain/kinds'
 import type { ScoredGame } from '../domain/types'
 import { useApp } from '../state/context'
 
-const KIND_COLORS = { akropolis: 'text-ink-soft', bere: 'text-bere', hot: 'text-hot' }
+const KIND_COLORS = { akropolis: 'text-ink-soft', bere: 'text-bere', hot: 'text-hot', points: 'text-points', winner: 'text-winner' }
 
 export function GameList({ games }: { games: ScoredGame[] }) {
   const { playerById } = useApp()
@@ -21,13 +21,13 @@ export function GameList({ games }: { games: ScoredGame[] }) {
               </time>
             </span>
             <span className="mt-0.5 block text-ink-soft">
-              {game.results.map((r) => `${playerById(r.playerId).name} ${formatTotal(kindOf(game), r.total)}`).join(', ')}
+              {game.results.map((r) => `${playerById(r.playerId).name} ${formatTotal(kindOf(game), r.total)}`.trim()).join(', ')}
             </span>
             <span
               className={`mt-1 flex items-center gap-1.5 text-sm font-semibold ${KIND_COLORS[kindOf(game)]}`}
             >
               <span className="h-4.5 w-2 bg-current" aria-hidden="true" />
-              {GAME_NAMES[kindOf(game)]}
+              {gameName(game)}
             </span>
           </a>
         </li>

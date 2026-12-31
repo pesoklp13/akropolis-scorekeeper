@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Avatar } from '../components/Avatar'
 import { GameKindChoice } from '../components/GameKindChoice'
 import { PlayerCountFilter } from '../components/PlayerCountFilter'
+import { TitleFilter, useTitleFilter } from '../components/TitleFilter'
 import { GAME_NAMES, gamesOf, MOST_PLAYERS } from '../domain/kinds'
 import { formatAverage, formatPercent } from '../domain/format'
 import { leaderboard, type SortKey } from '../domain/stats'
@@ -26,6 +27,11 @@ const BERE_COLUMNS = COLUMNS.map((column) =>
       ? { ...column, key: 'highest' as const, label: 'Highest' }
       : column,
 )
+/** Without scores to compare, only the wins count. */
+const WIN_COLUMNS = COLUMNS.filter(({ key }) => ['name', 'winRate', 'gamesPlayed', 'wins', 'sharedWins'].includes(key))
+/** The best score depends on the game, so these are only called highest and lowest. */
+const POINTS_COLUMNS = COLUMNS.map((column) => (column.key === 'highest' ? { ...column, label: 'Highest' } : column))
+
 export const playerCounts = (kind: GameKind) =>
   Array.from({ length: MOST_PLAYERS[kind] - MIN_PLAYERS + 1 }, (_, i) => i + MIN_PLAYERS)
 
@@ -34,22 +40,24 @@ export function StatsScreen() {
   const { players } = data
   const [kind, setKind] = useState(data.preferences.lastGame)
   const bere = kind === 'bere'
-  const games = gamesOf(data, kind)
-  const columns = bere ? BERE_COLUMNS : COLUMNS
+  const filter = useTitleFilter(gamesOf(data, kind))
+  const { games, comparable } = filter
+  const columns = !comparable || kind === 'winner' ? WIN_COLUMNS : bere ? BERE_COLUMNS : kind === 'points' ? POINTS_COLUMNS : COLUMNS
   const [playerCount, setPlayerCount] = useState<number | null>(null)
   const [sort, setSort] = useState<{ key: SortKey; descending: boolean }>({
     key: 'winRate',
     descending: true,
   })
+  const sortKey = columns.some((c) => c.key === sort.key) ? sort.key : 'winRate'
   const rows = leaderboard(players, games, {
     playerCount,
-    sortBy: sort.key,
+    sortBy: sortKey,
     descending: sort.descending,
   })
   const sortBy = (key: SortKey) =>
     setSort((current) => ({
       key,
-      descending: current.key === key ? !current.descending : key !== 'name',
+      descending: sortKey === key ? !current.descending : key !== 'name',
     }))
 
   return (
@@ -60,12 +68,14 @@ export function StatsScreen() {
         onChange={(next) => {
           setKind(next)
           setPlayerCount(null)
+          filter.reset()
         }}
       />
       {games.length === 0 ? (
-        <p className="text-ink-soft">Statistics appear once you save your first game of {GAME_NAMES[kind]}.</p>
+        <p className="text-ink-soft">Statistics appear once you save your first {GAME_NAMES[kind]} game.</p>
       ) : (
         <>
+          <TitleFilter {...filter} />
           <PlayerCountFilter
             value={playerCount}
             onChange={setPlayerCount}
@@ -84,15 +94,15 @@ export function StatsScreen() {
                         <th
                           key={key}
                           scope="col"
-                          aria-sort={sort.key === key ? (sort.descending ? 'descending' : 'ascending') : 'none'}
+                          aria-sort={sortKey === key ? (sort.descending ? 'descending' : 'ascending') : 'none'}
                           className={key === 'name' ? 'sticky left-0 bg-slab text-left' : ''}
                         >
                           <button
-                            className={`min-h-12 px-3 whitespace-nowrap ${sort.key === key ? 'font-bold' : 'font-normal text-ink-soft'}`}
+                            className={`min-h-12 px-3 whitespace-nowrap ${sortKey === key ? 'font-bold' : 'font-normal text-ink-soft'}`}
                             onClick={() => sortBy(key)}
                           >
                             {label}
-                            <span aria-hidden="true">{sort.key === key ? (sort.descending ? ' ▾' : ' ▴') : ''}</span>
+                            <span aria-hidden="true">{sortKey === key ? (sort.descending ? ' ▾' : ' ▴') : ''}</span>
                           </button>
                         </th>
                       ))}
@@ -119,7 +129,8 @@ export function StatsScreen() {
               </div>
               <p className="text-sm text-ink-soft">
                 Shared wins count as wins. Select a player for{' '}
-                {kind === 'akropolis' ? 'district averages and score history' : 'their score history'}.
+                {kind === 'akropolis' ? 'district averages and score history' : kind === 'winner' ? 'their results' : 'their score history'}.
+                {!comparable && kind === 'points' && ' Choose one game above to compare scores.'}
               </p>
             </>
           )}

@@ -13,20 +13,12 @@ import { MAX_HOT_PLAYERS, MAX_TICKET_PLAYERS, MIN_PLAYERS, RACE_COUNT, type HotD
 import { useApp } from '../state/context'
 import { navigate } from '../state/router'
 import { Footer } from './GameScreen'
+import { NoGame } from './NotFound'
 
 /** `view` is what follows /hot: nothing for the bets, "result" or "edit". */
 export function HotScreen({ view }: { view?: string }) {
   const draft = useApp().data.hotDraft
-  if (!draft) {
-    return (
-      <div className="mx-auto max-w-xl space-y-4">
-        <h1>No game in progress</h1>
-        <a href="#/new" className="btn btn-primary w-full">
-          New game
-        </a>
-      </div>
-    )
-  }
+  if (!draft) return <NoGame />
   if (view === 'edit' && draft.races.length > 0) return <EditRaces draft={draft} />
   if (isHotOver(draft)) return <DraftResults draft={draft} />
   // A new race starts with a fresh list of bets.

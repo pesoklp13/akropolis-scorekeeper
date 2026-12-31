@@ -1,14 +1,16 @@
 import { BereResults } from '../components/BereResults'
 import { RoundTable } from '../components/BereRounds'
+import { PointsResults } from '../components/PointsResults'
 import { HotResults } from '../components/HotResults'
-import { Results } from '../components/Results'
+import { Results, Winner } from '../components/Results'
 import { ShareButton } from '../components/ShareButton'
-import { formatDateTime, shareText, shareTotalsText } from '../domain/format'
-import { allGames, isBereGame, isHotGame } from '../domain/kinds'
+import { formatDateTime, joinNames, shareText, shareTotalsText, shareWinnerText } from '../domain/format'
+import { allGames, isBereGame, isHotGame, isPointsGame, isWinnerGame, titleOf } from '../domain/kinds'
+import { rulesOf } from '../domain/points'
 import type { CompletedGame } from '../domain/types'
 import { useApp } from '../state/context'
 import { navigate } from '../state/router'
-import { useStartBere, useStartGame, useStartHot } from '../state/useStartGame'
+import { useStartBere, useStartGame, useStartHot, useStartPoints, useStartWinner } from '../state/useStartGame'
 import { NotFound } from './NotFound'
 
 export function GameDetailScreen({ id }: { id: string }) {
@@ -16,17 +18,23 @@ export function GameDetailScreen({ id }: { id: string }) {
   const startGame = useStartGame()
   const startBere = useStartBere()
   const startHot = useStartHot()
+  const startPoints = useStartPoints()
+  const startWinner = useStartWinner()
   const game = allGames(data).find((g) => g.id === id)
   if (!game) return <NotFound title="Game not found" back="/history" label="Game history" />
 
   const bere = isBereGame(game) ? game : null
   const hot = isHotGame(game) ? game : null
-  const akropolis = bere || hot ? null : (game as CompletedGame)
+  const points = isPointsGame(game) ? game : null
+  const winner = isWinnerGame(game) ? game : null
+  const akropolis = bere || hot || points || winner ? null : (game as CompletedGame)
   const nameOf = (playerId: string) => playerById(playerId).name
 
   const rematch = () => {
     if (bere) return startBere(bere.playerIds, bere.limit)
     if (hot) return startHot(hot.playerIds, hot.mode)
+    if (points) return startPoints(points.playerIds, rulesOf(points))
+    if (winner) return startWinner(winner.playerIds, winner.title)
     return startGame(game.playerIds)
   }
   const remove = async () => {
@@ -44,7 +52,10 @@ export function GameDetailScreen({ id }: { id: string }) {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <h1>{formatDateTime(game.completedAt)}</h1>
+      <div>
+        <h1>{titleOf(game) || formatDateTime(game.completedAt)}</h1>
+        {titleOf(game) && <p className="text-ink-soft">{formatDateTime(game.completedAt)}</p>}
+      </div>
       {akropolis && (
         <Results playerIds={game.playerIds} inputs={akropolis.inputs} results={akropolis.results} />
       )}
@@ -55,6 +66,15 @@ export function GameDetailScreen({ id }: { id: string }) {
         </>
       )}
       {hot && <HotResults mode={hot.mode} races={hot.races} results={hot.results} />}
+      {points && (
+        <>
+          <PointsResults results={points.results} best={points.best} rounds={points.rounds} />
+          <RoundTable title="Rounds" playerIds={points.playerIds} rounds={points.rounds} />
+        </>
+      )}
+      {winner && (
+        <Winner winnerIds={winner.winnerIds} detail={`Players: ${joinNames(winner.playerIds.map(nameOf))}`} />
+      )}
       {akropolis?.notes && (
         <section className="slab p-3">
           <h2>Notes</h2>
@@ -69,11 +89,19 @@ export function GameDetailScreen({ id }: { id: string }) {
           text={
             akropolis
               ? shareText(akropolis.results, nameOf, game.completedAt, akropolis.notes)
-              : shareTotalsText(hot ? 'hot' : 'bere', game.results, nameOf, game.completedAt)
+              : winner
+                ? shareWinnerText(winner, nameOf, game.completedAt)
+                : shareTotalsText(
+                    hot ? 'hot' : points ? 'points' : 'bere',
+                    game.results,
+                    nameOf,
+                    game.completedAt,
+                    titleOf(game),
+                  )
           }
         />
         <a className="btn" href={`#/history/${id}/edit`}>
-          Edit scores
+          {winner ? 'Edit game' : 'Edit scores'}
         </a>
         <a className="btn" href="#/">
           Home

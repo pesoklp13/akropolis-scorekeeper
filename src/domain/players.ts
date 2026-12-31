@@ -36,10 +36,20 @@ export const nextColor = (players: readonly Player[]): string => {
 
 /** Whether a saved or unfinished game still needs this player's profile. */
 export const isInAnyGame = (
-  data: Pick<AppData, 'games' | 'draft' | 'bereGames' | 'bereDraft' | 'hotGames' | 'hotDraft'>,
+  data: Pick<
+    AppData,
+    'games' | 'draft' | 'bereGames' | 'bereDraft' | 'hotGames' | 'hotDraft' | 'pointsGames' | 'pointsDraft' | 'winnerGames' | 'winnerDraft'
+  >,
   id: string,
 ): boolean => 
-  [...allGames(data), data.draft, data.bereDraft, data.hotDraft].some((g) => g?.playerIds.includes(id))
+  [
+    ...allGames(data),
+    data.draft,
+    data.bereDraft,
+    data.hotDraft,
+    data.pointsDraft,
+    data.winnerDraft,
+  ].some((g) => g?.playerIds.includes(id))
 
 const sameName = (a: string, b: string) => a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase()
 

@@ -5,25 +5,33 @@ import { byNewest } from '../domain/games'
 import { joinFewNames } from '../domain/format'
 import { defaultMode, isHotOver } from '../domain/hot'
 import { allGames, GAME_NAMES, lastPlayersOf } from '../domain/kinds'
+import { DEFAULT_RULES, isPointsOver, rulesOf } from '../domain/points'
 import { DEFAULT_BERE_LIMIT, MAX_TICKET_PLAYERS, MIN_PLAYERS } from '../domain/types'
 import { useApp } from '../state/context'
-import { useStartBere, useStartGame, useStartHot } from '../state/useStartGame'
+import { useStartBere, useStartGame, useStartHot, useStartPoints, useStartWinner } from '../state/useStartGame'
 
 export function HomeScreen() {
   const { data, playerById } = useApp()
   const startGame = useStartGame()
   const startBere = useStartBere()
   const startHot = useStartHot()
-  const { draft, bereDraft, bereGames, hotDraft, hotGames, preferences } = data
+  const startPoints = useStartPoints()
+  const startWinner = useStartWinner()
+  const { draft, bereDraft, bereGames, hotDraft, hotGames, pointsDraft, winnerDraft, preferences } = data
   const games = allGames(data).sort(byNewest)
   const names = (ids: string[]) => joinFewNames(ids.map((id) => playerById(id).name))
   const { lastGame } = preferences
+  const lastPoints = [...data.pointsGames].sort(byNewest)[0]
+  const lastTitle = [...data.winnerGames].sort(byNewest)[0]?.title ?? ''
+  const lastName = { points: lastPoints?.title, winner: lastTitle, akropolis: '', bere: '', hot: '' }[lastGame]
   const lastPlayers = lastPlayersOf(preferences, lastGame).filter((id) => !playerById(id).archived)
   const playAgain = () => {
     if (lastGame === 'akropolis') return startGame(lastPlayers)
     if (lastGame === 'bere') {
       return startBere(lastPlayers, [...bereGames].sort(byNewest)[0]?.limit ?? DEFAULT_BERE_LIMIT)
     }
+    if (lastGame === 'points') return startPoints(lastPlayers, lastPoints ? rulesOf(lastPoints) : DEFAULT_RULES)
+    if (lastGame === 'winner') return startWinner(lastPlayers, lastTitle)
     const lastMode = [...hotGames].sort(byNewest)[0]?.mode
     return startHot(
       lastPlayers,
@@ -73,13 +81,37 @@ export function HomeScreen() {
           </a>
         </section>
       )}
+      {pointsDraft && (
+        <section className="slab border-2 border-ink p-4">
+          <h2>{pointsDraft.title.trim() || 'Points game'} in progress</h2>
+          <p className="mb-3 text-ink-soft">
+            {names(pointsDraft.playerIds)},{' '}
+            {isPointsOver(pointsDraft) ? 'finished but not saved' : `at round ${pointsDraft.rounds.length + 1}`}
+          </p>
+          <a
+            href={isPointsOver(pointsDraft) ? '#/points/results' : '#/points'}
+            className="btn btn-primary w-full text-lg"
+          >
+            Resume points game
+          </a>
+        </section>
+      )}
+      {winnerDraft && (
+        <section className="slab border-2 border-ink p-4">
+          <h2>{winnerDraft.title.trim() || 'Game'} in progress</h2>
+          <p className="mb-3 text-ink-soft">{names(winnerDraft.playerIds)}</p>
+          <a href="#/winner" className="btn btn-primary w-full text-lg">
+            Choose the winner
+          </a>
+        </section>
+      )}
       <section className="grid gap-2">
-        <a href="#/new" className={`btn min-h-14 text-lg ${draft || bereDraft || hotDraft ? '' : 'btn-primary'}`}>
+        <a href="#/new" className={`btn min-h-14 text-lg ${draft || bereDraft || hotDraft || pointsDraft || winnerDraft ? '' : 'btn-primary'}`}>
           New game
         </a>
         {lastPlayers.length >= MIN_PLAYERS && (
           <button className="btn min-h-14" onClick={playAgain}>
-            Play {lastGame === 'akropolis' ? '' : `${GAME_NAMES[lastGame]} `}again with {names(lastPlayers)}
+            Play {lastName ? `${lastName} ` : lastGame === 'bere' || lastGame === 'hot' ? `${GAME_NAMES[lastGame]} ` : ''}again with {names(lastPlayers)}
           </button>
         )}
       </section>

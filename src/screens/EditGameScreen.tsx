@@ -1,9 +1,13 @@
 import { useState } from 'react'
 import { RoundEntry, RoundTable } from '../components/BereRounds'
 import { HotRacesEditor } from '../components/HotRacesEditor'
+import { PointsEntry } from '../components/PointsEntry'
+import { PointsRulesField, TitleField } from '../components/PointsRulesField'
 import { ScoreSheet } from '../components/ScoreSheet'
+import { WinnerPicker } from '../components/WinnerPicker'
+import { rulesOf } from '../domain/points'
 import { formatDateTime } from '../domain/format'
-import { MAX_NOTES_LENGTH, type BereGame, type CompletedGame, type HotGame } from '../domain/types'
+import { MAX_NOTES_LENGTH, type BereGame, type CompletedGame, type HotGame, type PointsGame, type WinnerGame } from '../domain/types'
 import { useApp } from '../state/context'
 import { withCategory, withStones } from '../state/reducer'
 import { navigate } from '../state/router'
@@ -11,7 +15,11 @@ import { Footer } from './GameScreen'
 import { NotFound } from './NotFound'
 
 export function EditGameScreen({ id }: { id: string }) {
-  const { games, bereGames, hotGames } = useApp().data
+  const { games, bereGames, hotGames, pointsGames, winnerGames } = useApp().data
+  const points = pointsGames.find((g) => g.id === id)
+  if (points) return <PointsEditor game={points} />
+  const winner = winnerGames.find((g) => g.id === id)
+  if (winner) return <WinnerEditor game={winner} />
   const hot = hotGames.find((g) => g.id === id)
   if (hot) return <HotEditor game={hot} />
   const bere = bereGames.find((g) => g.id === id)
@@ -126,6 +134,80 @@ function HotEditor({ game }: { game: HotGame }) {
           back()
         }}
       />
+    </div>
+  )
+}
+
+function PointsEditor({ game }: { game: PointsGame }) {
+  const { dispatch, notify } = useApp()
+  const { playerIds } = game
+  const [rules, setRules] = useState(() => rulesOf(game))
+  const [rounds, setRounds] = useState(game.rounds)
+  const [index, setIndex] = useState(rounds.length - 1)
+  const back = () => navigate(`/history/${game.id}`, { replace: true })
+  return (
+    <div className="mx-auto max-w-3xl space-y-3">
+      <h1>Edit round {index + 1}</h1>
+      <p className="text-ink-soft">{formatDateTime(game.completedAt)}</p>
+      <PointsEntry
+        key={index}
+        playerIds={playerIds}
+        otherRounds={rounds.toSpliced(index, 1)}
+        round={rounds[index]}
+        number={index + 1}
+        onChange={(playerId, points) =>
+          setRounds((current) => current.with(index, { ...current[index], [playerId]: points }))
+        }
+      />
+      <RoundTable title="Rounds" playerIds={playerIds} rounds={rounds} selected={index} onSelect={setIndex} />
+      <p className="text-sm text-ink-soft">Tap a round to correct it.</p>
+      <PointsRulesField rules={rules} onChange={setRules} finished />
+      <Footer>
+        <button className="btn flex-1" onClick={back}>
+          Cancel
+        </button>
+        <button
+          className="btn btn-primary flex-1"
+          onClick={() => {
+            dispatch({ type: 'updatePointsGame', id: game.id, rules, rounds, now: new Date().toISOString() })
+            notify('Changes saved')
+            back()
+          }}
+        >
+          Save changes
+        </button>
+      </Footer>
+    </div>
+  )
+}
+
+function WinnerEditor({ game }: { game: WinnerGame }) {
+  const { dispatch, notify } = useApp()
+  const [title, setTitle] = useState(game.title)
+  const [winnerIds, setWinnerIds] = useState(game.winnerIds)
+  const back = () => navigate(`/history/${game.id}`, { replace: true })
+  return (
+    <div className="mx-auto max-w-3xl space-y-3">
+      <h1>Edit game</h1>
+      <p className="text-ink-soft">{formatDateTime(game.completedAt)}</p>
+      <WinnerPicker playerIds={game.playerIds} winnerIds={winnerIds} onChange={setWinnerIds} />
+      <TitleField value={title} onChange={setTitle} />
+      <Footer>
+        <button className="btn flex-1" onClick={back}>
+          Cancel
+        </button>
+        <button
+          className="btn btn-primary flex-1"
+          disabled={winnerIds.length === 0}
+          onClick={() => {
+            dispatch({ type: 'updateWinnerGame', id: game.id, title, winnerIds, now: new Date().toISOString() })
+            notify('Changes saved')
+            back()
+          }}
+        >
+          Save changes
+        </button>
+      </Footer>
     </div>
   )
 }
