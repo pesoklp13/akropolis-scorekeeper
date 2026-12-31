@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Choice } from '../components/Choice'
+import { KIND_OPTIONS } from '../components/GameKindChoice'
 import { GameList } from '../components/GameList'
-import { allGames, GAME_NAMES } from '../domain/bere'
+import { allGames, gamesOf } from '../domain/kinds'
 import { byNewest } from '../domain/games'
 import { plural } from '../domain/format'
 import type { GameKind } from '../domain/types'
@@ -12,7 +13,7 @@ export function HistoryScreen() {
   const [playerId, setPlayerId] = useState('')
   const [kind, setKind] = useState<GameKind | 'all'>('all')
   const saved = allGames(data)
-  const shown = kind === 'all' ? saved : kind === 'bere' ? data.bereGames : data.games
+  const shown = kind === 'all' ? saved : gamesOf(data, kind)
   const games = shown
     .filter((g) => !playerId || g.playerIds.includes(playerId))
     .sort(byNewest)
@@ -34,11 +35,7 @@ export function HistoryScreen() {
         <>
           <Choice
             label="Game"
-            options={[
-              ['all', 'All'],
-              ['akropolis', GAME_NAMES.akropolis],
-              ['bere', GAME_NAMES.bere],
-            ]}
+            options={[['all', 'All'], ...KIND_OPTIONS]}
             value={kind}
             onChange={setKind}
           />

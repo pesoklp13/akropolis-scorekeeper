@@ -1,7 +1,7 @@
 # Scoring rules
 
-How the app scores the base game of Akropolis (2 to 4 players), and where each rule comes from.
-This is a summary in our own words. The printed rulebook always takes precedence.
+How the app scores each game, and where each rule comes from. It starts with the base game of
+Akropolis (2 to 4 players). This is a summary in our own words. The printed rulebook always takes precedence.
 
 ## Formula
 
@@ -50,6 +50,35 @@ that is 27 points. `tests/unit/scoring.test.ts` checks this case.
 
 The app takes 2 to 10 players, as the printed rules do.
 
+## Hot Streak
+
+A game is three races between four mascots: Gobbler, Hurley, Dangle and Mum. The first three to finish
+pay. Every race also has a side bet, a statement that turns out to be true (Yes) or not (No). In the
+third race, each player chooses one of their bets to pay double. The most money after three races wins.
+The rules have no tie-breaker, so equal amounts share the rank.
+
+**Tickets** (2 to 8 players): everyone starts with $10 and takes two tickets per race, or three when
+two people play. The amounts are printed on the tickets, so you type in what each one pays:
+
+- A ticket for a mascot in the first three places pays the amount for that place. Fourth place pays
+  nothing.
+- A right side bet pays the amount on the ticket, and a wrong one loses it. Doubling also doubles a loss.
+- Nobody can owe money: a total never goes below $0.
+
+**Shared pots** (no tickets, for bigger groups): everyone starts with $0 and picks one mascot and one
+side of the side bet. Several players can make the same bet. Its pot is split equally between them,
+rounded down:
+
+| Bet | Pot |
+| --- | --- |
+| 1st place | $18 |
+| 2nd place | $12 |
+| 3rd place | $6 |
+| Side bet | $18 |
+
+In the third race the app doubles the player's own share of the pot, not the pot. That is our reading of
+the rule. The limit of 20 players is the app's own.
+
 ## Sources
 
 - [Gigamic Adds score calculator](https://www.en.gigamic-adds.com/game/akropolis/points-calculation),
@@ -60,5 +89,9 @@ The app takes 2 to 10 players, as the printed rules do.
 - [6 bere rules](https://www.ihrysko.sk/files/product_pdf/6-bere.pdf) in Czech, hosted by a retailer: number
   of players, limit and winner.
 - [6 nimmt! rules summary](https://officialgamerules.org/game-rules/6-nimmt-rules/): shared wins.
+- [Hot Streak rulebook, second printing](https://gamers-hq.de/media/pdf/dc/37/cf/Hot_Streak_rulebook_2nd_printing.pdf),
+  hosted by a retailer: betting, payouts, doubling and the big group variant.
+- [Hot Streak rules and questions](https://www.rulespal.com/hot-streak/rulebook): splitting a pot, ticket
+  combinations and ties.
 
 Checked on 31 December 2026.

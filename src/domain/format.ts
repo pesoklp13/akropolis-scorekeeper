@@ -1,4 +1,5 @@
 import { CATEGORIES } from './categories'
+import { formatTotal, GAME_NAMES } from './kinds'
 import { CATEGORY_IDS, type PlayerResult, type ScoredGame } from './types'
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' })
@@ -14,6 +15,10 @@ export function joinNames(names: readonly string[]): string {
   if (names.length < 2) return names[0] ?? ''
   return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
 }
+
+/** Names while they fit on a button, otherwise only how many players there are. */
+export const joinFewNames = (names: readonly string[]): string =>
+  names.length > 6 ? plural(names.length, 'player') : joinNames(names)
 
 const shareHeader = (
   game: string,
@@ -31,12 +36,20 @@ const shareHeader = (
 const shareLine = (r: ScoredGame['results'][number], nameOf: (id: string) => string) =>
   `${r.rank}. ${nameOf(r.playerId)}: ${plural(r.total, 'point')}`
 
-export const shareBereText = (
+/** For games whose total says it all. */
+export const shareTotalsText = (
+  kind: 'bere' | 'hot',
   results: ScoredGame['results'],
   nameOf: (id: string) => string,
   date: string,
 ): string =>
-  [...shareHeader('6 bere', results, nameOf, date), '', ...results.map((r) => shareLine(r, nameOf))].join('\n')
+  [
+    ...shareHeader(GAME_NAMES[kind], results, nameOf, date),
+    '',
+    ...results.map((r) =>
+      kind === 'hot' ? `${r.rank}. ${nameOf(r.playerId)}: ${formatTotal(kind, r.total)}` : shareLine(r, nameOf),
+    ),
+  ].join('\n')
 
 /** Plain-text summary for the share sheet or clipboard. */
 export function shareText(

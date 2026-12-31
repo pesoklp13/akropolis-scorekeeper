@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Avatar } from '../components/Avatar'
 import { PlayerForm, type PlayerDetails } from '../components/PlayerForm'
-import { allGames } from '../domain/bere'
+import { allGames } from '../domain/kinds'
 import { plural } from '../domain/format'
 import type { Player } from '../domain/types'
 import { useApp } from '../state/context'

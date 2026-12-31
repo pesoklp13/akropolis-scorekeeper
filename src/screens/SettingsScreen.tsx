@@ -1,11 +1,11 @@
 import { useState, type ChangeEvent } from 'react'
 import { Dialog } from '../components/Dialog'
-import { allGames } from '../domain/bere'
+import { allGames } from '../domain/kinds'
 import { plural } from '../domain/format'
 import type { AppData, Theme } from '../domain/types'
 import { useApp } from '../state/context'
 import { browserStorage, RECOVERY_KEY } from '../storage/store'
-import { exportBereCsv, exportCsv, exportJson, mergeData, readBackup } from '../storage/transfer'
+import { exportBereCsv, exportCsv, exportHotCsv, exportJson, mergeData, readBackup } from '../storage/transfer'
 
 const THEMES: [Theme, string][] = [
   ['system', 'Match device'],
@@ -111,7 +111,7 @@ export function SettingsScreen() {
             className="btn"
             onClick={() =>
               download(
-                `akropolis-backup-${today()}.json`,
+                `scorecards-backup-${today()}.json`,
                 exportJson(data, new Date().toISOString()),
                 'application/json',
               )
@@ -147,8 +147,17 @@ export function SettingsScreen() {
           >
             Export 6 bere results (CSV)
           </button>
+          <button
+            className="btn"
+            disabled={data.hotGames.length === 0}
+            onClick={() =>
+              download(`hot-streak-games-${today()}.csv`, `\uFEFF${exportHotCsv(data.hotGames, data.players)}`, 'text/csv')
+            }
+          >
+            Export Hot Streak results (CSV)
+          </button>
           {recovery && (
-            <button className="btn" onClick={() => download('akropolis-damaged-data.txt', recovery, 'text/plain')}>
+            <button className="btn" onClick={() => download('scorecards-damaged-data.txt', recovery, 'text/plain')}>
               Download damaged data
             </button>
           )}
@@ -169,10 +178,11 @@ export function SettingsScreen() {
       <section className="space-y-2 text-sm text-ink-soft">
         <h2 className="text-ink">About</h2>
         <p>
-          Akropolis Scorekeeper is an unofficial fan-made utility. It is not affiliated with or
+          Game Scorecards is an unofficial fan-made utility. It is not affiliated with or
           endorsed by Gigamic. Akropolis was designed by Jules Messaud and is published by Gigamic.
-          6 bere (6 nimmt!) was designed by Wolfgang Kramer and is published by AMIGO, which is not
-          affiliated either.
+          6 bere (6 nimmt!) was designed by Wolfgang Kramer and is published by AMIGO. Hot
+          Streak was designed by Jon Perry and is published by CMYK. Neither publisher is affiliated
+          with this app.
         </p>
       </section>
 
@@ -181,7 +191,7 @@ export function SettingsScreen() {
           <p>
             It contains {plural(incoming.players.length, 'player')} and{' '}
             {plural(allGames(incoming).length, 'game')}
-            {incoming.draft || incoming.bereDraft ? ', plus an unfinished game' : ''}.
+            {incoming.draft || incoming.bereDraft || incoming.hotDraft ? ', plus an unfinished game' : ''}.
           </p>
           <p className="mt-2">
             Merging adds what is missing and keeps the most recently edited version of each record.

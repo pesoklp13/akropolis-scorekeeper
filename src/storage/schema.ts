@@ -1,15 +1,20 @@
 import { buildBereGame } from '../domain/bere'
 import { buildGame } from '../domain/games'
+import { buildHotGame, isHotOver, isLastRace, isRaceComplete, slotsFor } from '../domain/hot'
 import {
   CATEGORY_IDS,
   MAX_BERE_PLAYERS,
   MAX_BERE_ROUNDS,
   MAX_ENTRY,
+  MAX_HOT_PLAYERS,
+  MASCOTS,
   MAX_LEVELS,
   MAX_NAME_LENGTH,
   MAX_NOTES_LENGTH,
   MAX_PLAYERS,
+  MAX_TICKET_PLAYERS,
   MIN_PLAYERS,
+  RACE_COUNT,
   type AppData,
   type BereDraft,
   type BereGame,
@@ -19,13 +24,20 @@ import {
   type CompletedGame,
   type GameDraft,
   type GameInputs,
+  type HotBet,
+  type HotBets,
+  type HotDraft,
+  type HotGame,
+  type HotMode,
+  type HotRace,
+  type Mascot,
   type Player,
   type PlayerInputs,
   type Preferences,
 } from '../domain/types'
 import { heightWeightedValue } from '../domain/scoring'
 
-export const SCHEMA_VERSION = 2
+export const SCHEMA_VERSION = 3
 
 type Json = Record<string, unknown>
 export type Migrations = Record<number, (data: Json) => Json>
@@ -43,6 +55,13 @@ export const MIGRATIONS: Migrations = {
     preferences: isObject(data.preferences)
       ? { ...data.preferences, lastBerePlayerIds: [], lastGame: 'akropolis' }
       : data.preferences,
+  }),
+  // 3 added Hot Streak.
+  2: (data) => ({
+    ...data,
+    hotGames: [],
+    hotDraft: null,
+    preferences: isObject(data.preferences) ? { ...data.preferences, lastHotPlayerIds: [] } : data.preferences,
   }),
 }
 
@@ -76,7 +95,15 @@ export const emptyData = (): AppData => ({
   draft: null,
   bereGames: [],
   bereDraft: null,
-  preferences: { theme: 'system', lastPlayerIds: [], lastBerePlayerIds: [], lastGame: 'akropolis' },
+  hotGames: [],
+  hotDraft: null,
+  preferences: {
+    theme: 'system',
+    lastPlayerIds: [],
+    lastBerePlayerIds: [],
+    lastHotPlayerIds: [],
+    lastGame: 'akropolis',
+  },
 })
 
 const isObject = (x: unknown): x is Json => typeof x === 'object' && x !== null && !Array.isArray(x)
@@ -208,15 +235,72 @@ function parseBereDraft(x: unknown, known: ReadonlySet<string>): BereDraft | nul
   return { id: x.id, startedAt: x.startedAt, ...core, entry }
 }
 
+const isMascot = (x: unknown): x is Mascot => MASCOTS.includes(x as Mascot)
+const isSide = (x: unknown): x is 'yes' | 'no' => x === 'yes' || x === 'no'
+
+function parseHotBets(x: unknown, mode: HotMode, slots: number): HotBets | null {
+  if (!isObject(x) || !Array.isArray(x.picks) || !Array.isArray(x.paid)) return null
+  if (x.picks.length !== slots || x.paid.length !== slots || !x.paid.every(isEntry)) return null
+  // Without tickets, everyone picks one mascot and then a side.
+  const isBet = (bet: unknown, slot: number): bet is HotBet | null =>
+    bet === null || (mode === 'tickets' ? isMascot(bet) || isSide(bet) : slot === 0 ? isMascot(bet) : isSide(bet))
+  if (!x.picks.every(isBet)) return null
+  if (x.double !== null && (!isCount(x.double) || x.double >= slots)) return null
+  return { picks: x.picks, double: x.double, paid: x.paid }
+}
+
+function parseHotRace(x: unknown, mode: HotMode, last: boolean): HotRace | null {
+  if (!isObject(x) || !isObject(x.bets) || !Array.isArray(x.order)) return null
+  const { slots, order, side } = x
+  if (slots !== 2 && slots !== slotsFor(mode, MIN_PLAYERS)) return null
+  if (!order.every(isMascot) || new Set(order).size !== order.length || order.length >= MASCOTS.length) return null
+  if (side !== null && !isSide(side)) return null
+  const bets: [string, HotBets][] = []
+  for (const [id, value] of Object.entries(x.bets)) {
+    const parsed = parseHotBets(value, mode, slots)
+    if (!isId(id) || !parsed || (parsed.double !== null && !last)) return null
+    bets.push([id, parsed])
+  }
+  return { slots, bets: Object.fromEntries(bets), order, side }
+}
+
+function parseHotCore(x: Json, known: ReadonlySet<string>) {
+  if (x.mode !== 'tickets' && x.mode !== 'pots') return null
+  const mode: HotMode = x.mode
+  const playerIds = parsePlayerIds(x.playerIds, known, mode === 'tickets' ? MAX_TICKET_PLAYERS : MAX_HOT_PLAYERS)
+  if (!playerIds || !Array.isArray(x.races) || x.races.length > RACE_COUNT) return null
+  const races = x.races.map((race, index) => parseHotRace(race, mode, isLastRace(index)))
+  if (!races.every((race, index) => race !== null && isRaceComplete(race, index))) return null
+  return { playerIds, mode, races: races as HotRace[] }
+}
+
+function parseHotGame(x: unknown, known: ReadonlySet<string>): HotGame | null {
+  if (!isObject(x) || !isId(x.id) || !isDate(x.completedAt) || !isDate(x.updatedAt)) return null
+  const core = parseHotCore(x, known)
+  if (!core || !isHotOver(core)) return null
+  const { races, ...rest } = core
+  return buildHotGame({ id: x.id, completedAt: x.completedAt, updatedAt: x.updatedAt, ...rest }, races)
+}
+
+function parseHotDraft(x: unknown, known: ReadonlySet<string>): HotDraft | null {
+  if (!isObject(x) || !isId(x.id) || !isDate(x.startedAt)) return null
+  const core = parseHotCore(x, known)
+  const entry = core && parseHotRace(x.entry, core.mode, true)
+  if (!core || !entry || entry.slots !== slotsFor(core.mode, core.playerIds.length)) return null
+  return { id: x.id, startedAt: x.startedAt, ...core, entry }
+}
+
 function parsePreferences(x: unknown, known: ReadonlySet<string>): Preferences | null {
-  if (!isObject(x) || !Array.isArray(x.lastPlayerIds) || !Array.isArray(x.lastBerePlayerIds)) return null
-  if (x.lastGame !== 'akropolis' && x.lastGame !== 'bere') return null
+  if (!isObject(x) || !Array.isArray(x.lastPlayerIds)) return null
+  if (!Array.isArray(x.lastBerePlayerIds) || !Array.isArray(x.lastHotPlayerIds)) return null
+  if (x.lastGame !== 'akropolis' && x.lastGame !== 'bere' && x.lastGame !== 'hot') return null
   if (x.theme !== 'system' && x.theme !== 'light' && x.theme !== 'dark') return null
   const isKnown = (id: unknown): id is string => isId(id) && known.has(id)
   return {
     theme: x.theme,
     lastPlayerIds: x.lastPlayerIds.filter(isKnown).slice(0, MAX_PLAYERS),
     lastBerePlayerIds: x.lastBerePlayerIds.filter(isKnown).slice(0, MAX_BERE_PLAYERS),
+    lastHotPlayerIds: x.lastHotPlayerIds.filter(isKnown).slice(0, MAX_HOT_PLAYERS),
     lastGame: x.lastGame,
   }
 }
@@ -268,13 +352,30 @@ export function parseData(raw: unknown): { data: AppData; problems: string[] } {
     if (!bereDraft) problems.push('The unfinished 6 bere game is not valid.')
     else if (bereGames.some((g) => g.id === bereDraft?.id)) bereDraft = null
   }
+  const hotGames = parseList(source.hotGames, 'Hot Streak game', (x) => parseHotGame(x, known), problems)
+  let hotDraft: HotDraft | null = null
+  if (source.hotDraft !== null && source.hotDraft !== undefined) {
+    hotDraft = parseHotDraft(source.hotDraft, known)
+    if (!hotDraft) problems.push('The unfinished Hot Streak game is not valid.')
+    else if (hotGames.some((g) => g.id === hotDraft?.id)) hotDraft = null
+  }
   let preferences = parsePreferences(source.preferences, known)
   if (!preferences) {
     problems.push('The preferences are not valid.')
     preferences = emptyData().preferences
   }
   return {
-    data: { schemaVersion: SCHEMA_VERSION, players, games, draft, bereGames, bereDraft, preferences },
+    data: {
+      schemaVersion: SCHEMA_VERSION,
+      players,
+      games,
+      draft,
+      bereGames,
+      bereDraft,
+      hotGames,
+      hotDraft,
+      preferences,
+    },
     problems,
   }
 }

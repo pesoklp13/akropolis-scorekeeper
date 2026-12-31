@@ -1,3 +1,4 @@
+import { allGames } from './kinds'
 import type { AppData, Player } from './types'
 
 export const PLAYER_COLORS = [
@@ -35,9 +36,10 @@ export const nextColor = (players: readonly Player[]): string => {
 
 /** Whether a saved or unfinished game still needs this player's profile. */
 export const isInAnyGame = (
-  { games, draft, bereGames, bereDraft }: Pick<AppData, 'games' | 'draft' | 'bereGames' | 'bereDraft'>,
+  data: Pick<AppData, 'games' | 'draft' | 'bereGames' | 'bereDraft' | 'hotGames' | 'hotDraft'>,
   id: string,
-): boolean => [...games, ...bereGames, draft, bereDraft].some((g) => g?.playerIds.includes(id))
+): boolean => 
+  [...allGames(data), data.draft, data.bereDraft, data.hotDraft].some((g) => g?.playerIds.includes(id))
 
 const sameName = (a: string, b: string) => a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase()
 

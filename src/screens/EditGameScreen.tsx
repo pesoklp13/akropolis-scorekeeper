@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { RoundEntry, RoundTable } from '../components/BereRounds'
+import { HotRacesEditor } from '../components/HotRacesEditor'
 import { ScoreSheet } from '../components/ScoreSheet'
 import { formatDateTime } from '../domain/format'
-import { MAX_NOTES_LENGTH, type BereGame, type CompletedGame } from '../domain/types'
+import { MAX_NOTES_LENGTH, type BereGame, type CompletedGame, type HotGame } from '../domain/types'
 import { useApp } from '../state/context'
 import { withCategory, withStones } from '../state/reducer'
 import { navigate } from '../state/router'
@@ -10,7 +11,9 @@ import { Footer } from './GameScreen'
 import { NotFound } from './NotFound'
 
 export function EditGameScreen({ id }: { id: string }) {
-  const { games, bereGames } = useApp().data
+  const { games, bereGames, hotGames } = useApp().data
+  const hot = hotGames.find((g) => g.id === id)
+  if (hot) return <HotEditor game={hot} />
   const bere = bereGames.find((g) => g.id === id)
   if (bere) return <BereEditor game={bere} />
   const game = games.find((g) => g.id === id)
@@ -101,6 +104,28 @@ function BereEditor({ game }: { game: BereGame }) {
           Save changes
         </button>
       </Footer>
+    </div>
+  )
+}
+
+function HotEditor({ game }: { game: HotGame }) {
+  const { dispatch, notify } = useApp()
+  const back = () => navigate(`/history/${game.id}`, { replace: true })
+  return (
+    <div className="mx-auto max-w-3xl space-y-3">
+      <h1>Edit races</h1>
+      <p className="text-ink-soft">{formatDateTime(game.completedAt)}</p>
+      <HotRacesEditor
+        playerIds={game.playerIds}
+        mode={game.mode}
+        races={game.races}
+        onCancel={back}
+        onSave={(races) => {
+          dispatch({ type: 'updateHotGame', id: game.id, races, now: new Date().toISOString() })
+          notify('Changes saved')
+          back()
+        }}
+      />
     </div>
   )
 }

@@ -16,9 +16,9 @@ export default defineConfig({
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
         id: base,
-        name: 'Akropolis Scorekeeper',
-        short_name: 'Akropolis',
-        description: 'Unofficial scorekeeper for the Akropolis board game. Works offline.',
+        name: 'Game Scorecards',
+        short_name: 'Scorecards',
+        description: 'Unofficial scorekeeper for Akropolis, 6 bere and Hot Streak. Works offline.',
         lang: 'en',
         start_url: base,
         scope: base,

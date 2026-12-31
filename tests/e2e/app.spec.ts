@@ -348,3 +348,143 @@ test('takes a player out of a 6 bere game and back in', async ({ page }) => {
   await page.getByRole('button', { name: 'Cleo', exact: true }).click()
   await expect(page.getByLabel('Cleo total')).toHaveText('12')
 })
+
+async function startHot(page: Page, names: string[]) {
+  await page.goto('./#/new')
+  await page.getByRole('button', { name: 'Hot Streak', exact: true }).click()
+  for (const name of names) await addPlayer(page, name)
+}
+
+/** Places bets in the order the screen asks for them. The next player opens by themselves. */
+async function placeBets(page: Page, bets: [name: string, mascot: string, side: string, double?: string][]) {
+  for (const [name, mascot, side, double] of bets) {
+    await page.getByRole('group', { name: `${name}: Mascot` }).getByRole('button', { name: mascot }).click()
+    await page.getByRole('group', { name: `${name}: Side bet` }).getByRole('button', { name: side, exact: true }).click()
+    if (double) await page.getByRole('group', { name: `${name}: Pays double` }).getByRole('button', { name: double }).click()
+  }
+}
+
+async function finishRace(page: Page, order: string[], side: string) {
+  await page.getByRole('button', { name: 'Enter the result' }).click()
+  await expect(page.getByRole('button', { name: /^(Save race|Finish game)/ })).toBeDisabled()
+  for (const mascot of order) await page.getByRole('button', { name: `${mascot}, not placed` }).click()
+  await page.getByRole('group', { name: 'Side bet came true?' }).getByRole('button', { name: side, exact: true }).click()
+}
+
+test('plays Hot Streak with shared pots and corrects it later', async ({ page }) => {
+  await startHot(page, ['Anna', 'Ben', 'Cleo'])
+  await page.getByRole('button', { name: 'Shared pots' }).click()
+  await page.getByRole('button', { name: 'Start game' }).click()
+  await expect(page.getByRole('button', { name: '3 players still to bet' })).toBeDisabled()
+  await placeBets(page, [['Anna', 'Dangle', 'Yes'], ['Ben', 'Dangle', 'No']])
+  await page.goto('./#/')
+  await page.reload()
+  await page.getByRole('link', { name: 'Resume Hot Streak' }).click()
+  await expect(page.getByRole('button', { name: '1 player still to bet' })).toBeDisabled()
+  await placeBets(page, [['Cleo', 'Hurley', 'Yes']])
+  await finishRace(page, ['Dangle', 'Gobbler', 'Mum'], 'Yes')
+  await expect(page.getByRole('button', { name: 'Hurley, 4th' })).toBeVisible()
+  await expect(page.getByLabel('Anna money')).toHaveText('$18')
+  await expect(page.getByLabel('Ben money')).toHaveText('$9')
+  await expect(page.getByLabel('Cleo money')).toHaveText('$9')
+  await page.getByRole('button', { name: 'Save race 1' }).click()
+
+  await expect(page.getByRole('heading', { name: 'Race 2 of 3' })).toBeVisible()
+  await placeBets(page, [['Anna', 'Mum', 'No'], ['Ben', 'Mum', 'No'], ['Cleo', 'Mum', 'No']])
+  await finishRace(page, ['Hurley', 'Dangle', 'Gobbler'], 'Yes')
+  await page.getByRole('button', { name: 'Save race 2' }).click()
+
+  await placeBets(page, [
+    ['Anna', 'Gobbler', 'No', 'Side bet: No'], ['Ben', 'Gobbler', 'No', 'Gobbler'], ['Cleo', 'Mum', 'No', 'Mum'],
+  ])
+  await finishRace(page, ['Gobbler', 'Hurley', 'Dangle'], 'Yes')
+  await page.getByRole('button', { name: 'Finish game' }).click()
+  await expect(page.getByTestId('winner')).toHaveText('Anna and Ben share the win')
+  await expect(page.getByText('$27 each after three races.')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Edit races' }).click()
+  await page.getByRole('button', { name: 'Race 2', exact: true }).click()
+  await page.getByRole('button', { name: 'Bets', exact: true }).click()
+  await page.getByRole('list', { name: 'Bets' }).getByRole('button', { name: 'Ben' }).click()
+  await page.getByRole('group', { name: 'Ben: Mascot' }).getByRole('button', { name: 'Hurley' }).click()
+  await page.getByRole('button', { name: 'Save changes' }).click()
+  await expect(page.getByTestId('winner')).toHaveText('Ben wins')
+  await page.getByRole('button', { name: 'Save game' }).click()
+  await expect(page.getByRole('button', { name: 'Rematch' })).toBeVisible()
+
+  await page.getByRole('link', { name: 'Edit scores' }).click()
+  await page.getByRole('button', { name: 'Gobbler, 1st' }).click()
+  await expect(page.getByRole('button', { name: 'Save changes' })).toBeDisabled()
+  await expect(page.getByText('Race 3 is missing a bet or a result.')).toBeVisible()
+  await page.getByRole('button', { name: 'Mum, not placed' }).click()
+  await page.getByRole('button', { name: 'Save changes' }).click()
+  await expect(page.getByTestId('winner')).toHaveText('Ben wins')
+
+  await page.goto('./#/history')
+  await page.reload()
+  await page.getByRole('button', { name: 'Hot Streak', exact: true }).click()
+  await expect(page.getByText('1 game', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: '6 bere', exact: true }).click()
+  await expect(page.getByText('0 games')).toBeVisible()
+  await page.goto('./#/stats')
+  await expect(page.getByRole('row', { name: /Ben/ })).toContainText('100%')
+  await page.getByRole('link', { name: 'Ben' }).click()
+  await expect(page.getByText('Score over time')).toBeVisible()
+  await page.goto('./#/settings')
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Export Hot Streak results (CSV)' }).click()
+  expect(await readFile((await (await download).path())!, 'utf8')).toContain('Race 3 money')
+})
+
+test('plays Hot Streak with real tickets', async ({ page }) => {
+  await startHot(page, ['Anna', 'Ben'])
+  await page.getByRole('button', { name: 'Start game' }).click()
+  // Two players take three tickets each.
+  for (const [name, bets] of [['Anna', ['Dangle', 'Dangle', 'Side: No']], ['Ben', ['Hurley', 'Side: Yes', 'Mum']]] as const) {
+    for (const [index, bet] of bets.entries()) {
+      await page.getByRole('group', { name: `${name}: Ticket ${index + 1}` }).getByRole('button', { name: bet }).click()
+    }
+  }
+  await finishRace(page, ['Dangle', 'Gobbler', 'Mum'], 'Yes')
+  await expect(page.getByLabel('Anna money')).toHaveText('$10')
+  await page.getByLabel('Anna ticket 1 pays $').fill('11')
+  await page.getByLabel('Anna ticket 3 loses $').fill('4')
+  await expect(page.getByLabel('Anna money')).toHaveText('$17')
+  await expect(page.getByLabel(/Ben ticket 1/)).toHaveCount(0)
+  await expectNoSidewaysScroll(page)
+  await page.getByRole('button', { name: 'Back to bets' }).click()
+  await page.getByRole('button', { name: 'Change players' }).click()
+  await addPlayer(page, 'Cleo')
+  await expect(page.getByRole('button', { name: '1 player still to bet' })).toBeDisabled()
+  await page.goto('./#/')
+  await page.getByRole('button', { name: 'Play Hot Streak again with Anna, Ben and Cleo' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Discard and start new' }).click()
+  await expect(page.getByText('No bets yet')).toHaveCount(3)
+})
+
+test('twenty players fit on every Hot Streak screen', async ({ page }) => {
+  test.setTimeout(60_000)
+  const names = ['Maximiliana Konstantinou', 'Bartholomew the Builder', ...Array.from({ length: 18 }, (_, i) => `Player ${i + 1}`)]
+  await startHot(page, names)
+  await expect(page.getByRole('button', { name: 'Real tickets' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Shared pots' })).toHaveAttribute('aria-pressed', 'true')
+  await expectNoSidewaysScroll(page)
+  await page.getByRole('button', { name: 'Start game' }).click()
+  for (const [index, name] of names.entries()) {
+    await placeBets(page, [[name, index % 2 ? 'Mum' : 'Dangle', index % 3 ? 'Yes' : 'No']])
+  }
+  await expectNoSidewaysScroll(page)
+  await finishRace(page, ['Dangle', 'Gobbler', 'Hurley'], 'Yes')
+  await expect(page.getByLabel('Maximiliana Konstantinou money')).toHaveText('$1')
+  await expectNoSidewaysScroll(page)
+  await page.getByRole('button', { name: 'Save race 1' }).click()
+  await expect(page.getByText('No bets yet')).toHaveCount(20)
+  await page.getByRole('link', { name: 'Correct race 1' }).click()
+  await expect(page.getByRole('heading', { name: 'Edit races' })).toBeVisible()
+  await expectNoSidewaysScroll(page)
+  for (const path of ['', 'new']) {
+    await page.goto(`./#/${path}`)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+    await expectNoSidewaysScroll(page)
+  }
+})

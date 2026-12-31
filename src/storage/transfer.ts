@@ -1,8 +1,18 @@
 import { CATEGORIES } from '../domain/categories'
 import { byNewest } from '../domain/games'
-import { CATEGORY_IDS, type AppData, type BereGame, type CompletedGame, type Player } from '../domain/types'
+import { betsOf, betSummary, hotMoney } from '../domain/hot'
+import {
+  CATEGORY_IDS,
+  RACE_COUNT,
+  type AppData,
+  type BereGame,
+  type CompletedGame,
+  type HotGame,
+  type Player,
+} from '../domain/types'
 import { parseData, SchemaError } from './schema'
 
+/** Kept from the app's first name, so older backups can still be imported. */
 const APP_ID = 'akropolis-scorekeeper'
 
 export const exportJson = (data: AppData, now: string): string =>
@@ -19,7 +29,7 @@ export function readBackup(text: string): ImportResult {
     return { ok: false, error: 'This file is not valid JSON.' }
   }
   if ((raw as { app?: unknown } | null)?.app !== APP_ID) {
-    return { ok: false, error: 'This file is not an Akropolis Scorekeeper backup.' }
+    return { ok: false, error: 'This file is not a Game Scorecards backup.' }
   }
   try {
     const { data, problems } = parseData(raw)
@@ -53,6 +63,8 @@ export function mergeData(current: AppData, incoming: AppData) {
   const draft = current.draft ?? incoming.draft
   const bereGames = mergeById(current.bereGames, incoming.bereGames)
   const bereDraft = current.bereDraft ?? incoming.bereDraft
+  const hotGames = mergeById(current.hotGames, incoming.hotGames)
+  const hotDraft = current.hotDraft ?? incoming.hotDraft
   const data: AppData = {
     ...current,
     players: players.items,
@@ -60,12 +72,14 @@ export function mergeData(current: AppData, incoming: AppData) {
     draft: draft && games.items.some((g) => g.id === draft.id) ? null : draft,
     bereGames: bereGames.items,
     bereDraft: bereDraft && bereGames.items.some((g) => g.id === bereDraft.id) ? null : bereDraft,
+    hotGames: hotGames.items,
+    hotDraft: hotDraft && hotGames.items.some((g) => g.id === hotDraft.id) ? null : hotDraft,
   }
   return {
     data,
     addedPlayers: players.added,
-    addedGames: games.added + bereGames.added,
-    updated: players.updated + games.updated + bereGames.updated,
+    addedGames: games.added + bereGames.added + hotGames.added,
+    updated: players.updated + games.updated + bereGames.updated + hotGames.updated,
   }
 }
 
@@ -119,6 +133,27 @@ export function exportBereCsv(games: readonly BereGame[], players: readonly Play
       r.rank, game.winnerIds.includes(r.playerId) ? 'yes' : 'no', r.total,
       ...columns.map((index) => game.rounds[index]?.[r.playerId] ?? ''),
     ]),
+  )
+  return toCsv([header, ...rows])
+}
+
+/** One row per player per game, newest game first, with the bets and the change in money of every race. */
+export function exportHotCsv(games: readonly HotGame[], players: readonly Player[]): string {
+  const names = new Map(players.map((p) => [p.id, p.name]))
+  const races = Array.from({ length: RACE_COUNT }, (_, index) => index)
+  const header = [
+    'Game ID', 'Date', 'Players', 'Betting', 'Player', 'Rank', 'Winner', 'Total',
+    ...races.flatMap((index) => [`Race ${index + 1} bets`, `Race ${index + 1} money`]),
+  ]
+  const rows = [...games].sort(byNewest).flatMap((game) =>
+    game.results.map((r) => {
+      const { changes } = hotMoney(game.mode, game.races, r.playerId)
+      return [
+        game.id, game.completedAt, game.playerIds.length, game.mode, names.get(r.playerId) ?? '',
+        r.rank, game.winnerIds.includes(r.playerId) ? 'yes' : 'no', r.total,
+        ...races.flatMap((index) => [betSummary(betsOf(game.races[index], r.playerId)), changes[index]]),
+      ]
+    }),
   )
   return toCsv([header, ...rows])
 }

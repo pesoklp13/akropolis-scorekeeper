@@ -7,6 +7,7 @@ import { GameDetailScreen } from './screens/GameDetailScreen'
 import { GameScreen } from './screens/GameScreen'
 import { HistoryScreen } from './screens/HistoryScreen'
 import { HomeScreen } from './screens/HomeScreen'
+import { HotScreen } from './screens/HotScreen'
 import { NewGameScreen } from './screens/NewGameScreen'
 import { PlayersScreen } from './screens/PlayersScreen'
 import { PlayerStatsScreen } from './screens/PlayerStatsScreen'
@@ -32,13 +33,15 @@ function Screen({ path }: { path: string }) {
       return <GameScreen overview={id === 'overview'} />
     case 'bere':
       return <BereScreen view={id} round={action} />
+    case 'hot':
+      return <HotScreen view={id} />
     case 'players':
       return <PlayersScreen />
     case 'history':
       if (id && action === 'edit') return <EditGameScreen key={id} id={id} />
       return id ? <GameDetailScreen id={id} /> : <HistoryScreen />
     case 'stats':
-      return id ? <PlayerStatsScreen key={path} id={id} bere={action === 'bere'} /> : <StatsScreen />
+      return id ? <PlayerStatsScreen key={path} id={id} game={action} /> : <StatsScreen />
     case 'settings':
       return <SettingsScreen />
     default:
@@ -49,7 +52,7 @@ function Screen({ path }: { path: string }) {
 export function App() {
   const path = usePath()
   // Scoring gets the whole screen; the header still leads home.
-  const focused = path.startsWith('/game') || path.startsWith('/bere') || path.endsWith('/edit')
+  const focused = /^\/(game|bere|hot)(\/|$)|\/edit$/.test(path)
 
   useScrollToTop(path)
 
@@ -57,8 +60,8 @@ export function App() {
     <div className={focused ? '' : 'pb-24 md:pb-8'}>
       <header className="bg-[#1c2a38] pt-[env(safe-area-inset-top)] text-white">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4">
-          <a href="#/" className="flex min-h-12 items-center gap-2 font-display text-xl font-bold [word-spacing:-0.12em]" aria-label="Akropolis Scorekeeper, home">
-            <Icon name="home" /> Akropolis Scorekeeper
+          <a href="#/" className="flex min-h-12 items-center gap-2 font-display text-xl font-bold [word-spacing:-0.12em]" aria-label="Game Scorecards, home">
+            <Icon name="home" /> Game Scorecards
           </a>
           {!focused && <Tabs path={path} className="hidden md:flex" />}
         </div>

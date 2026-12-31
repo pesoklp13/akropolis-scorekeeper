@@ -1,23 +1,35 @@
 import { GameList } from '../components/GameList'
 import { STEPS } from '../domain/categories'
-import { allGames, isBereOver } from '../domain/bere'
+import { isBereOver } from '../domain/bere'
 import { byNewest } from '../domain/games'
-import { joinNames } from '../domain/format'
-import { DEFAULT_BERE_LIMIT, MIN_PLAYERS } from '../domain/types'
+import { joinFewNames } from '../domain/format'
+import { defaultMode, isHotOver } from '../domain/hot'
+import { allGames, GAME_NAMES, lastPlayersOf } from '../domain/kinds'
+import { DEFAULT_BERE_LIMIT, MAX_TICKET_PLAYERS, MIN_PLAYERS } from '../domain/types'
 import { useApp } from '../state/context'
-import { useStartBere, useStartGame } from '../state/useStartGame'
+import { useStartBere, useStartGame, useStartHot } from '../state/useStartGame'
 
 export function HomeScreen() {
   const { data, playerById } = useApp()
   const startGame = useStartGame()
   const startBere = useStartBere()
-  const { draft, bereDraft, bereGames, preferences } = data
+  const startHot = useStartHot()
+  const { draft, bereDraft, bereGames, hotDraft, hotGames, preferences } = data
   const games = allGames(data).sort(byNewest)
-  const names = (ids: string[]) => joinNames(ids.map((id) => playerById(id).name))
-  const bere = preferences.lastGame === 'bere'
-  const lastIds = bere ? preferences.lastBerePlayerIds : preferences.lastPlayerIds
-  const lastPlayers = lastIds.filter((id) => !playerById(id).archived)
-  const lastLimit = [...bereGames].sort(byNewest)[0]?.limit ?? DEFAULT_BERE_LIMIT
+  const names = (ids: string[]) => joinFewNames(ids.map((id) => playerById(id).name))
+  const { lastGame } = preferences
+  const lastPlayers = lastPlayersOf(preferences, lastGame).filter((id) => !playerById(id).archived)
+  const playAgain = () => {
+    if (lastGame === 'akropolis') return startGame(lastPlayers)
+    if (lastGame === 'bere') {
+      return startBere(lastPlayers, [...bereGames].sort(byNewest)[0]?.limit ?? DEFAULT_BERE_LIMIT)
+    }
+    const lastMode = [...hotGames].sort(byNewest)[0]?.mode
+    return startHot(
+      lastPlayers,
+      lastMode && lastPlayers.length <= MAX_TICKET_PLAYERS ? lastMode : defaultMode(lastPlayers.length),
+    )
+  }
   const recent = games.slice(0, 5)
 
   return (
@@ -49,13 +61,25 @@ export function HomeScreen() {
           </a>
         </section>
       )}
+      {hotDraft && (
+        <section className="slab border-2 border-ink p-4">
+          <h2>Hot Streak in progress</h2>
+          <p className="mb-3 text-ink-soft">
+            {names(hotDraft.playerIds)},{' '}
+            {isHotOver(hotDraft) ? 'finished but not saved' : `at race ${hotDraft.races.length + 1}`}
+          </p>
+          <a href="#/hot" className="btn btn-primary w-full text-lg">
+            Resume Hot Streak
+          </a>
+        </section>
+      )}
       <section className="grid gap-2">
-        <a href="#/new" className={`btn min-h-14 text-lg ${draft || bereDraft ? '' : 'btn-primary'}`}>
+        <a href="#/new" className={`btn min-h-14 text-lg ${draft || bereDraft || hotDraft ? '' : 'btn-primary'}`}>
           New game
         </a>
         {lastPlayers.length >= MIN_PLAYERS && (
-          <button className="btn min-h-14" onClick={() => (bere ? startBere(lastPlayers, lastLimit) : startGame(lastPlayers))}>
-            Play {bere ? '6 bere ' : ''}again with {names(lastPlayers)}
+          <button className="btn min-h-14" onClick={playAgain}>
+            Play {lastGame === 'akropolis' ? '' : `${GAME_NAMES[lastGame]} `}again with {names(lastPlayers)}
           </button>
         )}
       </section>
@@ -77,7 +101,7 @@ export function HomeScreen() {
         )}
       </section>
       <p className="text-sm text-ink-soft">
-        An unofficial fan-made utility, not affiliated with Gigamic or AMIGO.
+        An unofficial fan-made utility, not affiliated with Gigamic, AMIGO or CMYK.
       </p>
     </div>
   )
