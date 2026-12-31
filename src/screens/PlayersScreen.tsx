@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Avatar } from '../components/Avatar'
 import { PlayerForm, type PlayerDetails } from '../components/PlayerForm'
+import { allGames } from '../domain/bere'
 import { isInAnyGame, newId } from '../domain/players'
 import { plural } from '../domain/format'
 import type { Player } from '../domain/types'
@@ -50,7 +51,7 @@ export function PlayersScreen() {
   }
 
   const row = (player: Player) => {
-    const games = data.games.filter((g) => g.playerIds.includes(player.id)).length
+    const games = allGames(data).filter((g) => g.playerIds.includes(player.id)).length
     return (
       <li key={player.id} className="flex items-center gap-2 px-3 py-2">
         <Avatar player={player} />

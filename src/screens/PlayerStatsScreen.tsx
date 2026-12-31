@@ -1,20 +1,28 @@
 import { useState } from 'react'
 import { Avatar } from '../components/Avatar'
+import { GameKindChoice } from '../components/GameKindChoice'
 import { PlayerCountFilter } from '../components/PlayerCountFilter'
 import { ProgressionChart } from '../components/ProgressionChart'
 import { CATEGORIES } from '../domain/categories'
+import { GAME_NAMES } from '../domain/bere'
 import { formatAverage, formatDate, formatPercent, plural } from '../domain/format'
-import { playerStats, type PlayerStats } from '../domain/stats'
-import { CATEGORY_IDS } from '../domain/types'
+import { gameStats, playerStats, type GameStats, type PlayerStats } from '../domain/stats'
+import { CATEGORY_IDS, type GameKind } from '../domain/types'
 import { useApp } from '../state/context'
 import { NotFound } from './NotFound'
+import { BERE_COUNTS } from './StatsScreen'
 
-export function PlayerStatsScreen({ id }: { id: string }) {
+export function PlayerStatsScreen({ id, bere }: { id: string; bere: boolean }) {
   const { data } = useApp()
   const [playerCount, setPlayerCount] = useState<number | null>(null)
+  const plays = (games: { playerIds: string[] }[]) => games.some((g) => g.playerIds.includes(id))
+  const [kind, setKind] = useState<GameKind>(
+    bere || (!plays(data.games) && plays(data.bereGames)) ? 'bere' : 'akropolis',
+  )
   const player = data.players.find((p) => p.id === id)
   if (!player) return <NotFound title="Player not found" back="/stats" label="Statistics" />
-  const stats = playerStats(id, data.games, playerCount)
+  const akropolis = kind === 'akropolis' ? playerStats(id, data.games, playerCount) : null
+  const stats = akropolis ?? (kind === 'bere' ? gameStats(id, data.bereGames, playerCount) : null)
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
@@ -22,13 +30,24 @@ export function PlayerStatsScreen({ id }: { id: string }) {
         <Avatar player={player} className="size-12 text-2xl" />
         <h1 className="font-sans">{player.name}</h1>
       </div>
-      <PlayerCountFilter value={playerCount} onChange={setPlayerCount} />
+      <GameKindChoice
+        value={kind}
+        onChange={(next) => {
+          setKind(next)
+          setPlayerCount(null)
+        }}
+      />
+      <PlayerCountFilter
+        value={playerCount}
+        onChange={setPlayerCount}
+        counts={kind === 'bere' ? BERE_COUNTS : undefined}
+      />
       {stats ? (
-        <Details stats={stats} />
+        <Details key={kind} stats={stats} averages={akropolis?.categoryAverages} />
       ) : (
         <p className="text-ink-soft">
           {playerCount === null
-            ? `${player.name} has no saved games yet.`
+            ? `${player.name} has no saved games of ${GAME_NAMES[kind]} yet.`
             : `${player.name} has no saved games with ${playerCount} players.`}
         </p>
       )}
@@ -36,7 +55,7 @@ export function PlayerStatsScreen({ id }: { id: string }) {
   )
 }
 
-function Details({ stats }: { stats: PlayerStats }) {
+function Details({ stats, averages }: { stats: GameStats; averages?: PlayerStats['categoryAverages'] }) {
   const facts: [string, string | number][] = [
     ['Games', stats.gamesPlayed],
     ['Wins', stats.wins],
@@ -46,12 +65,6 @@ function Details({ stats }: { stats: PlayerStats }) {
     ['Highest', stats.highest],
     ['Lowest', stats.lowest],
   ]
-  const averages = [...CATEGORY_IDS, 'stones' as const].map((key) => ({
-    key,
-    name: key === 'stones' ? 'Stones' : CATEGORIES[key].name,
-    value: stats.categoryAverages[key],
-  }))
-  const longest = Math.max(...averages.map((a) => a.value), 1)
   return (
     <>
       <dl className="slab grid grid-cols-2 gap-x-6 px-4 py-2 sm:grid-cols-3">
@@ -62,18 +75,7 @@ function Details({ stats }: { stats: PlayerStats }) {
           </div>
         ))}
       </dl>
-      <section className="slab p-4">
-        <h2 className="mb-2">Average points by district</h2>
-        <ul className="space-y-2">
-          {averages.map(({ key, name, value }) => (
-            <li key={key} className={`cat-${key} grid grid-cols-[5rem_1fr_3rem] items-center gap-2`}>
-              <span>{name}</span>
-              <span className="h-4 rounded-r bg-(--cat)" style={{ width: `${(value / longest) * 100}%` }} />
-              <span className="num text-right text-lg">{formatAverage(value)}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {averages && <DistrictAverages averages={averages} />}
       <section className="slab p-4">
         <h2>Score over time</h2>
         <ProgressionChart points={stats.progression} />
@@ -95,5 +97,28 @@ function Details({ stats }: { stats: PlayerStats }) {
         </ul>
       </section>
     </>
+  )
+}
+
+function DistrictAverages({ averages }: { averages: PlayerStats['categoryAverages'] }) {
+  const rows = [...CATEGORY_IDS, 'stones' as const].map((key) => ({
+    key,
+    name: key === 'stones' ? 'Stones' : CATEGORIES[key].name,
+    value: averages[key],
+  }))
+  const longest = Math.max(...rows.map((a) => a.value), 1)
+  return (
+    <section className="slab p-4">
+      <h2 className="mb-2">Average points by district</h2>
+      <ul className="space-y-2">
+        {rows.map(({ key, name, value }) => (
+          <li key={key} className={`cat-${key} grid grid-cols-[5rem_1fr_3rem] items-center gap-2`}>
+            <span>{name}</span>
+            <span className="h-4 rounded-r bg-(--cat)" style={{ width: `${(value / longest) * 100}%` }} />
+            <span className="num text-right text-lg">{formatAverage(value)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }

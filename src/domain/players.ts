@@ -34,8 +34,10 @@ export const nextColor = (players: readonly Player[]): string => {
 }
 
 /** Whether a saved or unfinished game still needs this player's profile. */
-export const isInAnyGame = ({ games, draft }: Pick<AppData, 'games' | 'draft'>, id: string): boolean =>
-  games.some((g) => g.playerIds.includes(id)) || (draft?.playerIds.includes(id) ?? false)
+export const isInAnyGame = (
+  { games, draft, bereGames, bereDraft }: Pick<AppData, 'games' | 'draft' | 'bereGames' | 'bereDraft'>,
+  id: string,
+): boolean => [...games, ...bereGames, draft, bereDraft].some((g) => g?.playerIds.includes(id))
 
 /** Returns a message when the name can't be used, otherwise `null`. */
 export function nameProblem(

@@ -1,10 +1,11 @@
 import { useState, type ChangeEvent } from 'react'
 import { Dialog } from '../components/Dialog'
+import { allGames } from '../domain/bere'
 import { plural } from '../domain/format'
 import type { AppData, Theme } from '../domain/types'
 import { useApp } from '../state/context'
 import { browserStorage, RECOVERY_KEY } from '../storage/store'
-import { exportCsv, exportJson, mergeData, readBackup } from '../storage/transfer'
+import { exportBereCsv, exportCsv, exportJson, mergeData, readBackup } from '../storage/transfer'
 
 const THEMES: [Theme, string][] = [
   ['system', 'Match device'],
@@ -68,7 +69,7 @@ export function SettingsScreen() {
   const eraseAll = async () => {
     const yes = await confirm({
       title: 'Delete all data?',
-      body: `This permanently deletes ${plural(data.players.length, 'player')}, ${plural(data.games.length, 'game')} and any unfinished game from this browser. Export a backup first if you might want them back.`,
+      body: `This permanently deletes ${plural(data.players.length, 'player')}, ${plural(allGames(data).length, 'game')} and any unfinished game from this browser. Export a backup first if you might want them back.`,
       action: 'Delete everything',
       danger: true,
     })
@@ -135,7 +136,16 @@ export function SettingsScreen() {
               download(`akropolis-games-${today()}.csv`, `\uFEFF${exportCsv(data.games, data.players)}`, 'text/csv')
             }
           >
-            Export game results (CSV)
+            Export Akropolis results (CSV)
+          </button>
+          <button
+            className="btn"
+            disabled={data.bereGames.length === 0}
+            onClick={() =>
+              download(`6-bere-games-${today()}.csv`, `\uFEFF${exportBereCsv(data.bereGames, data.players)}`, 'text/csv')
+            }
+          >
+            Export 6 bere results (CSV)
           </button>
           {recovery && (
             <button className="btn" onClick={() => download('akropolis-damaged-data.txt', recovery, 'text/plain')}>
@@ -161,6 +171,8 @@ export function SettingsScreen() {
         <p>
           Akropolis Scorekeeper is an unofficial fan-made utility. It is not affiliated with or
           endorsed by Gigamic. Akropolis was designed by Jules Messaud and is published by Gigamic.
+          6 bere (6 nimmt!) was designed by Wolfgang Kramer and is published by AMIGO, which is not
+          affiliated either.
         </p>
       </section>
 
@@ -168,8 +180,8 @@ export function SettingsScreen() {
         <Dialog title="Import this backup?" onClose={() => setIncoming(null)}>
           <p>
             It contains {plural(incoming.players.length, 'player')} and{' '}
-            {plural(incoming.games.length, 'game')}
-            {incoming.draft ? ', plus an unfinished game' : ''}.
+            {plural(allGames(incoming).length, 'game')}
+            {incoming.draft || incoming.bereDraft ? ', plus an unfinished game' : ''}.
           </p>
           <p className="mt-2">
             Merging adds what is missing and keeps the most recently edited version of each record.

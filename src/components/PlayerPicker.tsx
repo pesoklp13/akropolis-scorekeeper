@@ -5,20 +5,22 @@ import { useApp } from '../state/context'
 import { Avatar } from './Avatar'
 import { PlayerForm } from './PlayerForm'
 
-/** Tap to select 2–4 players. New profiles join the selection right away.
+/** Tap to select players. New profiles join the selection right away.
  * In edit mode, a tap opens the player's profile instead. */
 export function PlayerPicker({
   selected,
   onChange,
+  max = MAX_PLAYERS,
 }: {
   selected: string[]
   onChange: (ids: string[]) => void
+  max?: number
 }) {
   const { data, dispatch } = useApp()
   const [adding, setAdding] = useState(false)
   const [editMode, setEditMode] = useState(false)
   const [editing, setEditing] = useState<Player | null>(null)
-  const full = selected.length >= MAX_PLAYERS
+  const full = selected.length >= max
   // Someone removed mid-game still belongs to this selection.
   const choices = data.players
     .filter((p) => !p.archived || selected.includes(p.id))

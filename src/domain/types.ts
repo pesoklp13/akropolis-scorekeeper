@@ -41,16 +41,43 @@ export interface Player {
   updatedAt: string
 }
 
-export interface CompletedGame {
+export type GameKind = 'akropolis' | 'bere'
+
+/** What every finished game has in common, whichever game was played. */
+export interface ScoredGame {
   id: string
   completedAt: string
   updatedAt: string
   playerIds: string[]
-  inputs: GameInputs
   /** Sorted by rank. */
-  results: PlayerResult[]
+  results: Pick<PlayerResult, 'playerId' | 'total' | 'rank'>[]
   winnerIds: string[]
+}
+
+export interface CompletedGame extends ScoredGame {
+  inputs: GameInputs
+  results: PlayerResult[]
   notes: string
+}
+
+/** Penalty points per player id. */
+export type BereRound = Record<string, Entry>
+
+export interface BereGame extends ScoredGame {
+  /** The game ends once someone has this many points. */
+  limit: number
+  rounds: BereRound[]
+}
+
+export interface BereDraft {
+  /** Becomes the id of the completed game, so one draft can never be saved twice. */
+  id: string
+  startedAt: string
+  playerIds: string[]
+  limit: number
+  rounds: BereRound[]
+  /** The round being entered. It counts once it is moved to `rounds`. */
+  entry: BereRound
 }
 
 export interface GameDraft {
@@ -69,6 +96,9 @@ export type Theme = 'system' | 'light' | 'dark'
 export interface Preferences {
   theme: Theme
   lastPlayerIds: string[]
+  lastBerePlayerIds: string[]
+  /** The game started most recently, offered first next time. */
+  lastGame: GameKind
 }
 
 export interface AppData {
@@ -76,12 +106,17 @@ export interface AppData {
   players: Player[]
   games: CompletedGame[]
   draft: GameDraft | null
+  bereGames: BereGame[]
+  bereDraft: BereDraft | null
   preferences: Preferences
 }
 
 export const MIN_PLAYERS = 2
 export const MAX_PLAYERS = 4
 export const MAX_ENTRY = 999
+export const MAX_BERE_PLAYERS = 10
+export const DEFAULT_BERE_LIMIT = 60
+export const MAX_BERE_ROUNDS = 500
 export const MAX_LEVELS = 10
 export const MAX_NAME_LENGTH = 24
 export const MAX_NOTES_LENGTH = 500

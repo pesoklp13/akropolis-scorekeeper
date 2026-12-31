@@ -1,8 +1,9 @@
 import { formatDate, joinNames } from '../domain/format'
-import type { CompletedGame } from '../domain/types'
+import { GAME_NAMES, isBereGame } from '../domain/bere'
+import type { ScoredGame } from '../domain/types'
 import { useApp } from '../state/context'
 
-export function GameList({ games }: { games: CompletedGame[] }) {
+export function GameList({ games }: { games: ScoredGame[] }) {
   const { playerById } = useApp()
   return (
     <ul className="slab divide-y divide-line">
@@ -19,6 +20,12 @@ export function GameList({ games }: { games: CompletedGame[] }) {
             </span>
             <span className="mt-0.5 block text-ink-soft">
               {game.results.map((r) => `${playerById(r.playerId).name} ${r.total}`).join(', ')}
+            </span>
+            <span
+              className={`mt-1 flex items-center gap-1.5 text-sm font-semibold ${isBereGame(game) ? 'text-bere' : 'text-ink-soft'}`}
+            >
+              <span className="h-4.5 w-2 bg-current" aria-hidden="true" />
+              {GAME_NAMES[isBereGame(game) ? 'bere' : 'akropolis']}
             </span>
           </a>
         </li>

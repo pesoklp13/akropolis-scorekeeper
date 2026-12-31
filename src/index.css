@@ -19,6 +19,8 @@
   --temples: #713c9b;
   --gardens: #2b7a3f;
   --stones: #66727c;
+  --bere: #0c6470;
+  --bere-ink: #0c6470;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -34,6 +36,7 @@
     --action: #edf2f5;
     --on-action: #15202b;
     --danger: #ff9a90;
+    --bere-ink: #6fc3cf;
   }
 }
 :root[data-theme='dark'] {
@@ -48,6 +51,7 @@
   --action: #edf2f5;
   --on-action: #15202b;
   --danger: #ff9a90;
+  --bere-ink: #6fc3cf;
 }
 
 @theme inline {
@@ -61,6 +65,7 @@
   --color-action: var(--action);
   --color-on-action: var(--on-action);
   --color-danger: var(--danger);
+  --color-bere: var(--bere-ink);
   --font-sans: 'Commissioner Variable', system-ui, sans-serif;
   --font-display: 'GFS Neohellenic', 'Commissioner Variable', system-ui, sans-serif;
 }
@@ -72,6 +77,7 @@
 .cat-temples { --cat: var(--temples); --on-cat: #fff; }
 .cat-gardens { --cat: var(--gardens); --on-cat: #fff; }
 .cat-stones { --cat: var(--stones); --on-cat: #fff; }
+.cat-bere { --cat: var(--bere); --on-cat: #fff; }
 .cat-players, .cat-results { --cat: var(--action); --on-cat: var(--on-action); }
 
 @layer base {

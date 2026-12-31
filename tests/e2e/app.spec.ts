@@ -209,3 +209,102 @@ test('removes players and keeps the results of those who played', async ({ page 
   await page.reload()
   await expect(page.getByText('Anna 28, Ben 13')).toBeVisible()
 })
+
+async function startBere(page: Page, names = ['Anna', 'Ben']) {
+  await page.goto('./#/new')
+  await page.getByRole('button', { name: '6 bere' }).click()
+  for (const name of names) await addPlayer(page, name)
+  await expect(page.getByLabel('Points that end the game', { exact: true })).toHaveValue('60')
+}
+
+async function playRound(page: Page, number: number, points: Record<string, string>) {
+  for (const [name, value] of Object.entries(points)) {
+    await page.getByLabel(`${name} points in round ${number}`).fill(value)
+  }
+  await page.getByRole('button', { name: `Save round ${number}` }).click()
+}
+
+test('plays 6 bere until someone reaches 60, and the lowest total wins', async ({ page }) => {
+  await startBere(page)
+  await page.getByRole('button', { name: 'Start game' }).click()
+  await playRound(page, 1, { Anna: '5', Ben: '40' })
+  await playRound(page, 2, { Ben: '19' })
+  await page.getByLabel('Ben points in round 3').fill('1')
+  await expect(page.getByLabel('Ben total')).toHaveText('60')
+  await page.goto('./#/')
+  await page.reload()
+  await page.getByRole('link', { name: 'Resume 6 bere' }).click()
+  await page.getByRole('button', { name: 'Save round 3' }).click()
+  await expect(page.getByTestId('winner')).toHaveText('Anna wins')
+  await expect(page.getByText('5 points. Ben reached 60.')).toBeVisible()
+
+  // Correcting a round can bring the game back below the limit.
+  await page.getByRole('button', { name: 'Edit round 1' }).click()
+  await page.getByLabel('Ben points in round 1').fill('30')
+  await page.getByRole('button', { name: 'Update round 1' }).click()
+  await expect(page.getByRole('heading', { name: 'Round 4' })).toBeVisible()
+  await playRound(page, 4, { Ben: '10' })
+  await page.getByRole('button', { name: 'Save game' }).dblclick()
+  await expect(page.getByRole('button', { name: 'Rematch' })).toBeVisible()
+
+  await page.getByRole('link', { name: 'Edit scores' }).click()
+  await page.getByLabel('Anna points in round 4').fill('70')
+  await page.getByRole('button', { name: 'Save changes' }).click()
+  await expect(page.getByTestId('winner')).toHaveText('Ben wins')
+
+  await page.goto('./#/history')
+  await page.reload()
+  await expect(page.getByText('Ben 60, Anna 75')).toBeVisible()
+  await page.getByRole('button', { name: 'Akropolis', exact: true }).click()
+  await expect(page.getByText('0 games')).toBeVisible()
+  await page.goto('./#/stats')
+  await expect(page.getByRole('row', { name: /Ben/ })).toContainText('100%')
+  await page.getByRole('link', { name: 'Ben' }).click()
+  await expect(page.getByText('Score over time')).toBeVisible()
+  await expect(page.getByText('Average points by district')).toHaveCount(0)
+})
+
+test('changes the 6 bere limit before and during a game', async ({ page }) => {
+  await startBere(page)
+  await page.getByLabel('Points that end the game', { exact: true }).fill('30')
+  await page.getByRole('button', { name: 'Start game' }).click()
+  await expect(page.getByText('Ends at 30.')).toBeVisible()
+  await playRound(page, 1, { Anna: '20' })
+  await page.getByRole('button', { name: 'Change the limit' }).click()
+  const limit = page.getByLabel('Points that end the game', { exact: true })
+  // Passing through "1" while typing must not end the game.
+  await limit.fill('1')
+  await expect(page.getByRole('heading', { name: 'Round 2' })).toBeVisible()
+  await limit.fill('100')
+  await limit.press('Enter')
+  await expect(page.getByText('Ends at 100.')).toBeVisible()
+  await page.getByRole('button', { name: 'Done changing the limit' }).click()
+  await playRound(page, 2, { Anna: '20' })
+  await expect(page.getByRole('heading', { name: 'Round 3' })).toBeVisible()
+  await page.getByLabel('Ben points in round 3').fill('6')
+  await page.getByRole('button', { name: 'End game now' }).click()
+  await expect(page.getByText('6 points. Ended before anyone reached 100.')).toBeVisible()
+  await page.getByRole('button', { name: 'Discard game' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Discard game' }).click()
+  await expect(page.getByRole('link', { name: 'New game' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Resume 6 bere' })).toHaveCount(0)
+})
+
+test('ten players fit on every 6 bere screen', async ({ page }) => {
+  const names = ['Maximiliana Konstantinou', 'Bartholomew the Builder', 'Cy', 'Dana', 'Emil', 'Filip', 'Gita', 'Hana', 'Ivo', 'Jana']
+  await startBere(page, names)
+  await expectNoSidewaysScroll(page)
+  await page.getByRole('button', { name: 'Start game' }).click()
+  await playRound(page, 1, { Dana: '12' })
+  await expectNoSidewaysScroll(page)
+  await playRound(page, 2, { Dana: '60', Cy: '1' })
+  await expectNoSidewaysScroll(page)
+  await page.getByRole('button', { name: 'Save game' }).click()
+  await expect(page.getByRole('button', { name: 'Rematch' })).toBeVisible()
+  await expectNoSidewaysScroll(page)
+  for (const path of ['', 'new', 'history', 'stats', 'settings']) {
+    await page.goto(`./#/${path}`)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+    await expectNoSidewaysScroll(page)
+  }
+})

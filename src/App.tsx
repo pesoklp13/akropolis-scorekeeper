@@ -1,6 +1,7 @@
 import { Icon, type IconName } from './components/icons'
 import { StorageNotice } from './components/StorageNotice'
 import { UpdatePrompt } from './components/UpdatePrompt'
+import { BereScreen } from './screens/BereScreen'
 import { EditGameScreen } from './screens/EditGameScreen'
 import { GameDetailScreen } from './screens/GameDetailScreen'
 import { GameScreen } from './screens/GameScreen'
@@ -29,13 +30,15 @@ function Screen({ path }: { path: string }) {
       return <NewGameScreen />
     case 'game':
       return <GameScreen overview={id === 'overview'} />
+    case 'bere':
+      return <BereScreen view={id} round={action} />
     case 'players':
       return <PlayersScreen />
     case 'history':
       if (id && action === 'edit') return <EditGameScreen key={id} id={id} />
       return id ? <GameDetailScreen id={id} /> : <HistoryScreen />
     case 'stats':
-      return id ? <PlayerStatsScreen id={id} /> : <StatsScreen />
+      return id ? <PlayerStatsScreen key={path} id={id} bere={action === 'bere'} /> : <StatsScreen />
     case 'settings':
       return <SettingsScreen />
     default:
@@ -46,7 +49,7 @@ function Screen({ path }: { path: string }) {
 export function App() {
   const path = usePath()
   // Scoring gets the whole screen; the header still leads home.
-  const focused = path.startsWith('/game') || path.endsWith('/edit')
+  const focused = path.startsWith('/game') || path.startsWith('/bere') || path.endsWith('/edit')
 
   useScrollToTop(path)
 
