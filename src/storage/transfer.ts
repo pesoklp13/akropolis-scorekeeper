@@ -1,6 +1,7 @@
 import { CATEGORIES } from '../domain/categories'
 import { byNewest } from '../domain/games'
 import { roundName } from '../domain/points'
+import { scoreGaudi, TRACKS, TRACK_NAMES, GROUP_NAMES } from '../domain/gaudi'
 import { betsOf, betSummary, hotMoney } from '../domain/hot'
 import {
   CATEGORY_IDS,
@@ -8,6 +9,7 @@ import {
   type AppData,
   type BereGame,
   type CompletedGame,
+  type GaudiGame,
   type HotGame,
   type Player,
   type PointsGame,
@@ -68,12 +70,14 @@ export function mergeData(current: AppData, incoming: AppData) {
   const bereDraft = current.bereDraft ?? incoming.bereDraft
   const hotGames = mergeById(current.hotGames, incoming.hotGames)
   const hotDraft = current.hotDraft ?? incoming.hotDraft
+  const gaudiGames = mergeById(current.gaudiGames, incoming.gaudiGames)
+  const gaudiDraft = current.gaudiDraft ?? incoming.gaudiDraft
   const pointsGames = mergeById(current.pointsGames, incoming.pointsGames)
   const pointsDraft = current.pointsDraft ?? incoming.pointsDraft
   const winnerGames = mergeById(current.winnerGames, incoming.winnerGames)
   const winnerDraft = current.winnerDraft ?? incoming.winnerDraft
   const sets = mergeById(current.sets, incoming.sets)
-  const kinds = [games, bereGames, hotGames, pointsGames, winnerGames]
+  const kinds = [games, bereGames, hotGames, gaudiGames, pointsGames, winnerGames]
   const data: AppData = {
     ...current,
     players: players.items,
@@ -83,6 +87,8 @@ export function mergeData(current: AppData, incoming: AppData) {
     bereDraft: bereDraft && bereGames.items.some((g) => g.id === bereDraft.id) ? null : bereDraft,
     hotGames: hotGames.items,
     hotDraft: hotDraft && hotGames.items.some((g) => g.id === hotDraft.id) ? null : hotDraft,
+    gaudiGames: gaudiGames.items,
+    gaudiDraft: gaudiDraft && gaudiGames.items.some((g) => g.id === gaudiDraft.id) ? null : gaudiDraft,
     pointsGames: pointsGames.items,
     pointsDraft: pointsDraft && pointsGames.items.some((g) => g.id === pointsDraft.id) ? null : pointsDraft,
     sets: sets.items,
@@ -166,6 +172,26 @@ export function exportHotCsv(games: readonly HotGame[], players: readonly Player
         game.id, game.completedAt, game.playerIds.length, game.mode, names.get(r.playerId) ?? '',
         r.rank, game.winnerIds.includes(r.playerId) ? 'yes' : 'no', r.total,
         ...races.flatMap((index) => [betSummary(betsOf(game.races[index], r.playerId)), changes[index]]),
+      ]
+    }),
+  )
+  return toCsv([header, ...rows])
+}
+
+/** One row per player per game, newest game first. The groups are sorted by size. */
+export function exportGaudiCsv(games: readonly GaudiGame[], players: readonly Player[]): string {
+  const names = new Map(players.map((p) => [p.id, p.name]))
+  const header = [
+    'Game ID', 'Date', 'Players', 'Rules', 'Player', 'Rank', 'Winner', 'Total',
+    ...TRACKS.map((track) => TRACK_NAMES[track]), ...GROUP_NAMES,
+  ]
+  const rows = [...games].sort(byNewest).flatMap((game) =>
+    game.results.map((r) => {
+      const { tracks, groups } = scoreGaudi(game.inputs[r.playerId], game.expert)
+      return [
+        game.id, game.completedAt, game.playerIds.length, game.expert ? 'expert' : 'casual', names.get(r.playerId) ?? '',
+        r.rank, game.winnerIds.includes(r.playerId) ? 'yes' : 'no', r.total,
+        ...TRACKS.map((track) => tracks[track].value), ...groups.map((g) => g.value),
       ]
     }),
   )

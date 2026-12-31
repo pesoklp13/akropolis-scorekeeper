@@ -41,7 +41,7 @@ export interface Player {
   updatedAt: string
 }
 
-export type GameKind = 'akropolis' | 'bere' | 'hot' | 'points' | 'winner'
+export type GameKind = 'akropolis' | 'bere' | 'hot' | 'gaudi' | 'points' | 'winner'
 
 /** What every finished game has in common, whichever game was played. */
 export interface ScoredGame {
@@ -124,6 +124,32 @@ export interface HotDraft {
   entry: HotRace
 }
 
+/** What one player has at the end of a game of Gaudi. */
+export interface GaudiInput {
+  /** Victory points on each track. */
+  tracks: Record<'nature' | 'catalonia' | 'religion', Entry>
+  /** Tiles in the three biggest groups of one color, in any order. */
+  groups: Entry[]
+}
+
+export interface GaudiGame extends ScoredGame {
+  /** Expert rules count the weakest track and group double. */
+  expert: boolean
+  inputs: Record<string, GaudiInput>
+  /** `furthest` is the most advanced track, which breaks ties. */
+  results: (ScoredGame['results'][number] & { furthest: number })[]
+}
+
+export interface GaudiDraft {
+  /** Becomes the id of the completed game, so one draft can never be saved twice. */
+  id: string
+  startedAt: string
+  playerIds: string[]
+  expert: boolean
+  /** May also hold inputs of players removed mid-game, so re-adding restores them. */
+  inputs: Record<string, GaudiInput>
+}
+
 /** What makes a game on the points scorecard, which works for any game with rounds. */
 export interface PointsRules {
   /** The name of the game, or empty. */
@@ -203,6 +229,7 @@ export interface Preferences {
   lastPlayerIds: string[]
   lastBerePlayerIds: string[]
   lastHotPlayerIds: string[]
+  lastGaudiPlayerIds: string[]
   lastPointsPlayerIds: string[]
   lastWinnerPlayerIds: string[]
   /** The game started most recently, offered first next time. */
@@ -218,6 +245,8 @@ export interface AppData {
   bereDraft: BereDraft | null
   hotGames: HotGame[]
   hotDraft: HotDraft | null
+  gaudiGames: GaudiGame[]
+  gaudiDraft: GaudiDraft | null
   pointsGames: PointsGame[]
   pointsDraft: PointsDraft | null
   winnerGames: WinnerGame[]

@@ -8,6 +8,7 @@ import { browserStorage, RECOVERY_KEY } from '../storage/store'
 import {
   exportBereCsv,
   exportCsv,
+  exportGaudiCsv,
   exportHotCsv,
   exportJson,
   exportPointsCsv,
@@ -167,6 +168,15 @@ export function SettingsScreen() {
           </button>
           <button
             className="btn"
+            disabled={data.gaudiGames.length === 0}
+            onClick={() =>
+              download(`gaudi-games-${today()}.csv`, `\uFEFF${exportGaudiCsv(data.gaudiGames, data.players)}`, 'text/csv')
+            }
+          >
+            Export Gaudi results (CSV)
+          </button>
+          <button
+            className="btn"
             disabled={data.pointsGames.length === 0}
             onClick={() =>
               download(`points-games-${today()}.csv`, `\uFEFF${exportPointsCsv(data.pointsGames, data.players)}`, 'text/csv')
@@ -208,8 +218,8 @@ export function SettingsScreen() {
           Game Scorecards is an unofficial fan-made utility. It is not affiliated with or
           endorsed by Gigamic. Akropolis was designed by Jules Messaud and is published by Gigamic.
           6 bere (6 nimmt!) was designed by Wolfgang Kramer and is published by AMIGO. Hot
-          Streak was designed by Jon Perry and is published by CMYK. Neither publisher is affiliated
-          with this app.
+          Streak was designed by Jon Perry and is published by CMYK. Gaudi was designed by Dani Garcia and
+          is published by Devir. None of these publishers is affiliated with this app.
         </p>
       </section>
 
@@ -221,6 +231,7 @@ export function SettingsScreen() {
             {incoming.draft ||
             incoming.bereDraft ||
             incoming.hotDraft ||
+            incoming.gaudiDraft ||
             incoming.pointsDraft ||
             incoming.winnerDraft
               ? ', plus an unfinished game'

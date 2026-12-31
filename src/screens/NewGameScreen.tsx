@@ -3,6 +3,7 @@ import { Icon, type IconName } from '../components/icons'
 import { LimitField } from '../components/LimitField'
 import { Choice } from '../components/Choice'
 import { PlayerPicker } from '../components/PlayerPicker'
+import { GaudiRules } from '../components/GaudiEntry'
 import { PointsRulesField, TitleField } from '../components/PointsRulesField'
 import { byNewest } from '../domain/games'
 import { joinFewNames } from '../domain/format'
@@ -19,12 +20,13 @@ import {
   type HotMode,
 } from '../domain/types'
 import { useApp } from '../state/context'
-import { useStartBere, useStartGame, useStartHot, useStartPoints, useStartWinner } from '../state/useStartGame'
+import { useStartBere, useStartGame, useStartGaudi, useStartHot, useStartPoints, useStartWinner } from '../state/useStartGame'
 
 const GAMES: { kind: GameKind; icon: IconName }[] = [
   { kind: 'akropolis', icon: 'temples' },
   { kind: 'bere', icon: 'bere' },
   { kind: 'hot', icon: 'hot' },
+  { kind: 'gaudi', icon: 'gaudi' },
   { kind: 'points', icon: 'points' },
   { kind: 'winner', icon: 'winner' },
 ]
@@ -47,6 +49,7 @@ export function NewGameScreen({ setId }: { setId?: string }) {
   const startGame = useStartGame()
   const startBere = useStartBere()
   const startHot = useStartHot()
+  const startGaudi = useStartGaudi()
   const startPoints = useStartPoints()
   const startWinner = useStartWinner()
   const [game, setGame] = useState<GameKind>(() => {
@@ -59,6 +62,7 @@ export function NewGameScreen({ setId }: { setId?: string }) {
   const selected = chosen.filter((id) => !playerById(id).archived)
   const [limit, setLimit] = useState(DEFAULT_BERE_LIMIT)
 
+  const [expert, setExpert] = useState(false)
   const [rules, setRules] = useState(DEFAULT_RULES)
   const [title, setTitle] = useState('')
   const [length, setLength] = useState<'one' | 'set'>('one')
@@ -71,6 +75,7 @@ export function NewGameScreen({ setId }: { setId?: string }) {
     akropolis: data.draft && '#/game',
     bere: data.bereDraft && '#/bere',
     hot: data.hotDraft && '#/hot',
+    gaudi: data.gaudiDraft && '#/gaudi',
     points: data.pointsDraft && '#/points',
     winner: data.winnerDraft && '#/winner',
   }[game]
@@ -85,6 +90,7 @@ export function NewGameScreen({ setId }: { setId?: string }) {
     const choice = set ? { id: set.id } : length === 'set' ? { id: newId(), title: setTitleText.trim() } : undefined
     if (game === 'bere') return startBere(selected, limit)
     if (game === 'hot') return startHot(selected, mode)
+    if (game === 'gaudi') return startGaudi(selected, expert)
     if (game === 'points') return startPoints(selected, rules, choice)
     if (game === 'winner') return startWinner(selected, title, choice)
     return startGame(selected)
@@ -149,6 +155,7 @@ export function NewGameScreen({ setId }: { setId?: string }) {
           </div>
         </section>
       )}
+      {game === 'gaudi' && <GaudiRules expert={expert} onChange={setExpert} />}
       {game === 'points' && (
         <PointsRulesField
           rules={rules}

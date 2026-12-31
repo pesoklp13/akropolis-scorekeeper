@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { RoundEntry, RoundTable } from '../components/BereRounds'
+import { GaudiEntry, GaudiRules } from '../components/GaudiEntry'
 import { HotRacesEditor } from '../components/HotRacesEditor'
 import { PointsEntry } from '../components/PointsEntry'
 import { PointsRulesField, TitleField } from '../components/PointsRulesField'
@@ -7,7 +8,7 @@ import { ScoreSheet } from '../components/ScoreSheet'
 import { WinnerPicker } from '../components/WinnerPicker'
 import { fitToParts, roundName, rulesOf } from '../domain/points'
 import { formatDateTime } from '../domain/format'
-import { MAX_NOTES_LENGTH, type BereGame, type CompletedGame, type HotGame, type PointsGame, type WinnerGame } from '../domain/types'
+import { MAX_NOTES_LENGTH, type BereGame, type CompletedGame, type GaudiGame, type HotGame, type PointsGame, type WinnerGame } from '../domain/types'
 import { useApp } from '../state/context'
 import { withCategory, withStones } from '../state/reducer'
 import { navigate } from '../state/router'
@@ -15,7 +16,9 @@ import { Footer } from './GameScreen'
 import { NotFound } from './NotFound'
 
 export function EditGameScreen({ id }: { id: string }) {
-  const { games, bereGames, hotGames, pointsGames, winnerGames } = useApp().data
+  const { games, bereGames, hotGames, gaudiGames, pointsGames, winnerGames } = useApp().data
+  const gaudi = gaudiGames.find((g) => g.id === id)
+  if (gaudi) return <GaudiEditor game={gaudi} />
   const points = pointsGames.find((g) => g.id === id)
   if (points) return <PointsEditor game={points} />
   const winner = winnerGames.find((g) => g.id === id)
@@ -186,6 +189,41 @@ function PointsEditor({ game }: { game: PointsGame }) {
           className="btn btn-primary flex-1"
           onClick={() => {
             dispatch({ type: 'updatePointsGame', id: game.id, rules, rounds, now: new Date().toISOString() })
+            notify('Changes saved')
+            back()
+          }}
+        >
+          Save changes
+        </button>
+      </Footer>
+    </div>
+  )
+}
+
+function GaudiEditor({ game }: { game: GaudiGame }) {
+  const { dispatch, notify } = useApp()
+  const [expert, setExpert] = useState(game.expert)
+  const [inputs, setInputs] = useState(game.inputs)
+  const back = () => navigate(`/history/${game.id}`, { replace: true })
+  return (
+    <div className="mx-auto max-w-3xl space-y-3">
+      <h1>Edit scores</h1>
+      <p className="text-ink-soft">{formatDateTime(game.completedAt)}</p>
+      <GaudiEntry
+        playerIds={game.playerIds}
+        inputs={inputs}
+        expert={expert}
+        onChange={(playerId, input) => setInputs((current) => ({ ...current, [playerId]: input }))}
+      />
+      <GaudiRules expert={expert} onChange={setExpert} />
+      <Footer>
+        <button className="btn flex-1" onClick={back}>
+          Cancel
+        </button>
+        <button
+          className="btn btn-primary flex-1"
+          onClick={() => {
+            dispatch({ type: 'updateGaudiGame', id: game.id, expert, inputs, now: new Date().toISOString() })
             notify('Changes saved')
             back()
           }}
