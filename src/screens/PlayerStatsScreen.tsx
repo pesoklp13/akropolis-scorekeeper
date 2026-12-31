@@ -6,7 +6,7 @@ import { PlayerCountFilter } from '../components/PlayerCountFilter'
 import { TitleFilter, useTitleFilter } from '../components/TitleFilter'
 import { ProgressionChart } from '../components/ProgressionChart'
 import { CATEGORIES } from '../domain/categories'
-import { favouriteGames, finishingPlaces, headToHead, setRecord, winningStreaks } from '../domain/insights'
+import { favouriteGames, finishingPlaces, gamesByName, headToHead, setRecord, winningStreaks } from '../domain/insights'
 import { allGames, formatTotal, GAME_KINDS, GAME_NAMES, gamesOf, isWinnerGame } from '../domain/kinds'
 import { formatAverage, formatDate, formatPercent, plural } from '../domain/format'
 import { gameStats, playerStats, type GameStats, type PlayerStats } from '../domain/stats'
@@ -124,6 +124,7 @@ function Details({
           <ProgressionChart points={stats.progression} />
         </section>
       )}
+      {kind === 'all' && <GameByGame playerId={playerId} games={games} />}
       <HeadToHead playerId={playerId} games={games} />
       <section>
         <h2 className="mb-2">Recent results</h2>
@@ -149,6 +150,46 @@ function Details({
         </ul>
       </section>
     </>
+  )
+}
+
+/** The player's results in each game, which add up to the totals above. */
+function GameByGame({ playerId, games }: { playerId: string; games: ScoredGame[] }) {
+  return (
+    <section>
+      <h2 className="mb-2">Game by game</h2>
+      <div className="slab">
+        <table className="w-full border-collapse text-right" aria-label="Game by game">
+          <thead>
+            <tr className="border-b border-line text-ink-soft">
+              {['Game', 'Played', 'Won', 'Win %'].map((label, index) => (
+                <th
+                  key={label}
+                  scope="col"
+                  className={`h-10 px-2 font-normal whitespace-nowrap last:pr-4 ${index === 0 ? 'pl-4 text-left' : ''}`}
+                >
+                  {label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {gamesByName(games, playerId).map(({ name, played, wins }) => (
+              <tr key={name} className="border-b border-line last:border-0">
+                <th scope="row" className="py-2 pl-4 text-left font-semibold [overflow-wrap:anywhere]">
+                  {name}
+                </th>
+                {[played, wins, formatPercent(wins / played)].map((value, index) => (
+                  <td key={index} className="num px-2 text-xl last:pr-4">
+                    {value}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
   )
 }
 

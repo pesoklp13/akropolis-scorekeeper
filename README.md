@@ -29,6 +29,7 @@ history and statistics, and works offline. The repository and web address still 
 - Unfinished games are saved after every change and can be resumed
 - Player profiles that keep their results when renamed, recolored or removed
 - Game history with filtering, editing, notes, sharing and rematches
+- Leaderboard across all games: wins, places, winning streaks and sets
 - Leaderboard and records for each game: most wins, best score, biggest and closest win
 - Player statistics for one game or all of them: streaks, places, favourite game and head to head
 - JSON backup with merge or replace, and CSV export

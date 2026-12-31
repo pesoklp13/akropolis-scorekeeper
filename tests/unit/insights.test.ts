@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { favouriteGames, finishingPlaces, gameSummary, headToHead, setRecord, winningStreaks } from '../../src/domain/insights'
+import { favouriteGames, finishingPlaces, gamesByName, gameSummary, headToHead, overallBoard, setRecord, winningStreaks } from '../../src/domain/insights'
 import type { GameSet, PointsGame, WinnerGame } from '../../src/domain/types'
 import { play, withPlayers } from './helpers'
 
@@ -62,6 +62,32 @@ describe('player insights', () => {
     }
     expect(setRecord('a', data)).toEqual({ played: 2, won: 1 })
     expect(setRecord('nobody', data)).toEqual({ played: 0, won: 0 })
+  })
+})
+
+describe('all games together', () => {
+  const state = {
+    ...play(withPlayers('a', 'b', 'c', 'd'), 'x', day(1), { a: [9, 0], b: [5, 0] }),
+    pointsGames: [points('p', 2, { a: 4, b: 2 })],
+    winnerGames: [winner('w', 3, ['c']), winner('v', 4, ['a', 'c'])],
+  }
+  const board = (...args: ['wins' | 'averagePlace' | 'name', boolean]) => overallBoard(state, ...args)
+  it('adds up every player, and leaves out those without games', () => {
+    expect(board('wins', true).map((r) => [r.player.id, r.values])).toEqual([
+      ['a', { wins: 3, gamesPlayed: 4, winRate: 0.75, averagePlace: 1, last: 0, longestStreak: 2, setsWon: 0 }],
+      ['c', { wins: 2, gamesPlayed: 2, winRate: 1, averagePlace: null, last: null, longestStreak: 2, setsWon: 0 }],
+      ['b', { wins: 0, gamesPlayed: 4, winRate: 0, averagePlace: 2, last: 2, longestStreak: 0, setsWon: 0 }],
+    ])
+  })
+  it('sorts both ways and keeps empty values at the end', () => {
+    expect(board('averagePlace', false).map((r) => r.player.id)).toEqual(['a', 'b', 'c'])
+    expect(board('averagePlace', true).map((r) => r.player.id)).toEqual(['b', 'a', 'c'])
+    expect(board('name', true).map((r) => r.player.id)).toEqual(['c', 'b', 'a'])
+  })
+  it('counts games by name, for everyone or one player', () => {
+    const games = [...state.games, ...state.pointsGames, ...state.winnerGames]
+    expect(gamesByName(games).map((r) => [r.name, r.played])).toEqual([['Chess', 2], ['Uno', 1], ['Akropolis', 1]])
+    expect(gamesByName(games, 'c')).toEqual([{ name: 'Chess', played: 2, wins: 2 }])
   })
 })
 

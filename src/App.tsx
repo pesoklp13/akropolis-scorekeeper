@@ -53,6 +53,7 @@ function Screen({ path }: { path: string }) {
       if (id && action === 'edit') return <EditGameScreen key={id} id={id} />
       return id ? <GameDetailScreen id={id} /> : <HistoryScreen />
     case 'stats':
+      if (id === 'game') return <StatsScreen game={action} />
       return id ? <PlayerStatsScreen key={path} id={id} game={action} /> : <StatsScreen />
     case 'settings':
       return <SettingsScreen />

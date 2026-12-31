@@ -1,6 +1,7 @@
-import { gameName, isPointsGame, isWinnerGame, kindOf } from './kinds'
+import { allGames, gameName, isPointsGame, isWinnerGame, kindOf } from './kinds'
 import { gamesInSet, standingsOf } from './sets'
-import type { AppData, ScoredGame } from './types'
+import { gameStats } from './stats'
+import type { AppData, Player, ScoredGame } from './types'
 
 /** Fewer games than this say little about which game someone is good at. */
 export const MIN_GAMES_FOR_BEST = 3
@@ -81,20 +82,26 @@ export interface NamedRecord {
   wins: number
 }
 
-/** The game played most, and the one won most often. Equal games go to the one played last. */
-export function favouriteGames(playerId: string, games: readonly ScoredGame[]) {
+/** How often each game was played and won by one player, the most played first. Equal games: the latest first. */
+export function gamesByName(games: readonly ScoredGame[], playerId?: string): NamedRecord[] {
   const byName = new Map<string, NamedRecord>()
-  for (const game of playedBy(playerId, games).reverse()) {
+  for (const game of oldestFirst(games).reverse()) {
+    if (playerId !== undefined && !game.playerIds.includes(playerId)) continue
     const name = gameName(game)
     const record = byName.get(name) ?? { name, played: 0, wins: 0 }
     record.played += 1
-    if (game.winnerIds.includes(playerId)) record.wins += 1
+    if (playerId !== undefined && game.winnerIds.includes(playerId)) record.wins += 1
     byName.set(name, record)
   }
-  const records = [...byName.values()]
+  return [...byName.values()].sort((a, b) => b.played - a.played)
+}
+
+/** The game played most, and the one won most often. */
+export function favouriteGames(playerId: string, games: readonly ScoredGame[]) {
+  const records = gamesByName(games, playerId)
   const rate = (r: NamedRecord) => r.wins / r.played
   return {
-    favourite: [...records].sort((a, b) => b.played - a.played)[0] ?? null,
+    favourite: records[0] ?? null,
     best:
       records
         .filter((r) => r.played >= MIN_GAMES_FOR_BEST && r.wins > 0)
@@ -112,6 +119,48 @@ export function setRecord(playerId: string, data: Pick<AppData, 'sets' | 'points
     played: played.length,
     won: played.filter((standings) => standings.some((s) => s.playerId === playerId && s.rank === 1)).length,
   }
+}
+
+export type OverallKey =
+  | 'name' | 'wins' | 'gamesPlayed' | 'winRate' | 'averagePlace' | 'last' | 'longestStreak' | 'setsWon'
+
+export interface OverallRow {
+  player: Player
+  /** `null` when a player has no games with places. */
+  values: Record<Exclude<OverallKey, 'name'>, number | null>
+}
+
+/** Every player's results over all games together. Empty values stay at the end, whichever way it is sorted. */
+export function overallBoard(data: AppData, sortBy: OverallKey, descending: boolean): OverallRow[] {
+  const games = allGames(data)
+  const direction = descending ? -1 : 1
+  return data.players
+    .flatMap((player): OverallRow[] => {
+      const stats = gameStats(player.id, games)
+      if (!stats) return []
+      const places = finishingPlaces(player.id, games)
+      return [
+        {
+          player,
+          values: {
+            wins: stats.wins,
+            gamesPlayed: stats.gamesPlayed,
+            winRate: stats.winRate,
+            averagePlace: places?.average ?? null,
+            last: places?.last ?? null,
+            longestStreak: winningStreaks(player.id, games).longest,
+            setsWon: setRecord(player.id, data).won,
+          },
+        },
+      ]
+    })
+    .sort((a, b) => {
+      const byName = a.player.name.localeCompare(b.player.name)
+      if (sortBy === 'name') return byName * direction
+      const [x, y] = [a.values[sortBy], b.values[sortBy]]
+      if (x === null || y === null) return Number(x === null) - Number(y === null) || byName
+      return (x - y) * direction || byName
+    })
 }
 
 export interface GameRecord {
