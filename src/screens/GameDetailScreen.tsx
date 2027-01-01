@@ -8,27 +8,21 @@ import { Results, Winner } from '../components/Results'
 import { SetLink } from '../components/SetLink'
 import { ShareButton } from '../components/ShareButton'
 import { formatDateTime, joinNames, shareText, shareTotalsText, shareWinnerText } from '../domain/format'
-import { allGames, isBereGame, isGaudiGame, isHotGame, isPointsGame, isRiversGame, isWinnerGame, titleOf } from '../domain/kinds'
+import { allGames, gameName, isBereGame, isGaudiGame, isHotGame, isPointsGame, isRiversGame, isWinnerGame, titleOf } from '../domain/kinds'
 import { gaudiDetail } from '../domain/gaudi'
 import { riversDetail } from '../domain/rivers'
-import { partScores, rulesOf } from '../domain/points'
+import { partScores } from '../domain/points'
 import type { CompletedGame } from '../domain/types'
 import { sideResults, sidesOf, teamName, teamsOf, winningSides } from '../domain/teams'
 import { useApp } from '../state/context'
 import { navigate } from '../state/router'
 import { shareNamer, TeamScope } from '../state/TeamScope'
-import { useStartBere, useStartGame, useStartGaudi, useStartHot, useStartPoints, useStartRivers, useStartWinner } from '../state/useStartGame'
+import { useRematch } from '../state/useStartGame'
 import { NotFound } from './NotFound'
 
 export function GameDetailScreen({ id }: { id: string }) {
   const { data, dispatch, playerById, confirm, notify } = useApp()
-  const startGame = useStartGame()
-  const startBere = useStartBere()
-  const startHot = useStartHot()
-  const startGaudi = useStartGaudi()
-  const startRivers = useStartRivers()
-  const startPoints = useStartPoints()
-  const startWinner = useStartWinner()
+  const rematch = useRematch()
   const game = allGames(data).find((g) => g.id === id)
   if (!game) return <NotFound title="Game not found" back="/history" label="Game history" />
 
@@ -42,15 +36,6 @@ export function GameDetailScreen({ id }: { id: string }) {
   const teams = teamsOf(game)
   const nameOf = shareNamer(playerById, teams)
 
-  const rematch = () => {
-    if (bere) return startBere(bere.playerIds, bere.limit)
-    if (hot) return startHot(hot.playerIds, hot.mode)
-    if (gaudi) return startGaudi(gaudi.playerIds, gaudi.expert)
-    if (rivers) return startRivers(rivers.playerIds)
-    if (points) return startPoints(points, rulesOf(points))
-    if (winner) return startWinner(winner, winner.title)
-    return startGame(game.playerIds)
-  }
   const remove = async () => {
     const yes = await confirm({
       title: 'Delete this game?',
@@ -68,8 +53,8 @@ export function GameDetailScreen({ id }: { id: string }) {
     <TeamScope teams={teams}>
       <div className="mx-auto max-w-3xl space-y-4">
         <div>
-          <h1>{titleOf(game) || formatDateTime(game.completedAt)}</h1>
-          {titleOf(game) && <p className="text-ink-soft">{formatDateTime(game.completedAt)}</p>}
+          <h1>{gameName(game)}</h1>
+          <p className="text-ink-soft">{formatDateTime(game.completedAt)}</p>
         </div>
         {(points ?? winner)?.setId && <SetLink id={(points ?? winner)!.setId!} gameId={id} />}
         {akropolis && (
@@ -108,7 +93,7 @@ export function GameDetailScreen({ id }: { id: string }) {
           </section>
         )}
         <div className="grid gap-2 sm:grid-cols-2">
-          <button className="btn btn-primary" onClick={rematch}>
+          <button className="btn btn-primary" onClick={() => rematch(game)}>
             Rematch
           </button>
           <ShareButton

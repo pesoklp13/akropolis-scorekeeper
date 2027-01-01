@@ -65,6 +65,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (theme === 'system') delete document.documentElement.dataset.theme
     else document.documentElement.dataset.theme = theme
+    // The status bar of the phone takes the color of the page.
+    const dark = window.matchMedia('(prefers-color-scheme: dark)')
+    const color = () =>
+      document
+        .querySelector('meta[name=theme-color]')
+        ?.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--marble'))
+    color()
+    dark.addEventListener('change', color)
+    return () => dark.removeEventListener('change', color)
   }, [theme])
 
   useEffect(() => {
@@ -132,7 +141,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
               {question.action}
             </button>
             <button className="btn" onClick={() => answer(false)}>
-              Cancel
+              {question.cancel ?? 'Cancel'}
             </button>
           </div>
         </Dialog>

@@ -24,9 +24,9 @@ export function Dialog({ title, onClose, children, roomForAction = false }: Prop
         event.preventDefault()
         onClose()
       }}
-      className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-md bg-slab p-5 text-ink"
+      className="sheet mx-auto mt-auto mb-0 w-full max-w-none rounded-t-3xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:m-auto sm:w-[28rem] sm:rounded-3xl sm:pb-5"
     >
-      <h2 id={titleId} className={`mb-2 ${roomForAction ? 'pr-20' : ''}`}>
+      <h2 id={titleId} className={`mb-2 text-xl font-bold ${roomForAction ? 'pr-20' : ''}`}>
         {title}
       </h2>
       {children}

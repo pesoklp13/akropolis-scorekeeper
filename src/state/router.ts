@@ -14,3 +14,14 @@ export function navigate(path: string, options: { replace?: boolean } = {}): voi
   if (options.replace) window.location.replace(`#${path}`)
   else window.location.hash = path
 }
+
+/** Library keys can hold any letter, so they are encoded in addresses. */
+export const gamePath = (key: string): string => `/g/${encodeURIComponent(key)}`
+
+export function decodePart(part: string | undefined): string {
+  try {
+    return decodeURIComponent(part ?? '')
+  } catch {
+    return ''
+  }
+}

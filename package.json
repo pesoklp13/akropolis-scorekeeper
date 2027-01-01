@@ -1,6 +1,6 @@
 {
   "name": "akropolis-scorekeeper",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "description": "Unofficial, offline-first scorekeeper for the board games Akropolis, 6 bere, Hot Streak, Gaudi and 12 Rivers",
   "license": "MIT",
@@ -18,7 +18,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@fontsource-variable/commissioner": "^6.0.2",
+    "@fontsource-variable/lexend": "^6.0.3",
     "@fontsource/gfs-neohellenic": "^6.0.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

@@ -81,7 +81,7 @@ function Entry({ draft }: { draft: GaudiDraft }) {
 }
 
 function DraftResults({ draft }: { draft: GaudiDraft }) {
-  const { dispatch, playerById, confirm, notify } = useApp()
+  const { dispatch, playerById, notify } = useApp()
   const { id, playerIds, expert } = draft
   const now = new Date().toISOString()
   const game = buildGaudiGame({ id, playerIds, expert, completedAt: now, updatedAt: now }, draft.inputs)
@@ -99,17 +99,6 @@ function DraftResults({ draft }: { draft: GaudiDraft }) {
     navigate('/gaudi', { replace: true })
     notify('Game saved. New game started.')
   }
-  const discard = async () => {
-    const yes = await confirm({
-      title: 'Discard this game?',
-      body: 'Its scores are deleted and nothing is added to the history.',
-      action: 'Discard game',
-      danger: true,
-    })
-    if (!yes) return
-    navigate('/', { replace: true })
-    dispatch({ type: 'discardGaudi' })
-  }
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
@@ -123,9 +112,6 @@ function DraftResults({ draft }: { draft: GaudiDraft }) {
         <ShareButton
           text={shareTotalsText('gaudi', game.results, (pid) => playerById(pid).name, now, '', gaudiDetail(game))}
         />
-        <button className="btn btn-danger sm:col-span-2" onClick={discard}>
-          Discard game
-        </button>
       </div>
       <Footer>
         <button className="btn flex-1" onClick={() => navigate('/gaudi')}>

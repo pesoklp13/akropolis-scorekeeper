@@ -8,6 +8,8 @@ export interface ConfirmOptions {
   body: string
   action: string
   danger?: boolean
+  /** What the button that changes nothing says. */
+  cancel?: string
 }
 
 export interface AppContextValue {

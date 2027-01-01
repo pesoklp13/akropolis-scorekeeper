@@ -15,7 +15,7 @@ export function NoGame() {
   return (
     <div className="mx-auto max-w-xl space-y-4">
       <h1>No game in progress</h1>
-      <a href="#/new" className="btn btn-primary w-full">
+      <a href="#/" className="btn btn-primary w-full">
         New game
       </a>
     </div>

@@ -98,7 +98,7 @@ function Goals({ draft }: { draft: RiversDraft }) {
 }
 
 function DraftResults({ draft }: { draft: RiversDraft }) {
-  const { dispatch, playerById, confirm, notify } = useApp()
+  const { dispatch, playerById, notify } = useApp()
   const { id, playerIds, tribes, goals } = draft
   const now = new Date().toISOString()
   const game = buildRiversGame({ id, playerIds, goals, completedAt: now, updatedAt: now }, tribes)
@@ -117,17 +117,6 @@ function DraftResults({ draft }: { draft: RiversDraft }) {
     dispatch({ type: 'startRivers', id: newId(), playerIds, now: time })
     navigate('/rivers', { replace: true })
     notify('Game saved. New game started.')
-  }
-  const discard = async () => {
-    const yes = await confirm({
-      title: 'Discard this game?',
-      body: 'Its scores are deleted and nothing is added to the history.',
-      action: 'Discard game',
-      danger: true,
-    })
-    if (!yes) return
-    navigate('/', { replace: true })
-    dispatch({ type: 'discardRivers' })
   }
 
   return (
@@ -150,9 +139,6 @@ function DraftResults({ draft }: { draft: RiversDraft }) {
         <ShareButton
           text={shareTotalsText('rivers', game.results, (pid) => playerById(pid).name, now, '', riversDetail(game))}
         />
-        <button className="btn btn-danger sm:col-span-2" onClick={discard}>
-          Discard game
-        </button>
       </div>
       <Footer>
         <button className="btn flex-1" onClick={() => navigate('/rivers/goals')}>

@@ -1,0 +1,33 @@
+import { GAME_NAMES, titleOf } from '../domain/kinds'
+import { libraryOf } from '../domain/library'
+import { useApp } from '../state/context'
+
+/** Chooses one of the games that were played, by library key. Empty means all of them. */
+export function GameSelect({ value, onChange }: { value: string; onChange: (key: string) => void }) {
+  const { data } = useApp()
+  const options = libraryOf(data)
+    .filter((item) => item.games.length > 0 || item.key === value)
+    .map(({ key, title }) => [key, title] as const)
+  // Everything on these scorecards, for games without a name.
+  const untitled = (['points', 'winner'] as const).filter(
+    (kind) => value === kind || (kind === 'points' ? data.pointsGames : data.winnerGames).some((game) => !titleOf(game)),
+  )
+  return (
+    <label className="block max-w-xl">
+      <span className="font-semibold">Game</span>
+      <select aria-label="Game" className="field mt-1" value={value} onChange={(event) => onChange(event.target.value)}>
+        <option value="">All games</option>
+        {options.map(([key, title]) => (
+          <option key={key} value={key}>
+            {title}
+          </option>
+        ))}
+        {untitled.map((kind) => (
+          <option key={kind} value={kind}>
+            {GAME_NAMES[kind]}, any game
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}

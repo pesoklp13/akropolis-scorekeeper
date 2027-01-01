@@ -1,6 +1,5 @@
-import '@fontsource-variable/commissioner/wght.css'
+import '@fontsource-variable/lexend/wght.css'
 import '@fontsource/gfs-neohellenic/greek-700.css'
-import '@fontsource/gfs-neohellenic/latin-700.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'

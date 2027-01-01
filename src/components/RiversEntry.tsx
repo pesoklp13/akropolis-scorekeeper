@@ -48,7 +48,7 @@ export function RiversEntry({ state, onChange }: { state: RiversState; onChange:
             <button
               key={id}
               aria-pressed={id === active}
-              className={`btn h-auto min-w-0 flex-col gap-1 px-1 py-2 leading-tight ${id === active ? 'border-2 border-ink' : ''}`}
+              className="btn h-auto min-w-0 flex-col gap-1 px-1 py-2 leading-tight"
               onClick={() => {
                 setChosen(id)
                 setOpen(null)
@@ -225,7 +225,7 @@ function OpenVillager({
       </div>
       {card.spaces.some((space) => space !== 'any') && (
         <button
-          className={`btn min-h-11 w-full px-2 text-sm leading-tight ${mushroom ? 'border-2 border-ink' : ''}`}
+          className="btn min-h-11 w-full px-2 text-sm leading-tight"
           aria-pressed={mushroom}
           onClick={() => onChange(setMushroom(villager, !mushroom))}
         >

@@ -1,6 +1,9 @@
-import { useState, type ChangeEvent } from 'react'
+import { useRef, useState, type ChangeEvent } from 'react'
 import { Dialog } from '../components/Dialog'
+import { Row, RowGroup } from '../components/Rows'
+import { Segments } from '../components/Segments'
 import { allGames } from '../domain/kinds'
+import { contactUrl, OPERATOR } from '../domain/operator'
 import { plural } from '../domain/format'
 import type { AppData, Theme } from '../domain/types'
 import { useApp } from '../state/context'
@@ -47,6 +50,8 @@ export function SettingsScreen() {
   const { data, dispatch, confirm, notify, reset, replaceData } = useApp()
   const [incoming, setIncoming] = useState<AppData | null>(null)
   const [importError, setImportError] = useState<string | null>(null)
+  const [exporting, setExporting] = useState(false)
+  const fileInput = useRef<HTMLInputElement>(null)
   const recovery = readRecovery()
 
   const chooseFile = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -73,14 +78,14 @@ export function SettingsScreen() {
     notify(
       changes === 0
         ? 'Everything in this backup is already here'
-        : `Added ${plural(result.addedPlayers, 'player')} and ${plural(result.addedGames, 'game')}, updated ${result.updated}`,
+        : `Added ${plural(result.addedPlayers, 'player')} and ${plural(result.addedGames, 'result')}, updated ${result.updated}`,
     )
   }
 
   const eraseAll = async () => {
     const yes = await confirm({
       title: 'Delete all data?',
-      body: `This permanently deletes ${plural(data.players.length, 'player')}, ${plural(allGames(data).length, 'game')} and any unfinished game from this browser. Export a backup first if you might want them back.`,
+      body: `This permanently deletes ${plural(data.players.length, 'player')}, ${plural(allGames(data).length, 'game')}, your library and any unfinished game from this browser. Save a backup first if you might want them back.`,
       action: 'Delete everything',
       danger: true,
     })
@@ -89,156 +94,110 @@ export function SettingsScreen() {
     notify('All data deleted')
   }
 
+  const { top } = data.preferences
+  const tables = [
+    { name: 'Akropolis', file: 'akropolis', games: data.games.length, csv: () => exportCsv(data.games, data.players) },
+    { name: '6 bere', file: '6-bere', games: data.bereGames.length, csv: () => exportBereCsv(data.bereGames, data.players) },
+    { name: 'Hot Streak', file: 'hot-streak', games: data.hotGames.length, csv: () => exportHotCsv(data.hotGames, data.players) },
+    { name: 'Gaudi', file: 'gaudi', games: data.gaudiGames.length, csv: () => exportGaudiCsv(data.gaudiGames, data.players) },
+    { name: '12 Rivers', file: '12-rivers', games: data.riversGames.length, csv: () => exportRiversCsv(data.riversGames, data.players) },
+    { name: 'Games with points', file: 'points', games: data.pointsGames.length, csv: () => exportPointsCsv(data.pointsGames, data.players) },
+    { name: 'Games with a winner', file: 'winner', games: data.winnerGames.length, csv: () => exportWinnerCsv(data.winnerGames, data.players) },
+  ].filter(({ games }) => games > 0)
+
   return (
     <div className="mx-auto max-w-xl space-y-6">
       <h1>Settings</h1>
-      <section>
-        <h2 className="mb-2">Theme</h2>
-        <div className="flex" role="group" aria-label="Theme">
-          {THEMES.map(([theme, label]) => (
-            <button
-              key={theme}
-              aria-pressed={data.preferences.theme === theme}
-              className={`-ml-px min-h-12 flex-1 border border-field-line first:ml-0 first:rounded-l-md last:rounded-r-md ${
-                data.preferences.theme === theme ? 'bg-action font-bold text-on-action' : 'bg-slab'
-              }`}
-              onClick={() => dispatch({ type: 'setPreferences', patch: { theme } })}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <section className="space-y-3">
-        <h2>Your data</h2>
-        <p>
-          Players and games are stored only in this browser on this device. They are not synchronized
-          with your other devices, and clearing the browser's site data deletes them. Export a backup
-          to keep a copy or to move to another device.
-        </p>
-        <div className="grid gap-2">
-          <button
-            className="btn"
-            onClick={() =>
-              download(
-                `scorecards-backup-${today()}.json`,
-                exportJson(data, new Date().toISOString()),
-                'application/json',
-              )
-            }
-          >
-            Export backup (JSON)
-          </button>
-          <label className="btn focus-within:outline-3 focus-within:outline-ink">
-            Import backup
-            <input type="file" accept=".json,application/json" className="sr-only" onChange={chooseFile} />
-          </label>
-          {importError && (
-            <p role="alert" className="text-danger">
-              {importError}
-            </p>
-          )}
-          <button
-            className="btn"
-            disabled={data.games.length === 0}
-            onClick={() =>
-              // The byte order mark makes Excel read accented names correctly.
-              download(`akropolis-games-${today()}.csv`, `\uFEFF${exportCsv(data.games, data.players)}`, 'text/csv')
-            }
-          >
-            Export Akropolis results (CSV)
-          </button>
-          <button
-            className="btn"
-            disabled={data.bereGames.length === 0}
-            onClick={() =>
-              download(`6-bere-games-${today()}.csv`, `\uFEFF${exportBereCsv(data.bereGames, data.players)}`, 'text/csv')
-            }
-          >
-            Export 6 bere results (CSV)
-          </button>
-          <button
-            className="btn"
-            disabled={data.hotGames.length === 0}
-            onClick={() =>
-              download(`hot-streak-games-${today()}.csv`, `\uFEFF${exportHotCsv(data.hotGames, data.players)}`, 'text/csv')
-            }
-          >
-            Export Hot Streak results (CSV)
-          </button>
-          <button
-            className="btn"
-            disabled={data.gaudiGames.length === 0}
-            onClick={() =>
-              download(`gaudi-games-${today()}.csv`, `\uFEFF${exportGaudiCsv(data.gaudiGames, data.players)}`, 'text/csv')
-            }
-          >
-            Export Gaudi results (CSV)
-          </button>
-          <button
-            className="btn"
-            disabled={data.riversGames.length === 0}
-            onClick={() =>
-              download(`12-rivers-games-${today()}.csv`, `\uFEFF${exportRiversCsv(data.riversGames, data.players)}`, 'text/csv')
-            }
-          >
-            Export 12 Rivers results (CSV)
-          </button>
-          <button
-            className="btn"
-            disabled={data.pointsGames.length === 0}
-            onClick={() =>
-              download(`points-games-${today()}.csv`, `\uFEFF${exportPointsCsv(data.pointsGames, data.players)}`, 'text/csv')
-            }
-          >
-            Export Points results (CSV)
-          </button>
-          <button
-            className="btn"
-            disabled={data.winnerGames.length === 0}
-            onClick={() =>
-              download(`winner-games-${today()}.csv`, `\uFEFF${exportWinnerCsv(data.winnerGames, data.players)}`, 'text/csv')
-            }
-          >
-            Export Winner results (CSV)
-          </button>
-          {recovery && (
-            <button className="btn" onClick={() => download('scorecards-damaged-data.txt', recovery, 'text/plain')}>
-              Download damaged data
-            </button>
-          )}
-          <button className="btn btn-danger" onClick={eraseAll}>
-            Delete all data
-          </button>
-        </div>
-      </section>
-
+      <RowGroup title="Library">
+        <Row
+          label="Top of the library"
+          hint={`${{ favorites: 'Favorites', recent: 'Recent', both: 'Favorites and recent' }[top.show]}, ${top.count} games`}
+          href="#/settings/top"
+        />
+        <Row label="Add games" hint="One game, or your whole collection" href="#/add" />
+      </RowGroup>
       <section className="space-y-2">
-        <h2>Install</h2>
-        <p>
-          The app works offline after the first visit. To add it to your home screen, use Install app
-          or Add to Home Screen in the browser menu.
+        <h2>Theme</h2>
+        <Segments
+          label="Theme"
+          options={THEMES}
+          value={data.preferences.theme}
+          onChange={(theme) => dispatch({ type: 'setPreferences', patch: { theme } })}
+        />
+      </section>
+      <section className="space-y-2">
+        <RowGroup title="Your data">
+          <Row
+            label="Save a backup"
+            hint="Everything, in one file"
+            onClick={() =>
+              download(`scorecards-backup-${today()}.json`, exportJson(data, new Date().toISOString()), 'application/json')
+            }
+          />
+          <Row label="Restore a backup" hint="You can merge it or replace everything" onClick={() => fileInput.current?.click()} />
+          {tables.length > 0 && (
+            <Row label="Export results as a table" hint="CSV, one file for each game" onClick={() => setExporting(true)} />
+          )}
+          {recovery && (
+            <Row label="Download damaged data" onClick={() => download('scorecards-damaged-data.txt', recovery, 'text/plain')} />
+          )}
+          <Row label="Delete all data" danger onClick={() => void eraseAll()} />
+        </RowGroup>
+        <input
+          ref={fileInput}
+          type="file"
+          accept=".json,application/json"
+          className="sr-only"
+          tabIndex={-1}
+          aria-label="Backup file"
+          onChange={chooseFile}
+        />
+        {importError && (
+          <p role="alert" className="text-danger">
+            {importError}
+          </p>
+        )}
+        <p className="text-sm text-ink-soft">
+          Everything is stored only in this browser on this device. Clearing the browser’s site data deletes it, so save a
+          backup now and then, or to move to another device.
         </p>
       </section>
+      <RowGroup title="About and legal">
+        <Row label="Privacy" href="#/privacy" />
+        <Row label="Terms of use" href="#/terms" />
+        <Row label="About, credits and licenses" href="#/about" />
+        <Row label="Report a problem" hint={OPERATOR.email ? 'Opens an email' : 'Opens the public issue list on GitHub'} href={contactUrl} />
+      </RowGroup>
+      <p className="text-sm text-ink-soft">
+        The app works offline after the first visit. To add it to your home screen, use Install app or Add to Home Screen in
+        the browser menu.
+      </p>
+      <p className="text-center text-sm text-ink-soft">Game Scorecards {__APP_VERSION__}</p>
 
-      <section className="space-y-2 text-sm text-ink-soft">
-        <h2 className="text-ink">About</h2>
-        <p>
-          Game Scorecards is an unofficial fan-made utility. It is not affiliated with or
-          endorsed by Gigamic. Akropolis was designed by Jules Messaud and is published by Gigamic.
-          6 bere (6 nimmt!) was designed by Wolfgang Kramer and is published by AMIGO. Hot
-          Streak was designed by Jon Perry and is published by CMYK. Gaudi was designed by Dani Garcia and
-          is published by Devir. 12 Rivers is published by Good Games Publishing. None of these publishers
-          is affiliated with this app.
-        </p>
-      </section>
-
+      {exporting && (
+        <Dialog title="Export results as a table" onClose={() => setExporting(false)}>
+          <div className="mt-4 grid gap-2">
+            {tables.map(({ name, file, games, csv }) => (
+              <button
+                key={file}
+                className="btn"
+                // The byte order mark makes Excel read accented names correctly.
+                onClick={() => download(`${file}-games-${today()}.csv`, `\uFEFF${csv()}`, 'text/csv')}
+              >
+                {name}, {plural(games, 'game')}
+              </button>
+            ))}
+            <button className="btn btn-quiet" onClick={() => setExporting(false)}>
+              Close
+            </button>
+          </div>
+        </Dialog>
+      )}
       {incoming && (
-        <Dialog title="Import this backup?" onClose={() => setIncoming(null)}>
+        <Dialog title="Restore this backup?" onClose={() => setIncoming(null)}>
           <p>
             It contains {plural(incoming.players.length, 'player')} and{' '}
-            {plural(allGames(incoming).length, 'game')}
+            {plural(allGames(incoming).length, 'result')}
             {incoming.draft ||
             incoming.bereDraft ||
             incoming.hotDraft ||

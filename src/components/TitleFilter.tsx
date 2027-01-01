@@ -1,17 +1,20 @@
 import { useState } from 'react'
 import { isPointsGame, titleOf } from '../domain/kinds'
+import { titleKey } from '../domain/library'
 import type { ScoredGame } from '../domain/types'
 
 /** Narrows games on the scorecards for any game down to one name. */
 export function useTitleFilter(all: ScoredGame[]) {
   const [chosen, setChosen] = useState<string | null>(null)
-  const titles = [...new Set(all.map(titleOf))].sort((a, b) => a.localeCompare(b))
+  // Spellings that differ only in capitals or accents are the same game.
+  const byKey = new Map(all.map((game) => [titleKey(titleOf(game)), titleOf(game)]))
+  const titles = [...byKey.values()].sort((a, b) => a.localeCompare(b))
   // The last game with this name can be deleted.
   const value = chosen !== null && titles.includes(chosen) ? chosen : null
   return {
     titles,
     value,
-    games: value === null ? all : all.filter((game) => titleOf(game) === value),
+    games: value === null ? all : all.filter((game) => titleKey(titleOf(game)) === titleKey(value)),
     /** Totals of different games say nothing next to each other. */
     comparable: titles.length < 2 || value !== null || !all.some(isPointsGame),
     choose: setChosen,

@@ -24,7 +24,7 @@ export function GameScreen({ overview }: { overview: boolean }) {
     return (
       <div className="mx-auto max-w-xl space-y-4">
         <h1>No game in progress</h1>
-        <a href="#/new" className="btn btn-primary w-full">
+        <a href="#/" className="btn btn-primary w-full">
           New game
         </a>
       </div>
@@ -173,7 +173,7 @@ function SaveButton() {
 }
 
 function DraftResults({ draft }: { draft: GameDraft }) {
-  const { dispatch, playerById, confirm, notify } = useApp()
+  const { dispatch, playerById, notify } = useApp()
   const { playerIds, inputs, notes } = draft
   const results = rankPlayers(playerIds, inputs)
   const missing = missingEntries(playerIds, inputs)
@@ -184,17 +184,6 @@ function DraftResults({ draft }: { draft: GameDraft }) {
     dispatch({ type: 'saveDraft', now })
     dispatch({ type: 'startDraft', id: newId(), playerIds, now })
     notify('Game saved. New game started.')
-  }
-  const discard = async () => {
-    const yes = await confirm({
-      title: 'Discard this game?',
-      body: 'Its scores are deleted and nothing is added to the history.',
-      action: 'Discard game',
-      danger: true,
-    })
-    if (!yes) return
-    navigate('/', { replace: true })
-    dispatch({ type: 'discardDraft' })
   }
 
   return (
@@ -229,9 +218,6 @@ function DraftResults({ draft }: { draft: GameDraft }) {
         <a className="btn" href="#/">
           Home
         </a>
-        <button className="btn btn-danger sm:col-span-2" onClick={discard}>
-          Discard game
-        </button>
       </div>
     </div>
   )

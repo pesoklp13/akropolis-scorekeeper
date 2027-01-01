@@ -1,8 +1,8 @@
 # Game Scorecards
 
-A mobile-first scorekeeper for board games, made to be passed around the table. It has scorecards for
-Akropolis, 6 bere (6 nimmt!), Hot Streak, Gaudi and 12 Rivers, plus two that work for any game. It keeps your game
-history and statistics, and works offline. The repository and web address still use its first name, Akropolis Scorekeeper.
+A mobile-first library and scorekeeper for board games, made to be passed around the table. It has scorecards for
+Akropolis, 6 bere (6 nimmt!), Hot Streak, Gaudi and 12 Rivers, plus two that work for any other game you own. It keeps
+your game history and statistics, and works offline. The repository and web address still use its first name, Akropolis Scorekeeper.
 
 > **Unofficial.** This is a fan-made utility. It is not affiliated with or endorsed by Gigamic.
 > Akropolis was designed by Jules Messaud and is published by Gigamic. 6 bere (6 nimmt!) was
@@ -14,6 +14,9 @@ history and statistics, and works offline. The repository and web address still 
 
 ## Features
 
+- A library of every game you own: search, an A to Z list, favorites and recent games on top
+- Add one game, paste a whole list, or read a CSV file such as a BoardGameGeek collection
+- A page for each game with its wins, history, statistics and a quick rematch
 - Akropolis for 2 to 4 players: an eight-step scoring wizard, an overview of all categories on one
   page, a counter that works out district values, and the official tie-breaker
 - 6 bere for 2 to 10 players: points per round, running totals, and an end limit you can change
@@ -29,7 +32,7 @@ history and statistics, and works offline. The repository and web address still 
 - Winner for any game with 2 to 20 players: only marks who won, shared wins included
 - Teams in Points and Winner games: a team scores and wins together, and its members share the result
 - Sets: several Points and Winner games that count towards one overall winner
-- Unfinished games are saved after every change and can be resumed
+- Unfinished games are saved after every change and can be resumed or discarded
 - Player profiles that keep their results when renamed, recolored or removed
 - Game history with filtering, editing, notes, sharing and rematches
 - Leaderboard across all games: wins, places, winning streaks and sets
@@ -37,6 +40,7 @@ history and statistics, and works offline. The repository and web address still 
 - Player statistics for one game or all of them: streaks, places, favourite game and head to head
 - JSON backup with merge or replace, and CSV export
 - Installable, works offline, light and dark themes
+- Privacy, terms, credits and licenses inside the app
 
 All data stays in your browser's localStorage. There is no server, account or tracking, and nothing
 is synchronized between devices.
@@ -54,6 +58,11 @@ npm run test:e2e     # end-to-end tests against the production build
 ```
 
 Set `CHROMIUM_PATH` to run the end-to-end tests with a browser you already have.
+
+## Who runs the app
+
+The name, address and email on the Privacy, Terms and About pages are in `src/domain/operator.ts`. Change them, and the
+date next to them, when you host your own copy.
 
 ## Production build
 

@@ -281,6 +281,27 @@ export interface GameDraft {
   notes: string
 }
 
+/** A game someone owns. Games with their own scorecard are always in the library and need no entry. */
+export interface LibraryEntry {
+  /** Made from the title by `titleKey`, so the same game is never in the library twice. */
+  id: string
+  title: string
+  /** Which of the scorecards for any game it uses. */
+  how: 'points' | 'winner'
+  createdAt: string
+  updatedAt: string
+}
+
+export const LIBRARY_COUNTS = [4, 8, 12, 20] as const
+
+/** What the library shows above the full list. */
+export interface LibraryTop {
+  show: 'favorites' | 'recent' | 'both'
+  /** With `both`, which one opens first. */
+  first: 'favorites' | 'recent'
+  count: (typeof LIBRARY_COUNTS)[number]
+}
+
 export type Theme = 'system' | 'light' | 'dark'
 
 export interface Preferences {
@@ -294,6 +315,7 @@ export interface Preferences {
   lastWinnerPlayerIds: string[]
   /** The game started most recently, offered first next time. */
   lastGame: GameKind
+  top: LibraryTop
 }
 
 export interface AppData {
@@ -314,6 +336,9 @@ export interface AppData {
   winnerGames: WinnerGame[]
   winnerDraft: WinnerDraft | null
   sets: GameSet[]
+  library: LibraryEntry[]
+  /** Keys of library games, the latest favorite first. */
+  favorites: string[]
   preferences: Preferences
 }
 
@@ -331,7 +356,8 @@ export const MAX_ANY_PLAYERS = 20
 export const MIN_TEAMS = 2
 export const MAX_TEAMS = 8
 export const MAX_POINTS = 99_999
-export const MAX_TITLE_LENGTH = 40
+export const MAX_TITLE_LENGTH = 80
+export const MAX_LIBRARY = 5000
 export const MAX_PARTS = 20
 export const MAX_PART_LENGTH = 24
 export const RACE_COUNT = 3

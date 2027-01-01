@@ -1,8 +1,11 @@
 import { useState } from 'react'
 import { formatAverage, formatPercent, joinNames, plural } from '../domain/format'
-import { gamesByName, overallBoard, type OverallKey } from '../domain/insights'
+import { gamesByName, gameSummary, overallBoard, type OverallKey } from '../domain/insights'
 import { allGames } from '../domain/kinds'
+import { libraryOf, recentOf } from '../domain/library'
 import { useApp } from '../state/context'
+import { Avatar } from './Avatar'
+import { Cover } from './Cover'
 import { Highlights, type Highlight } from './Facts'
 import { Leaderboard, type Sort } from './Leaderboard'
 
@@ -17,10 +20,14 @@ const COLUMNS: { key: OverallKey; label: string; format?: (n: number) => string 
   { key: 'setsWon', label: 'Sets won' },
 ]
 
+const MOST_SHOWN = 6
+
 /** Every player's results over all games together. */
 export function OverallStats() {
   const { data, playerById } = useApp()
   const [sort, setSort] = useState<Sort<OverallKey>>({ key: 'wins', descending: true })
+  const [allPlayers, setAllPlayers] = useState(false)
+  const [allNames, setAllNames] = useState(false)
   const games = allGames(data)
   if (games.length === 0) return <p className="text-ink-soft">Statistics appear once you save your first game.</p>
 
@@ -41,8 +48,71 @@ export function OverallStats() {
     { label: 'Longest winning streak', value: streak.names, detail: `${plural(streak.value, 'win')} in a row` },
     { label: 'Played most', value: mostPlayed.name, detail: `${mostPlayed.played} of ${plural(games.length, 'game')}` },
   ]
+  const played = recentOf(libraryOf(data)).sort((a, b) => b.games.length - a.games.length)
+  const bars = [...board].sort((a, b) => b.values.wins! - a.values.wins!)
   return (
-    <>
+    <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-x-10">
+      <section>
+        <h2 className="mb-3">Wins</h2>
+        <ul className="space-y-3" aria-label="Wins">
+          {(allPlayers ? bars : bars.slice(0, MOST_SHOWN)).map(({ player, values }) => (
+            <li key={player.id}>
+              <a href={`#/stats/${player.id}`} className="flex items-center gap-3">
+                <Avatar player={player} />
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-baseline justify-between gap-3">
+                    <span className="min-w-0 font-semibold">{player.name}</span>
+                    <span className="shrink-0 text-sm text-ink-soft">
+                      {values.wins} of {values.gamesPlayed}, {formatPercent(values.winRate!)}
+                    </span>
+                  </span>
+                  <span className="mt-1.5 block h-2.5 overflow-hidden rounded-full bg-slab">
+                    <span
+                      className="block h-full rounded-full"
+                      style={{ width: `${(values.wins! / Math.max(wins.value, 1)) * 100}%`, backgroundColor: player.color }}
+                    />
+                  </span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        {bars.length > MOST_SHOWN && (
+          <button className="link text-ink-soft" onClick={() => setAllPlayers(!allPlayers)}>
+            {allPlayers ? 'Show fewer' : `All ${bars.length} players`}
+          </button>
+        )}
+      </section>
+      {played.length > 0 && (
+        <section>
+          <h2 className="mb-2">Who wins what</h2>
+          <ul aria-label="Who wins what">
+            {(allNames ? played : played.slice(0, MOST_SHOWN)).map((item) => {
+              const { playerIds, wins: won } = gameSummary(item.games, false)!.topWinners
+              return (
+                <li key={item.key} className="border-t border-line">
+                  <a href={`#/stats/game/${encodeURIComponent(item.key)}`} className="flex items-center gap-3 py-2">
+                    <Cover game={item} className="size-11 rounded-lg" />
+                    <span className="min-w-0">
+                      <span className="block leading-snug font-semibold">{item.title}</span>
+                      <span className="block text-sm text-ink-soft">
+                        {names(playerIds)}, {won} of {item.games.length}
+                      </span>
+                    </span>
+                  </a>
+                </li>
+              )
+            })}
+          </ul>
+          {played.length > MOST_SHOWN && (
+            <button className="link text-ink-soft" onClick={() => setAllNames(!allNames)}>
+              {allNames ? 'Show fewer' : `All ${played.length} games`}
+            </button>
+          )}
+        </section>
+      )}
+      <div className="min-w-0 space-y-4 md:col-span-2">
+      <h2>All the numbers</h2>
       <Leaderboard
         columns={columns}
         rows={board.map(({ player, values }) => ({
@@ -70,6 +140,7 @@ export function OverallStats() {
         <h2 className="mb-2">Highlights</h2>
         <Highlights label="Highlights" rows={highlights} />
       </section>
-    </>
+      </div>
+    </div>
   )
 }

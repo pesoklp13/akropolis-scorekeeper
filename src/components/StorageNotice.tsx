@@ -4,9 +4,9 @@ import type { StorageStatus } from '../storage/store'
 
 const MESSAGES: Record<Exclude<StorageStatus, 'ok'>, string> = {
   unavailable:
-    'This browser is blocking storage, so players and scores will be lost when you close the page. Leave private browsing or allow site data, or export a backup from Settings.',
+    'This browser is blocking storage, so players and scores will be lost when you close the page. Leave private browsing or allow site data, or save a backup from Settings.',
   quota:
-    'Browser storage is full, so your latest changes are not saved. Export a backup from Settings, then delete some games or free up space.',
+    'Browser storage is full, so your latest changes are not saved. Save a backup from Settings, then delete some games or free up space.',
   recovered:
     'Some saved data was damaged and could not be loaded. The rest is intact, and Settings has a copy of the original data to download.',
   newer:

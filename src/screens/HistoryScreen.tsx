@@ -1,19 +1,18 @@
 import { useState } from 'react'
-import { Choice } from '../components/Choice'
-import { KIND_OPTIONS } from '../components/GameKindChoice'
 import { GameList, SetList } from '../components/GameList'
-import { allGames, gamesOf } from '../domain/kinds'
+import { GameSelect } from '../components/GameSelect'
+import { allGames } from '../domain/kinds'
+import { gamesByKey } from '../domain/library'
 import { byNewest } from '../domain/games'
 import { plural } from '../domain/format'
-import type { GameKind } from '../domain/types'
 import { useApp } from '../state/context'
 
 export function HistoryScreen() {
   const { data } = useApp()
   const [playerId, setPlayerId] = useState('')
-  const [kind, setKind] = useState<GameKind | 'all'>('all')
+  const [key, setKey] = useState('')
   const saved = allGames(data)
-  const shown = kind === 'all' ? saved : gamesOf(data, kind)
+  const shown = key ? gamesByKey(data, key) : saved
   const games = shown
     .filter((g) => !playerId || g.playerIds.includes(playerId))
     .sort(byNewest)
@@ -34,18 +33,13 @@ export function HistoryScreen() {
       {saved.length === 0 ? (
         <p className="text-ink-soft">
           No saved games yet.{' '}
-          <a href="#/new" className="underline underline-offset-4">
-            Start a new game
+          <a href="#/" className="underline underline-offset-4">
+            Choose a game to play
           </a>
         </p>
       ) : (
         <>
-          <Choice
-            label="Game"
-            options={[['all', 'All'], ...KIND_OPTIONS]}
-            value={kind}
-            onChange={setKind}
-          />
+          <GameSelect value={key} onChange={setKey} />
           <label className="block">
             <span className="font-semibold">Player</span>
             <select

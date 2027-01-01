@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { Avatar } from '../components/Avatar'
 import { Facts, Highlights, type Highlight } from '../components/Facts'
-import { AnyKindChoice } from '../components/GameKindChoice'
+import { GameSelect } from '../components/GameSelect'
 import { PlayerCountFilter } from '../components/PlayerCountFilter'
 import { TitleFilter, useTitleFilter } from '../components/TitleFilter'
 import { ProgressionChart } from '../components/ProgressionChart'
 import { CATEGORIES } from '../domain/categories'
 import { favouriteGames, finishingPlaces, gamesByName, headToHead, setRecord, winningStreaks } from '../domain/insights'
-import { allGames, formatTotal, GAME_KINDS, GAME_NAMES, gamesOf, isWinnerGame } from '../domain/kinds'
+import { allGames, formatTotal, GAME_KINDS, GAME_NAMES, isWinnerGame } from '../domain/kinds'
+import { findItem, gamesByKey, kindOfGames } from '../domain/library'
 import { formatAverage, formatDate, formatPercent, plural } from '../domain/format'
 import { gameStats, playerStats, type GameStats, type PlayerStats } from '../domain/stats'
 import { CATEGORY_IDS, type GameKind, type ScoredGame } from '../domain/types'
@@ -18,8 +19,10 @@ import { playerCounts } from './StatsScreen'
 export function PlayerStatsScreen({ id, game }: { id: string; game?: string }) {
   const { data } = useApp()
   const [playerCount, setPlayerCount] = useState<number | null>(null)
-  const [kind, setKind] = useState<GameKind | 'all'>(() => GAME_KINDS.find((k) => k === game) ?? 'all')
-  const filter = useTitleFilter(kind === 'all' ? [] : gamesOf(data, kind))
+  const [key, setKey] = useState(() => (game && (GAME_KINDS.some((k) => k === game) || findItem(data, game)) ? game : ''))
+  const saved = key ? gamesByKey(data, key) : []
+  const kind: GameKind | 'all' = key ? (GAME_KINDS.find((k) => k === key) ?? kindOfGames(saved)) : 'all'
+  const filter = useTitleFilter(saved)
   const player = data.players.find((p) => p.id === id)
   if (!player) return <NotFound title="Player not found" back="/stats" label="Statistics" />
   const akropolis = kind === 'akropolis' ? playerStats(id, data.games, playerCount) : null
@@ -35,10 +38,10 @@ export function PlayerStatsScreen({ id, game }: { id: string; game?: string }) {
         <Avatar player={player} className="size-12 text-2xl" />
         <h1 className="font-sans">{player.name}</h1>
       </div>
-      <AnyKindChoice
-        value={kind}
+      <GameSelect
+        value={key}
         onChange={(next) => {
-          setKind(next)
+          setKey(next)
           setPlayerCount(null)
           filter.reset()
         }}
@@ -49,7 +52,7 @@ export function PlayerStatsScreen({ id, game }: { id: string; game?: string }) {
       )}
       {stats ? (
         <Details
-          key={`${kind} ${filter.value}`}
+          key={`${key} ${filter.value}`}
           kind={kind}
           games={games}
           scores={filter.comparable && kind !== 'winner' && kind !== 'all'}
@@ -59,7 +62,7 @@ export function PlayerStatsScreen({ id, game }: { id: string; game?: string }) {
       ) : (
         <p className="text-ink-soft">
           {playerCount === null
-            ? `${player.name} has no saved ${kind === 'all' ? '' : `${GAME_NAMES[kind]} `}games yet.`
+            ? `${player.name} has no saved ${kind === 'all' ? '' : `${findItem(data, key)?.title ?? GAME_NAMES[kind]} `}games yet.`
             : `${player.name} has no saved games with ${playerCount} players.`}
         </p>
       )}

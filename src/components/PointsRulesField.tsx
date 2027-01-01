@@ -66,7 +66,7 @@ export function TitleField({
               key={title}
               type="button"
               aria-pressed={value === title}
-              className={`btn min-h-11 px-3 ${value === title ? 'border-2 border-ink' : ''}`}
+              className="btn min-h-11 px-3"
               onClick={() => onPick(title)}
             >
               {title}
@@ -84,6 +84,7 @@ export function PointsRulesField({
   earlier = [],
   finished = false,
   started = finished ? Infinity : undefined,
+  named = false,
 }: {
   rules: PointsRules
   onChange: (rules: PointsRules) => void
@@ -93,15 +94,19 @@ export function PointsRulesField({
   finished?: boolean
   /** For a game that has begun: how many parts can no longer be removed. */
   started?: number
+  /** The game has its name from the library. */
+  named?: boolean
 }) {
   return (
     <div className="space-y-5">
-      <TitleField
-        value={rules.title}
-        earlier={earlier.map((r) => r.title)}
-        onChange={(title) => onChange({ ...rules, title })}
-        onPick={(title) => onChange(earlier.find((r) => r.title === title) ?? { ...rules, title })}
-      />
+      {!named && (
+        <TitleField
+          value={rules.title}
+          earlier={earlier.map((r) => r.title)}
+          onChange={(title) => onChange({ ...rules, title })}
+          onPick={(title) => onChange(earlier.find((r) => r.title === title) ?? { ...rules, title })}
+        />
+      )}
       <section>
         <h2 className="mb-2">Who wins?</h2>
         <Choice label="Who wins?" options={BEST} value={rules.best} onChange={(best) => onChange({ ...rules, best })} />

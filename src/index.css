@@ -2,16 +2,21 @@
 
 :root {
   color-scheme: light;
-  --marble: #e6ebef;
-  --slab: #fbfcfd;
-  --ink: #1c2a38;
-  --ink-soft: #51606e;
-  --line: #c3cdd5;
+  --marble: #f5f1fa;
+  --slab: #ffffff;
+  --sheet: #ffffff;
+  --button: #e6dcf1;
+  --ink: #231731;
+  --ink-soft: #5f5170;
+  --line: #ddd2e8;
   --field: #ffffff;
-  --field-line: #82909c;
-  --action: #1c2a38;
+  --field-line: #8a7a9c;
+  --action: #0f6b48;
   --on-action: #ffffff;
+  --active: #dccbf0;
+  --star: #a86500;
   --danger: #b3261e;
+  --on-danger: #ffffff;
 
   --houses: #2063ae;
   --markets: #f4bd1e;
@@ -37,16 +42,21 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
-    --marble: #15202b;
-    --slab: #1f2d3a;
-    --ink: #edf2f5;
-    --ink-soft: #a9b7c3;
-    --line: #37495a;
-    --field: #15202b;
-    --field-line: #71859a;
-    --action: #edf2f5;
-    --on-action: #15202b;
+    --marble: #1d1528;
+    --slab: #2c2139;
+    --sheet: #3a2c4a;
+    --button: #43345a;
+    --ink: #fdf8ff;
+    --ink-soft: #c7bad6;
+    --line: #43344f;
+    --field: #150f1e;
+    --field-line: #8d7ba0;
+    --action: #8ff0c8;
+    --on-action: #0f3325;
+    --active: #5a3f78;
+    --star: #ffd34d;
     --danger: #ff9a90;
+    --on-danger: #3b0a06;
     --bere-ink: #6fc3cf;
     --hot-ink: #ffa583;
     --gaudi-ink: #f4a3c4;
@@ -57,16 +67,21 @@
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --marble: #15202b;
-  --slab: #1f2d3a;
-  --ink: #edf2f5;
-  --ink-soft: #a9b7c3;
-  --line: #37495a;
-  --field: #15202b;
-  --field-line: #71859a;
-  --action: #edf2f5;
-  --on-action: #15202b;
+  --marble: #1d1528;
+  --slab: #2c2139;
+  --sheet: #3a2c4a;
+  --button: #43345a;
+  --ink: #fdf8ff;
+  --ink-soft: #c7bad6;
+  --line: #43344f;
+  --field: #150f1e;
+  --field-line: #8d7ba0;
+  --action: #8ff0c8;
+  --on-action: #0f3325;
+  --active: #5a3f78;
+  --star: #ffd34d;
   --danger: #ff9a90;
+  --on-danger: #3b0a06;
   --bere-ink: #6fc3cf;
   --hot-ink: #ffa583;
   --gaudi-ink: #f4a3c4;
@@ -86,14 +101,21 @@
   --color-action: var(--action);
   --color-on-action: var(--on-action);
   --color-danger: var(--danger);
+  --color-on-danger: var(--on-danger);
+  --color-sheet: var(--sheet);
+  --color-button: var(--button);
+  --color-active: var(--active);
+  --color-star: var(--star);
   --color-bere: var(--bere-ink);
   --color-hot: var(--hot-ink);
   --color-gaudi: var(--gaudi-ink);
   --color-rivers: var(--rivers-ink);
   --color-points: var(--points-ink);
   --color-winner: var(--winner-ink);
-  --font-sans: 'Commissioner Variable', system-ui, sans-serif;
-  --font-display: 'GFS Neohellenic', 'Commissioner Variable', system-ui, sans-serif;
+  /* GFS Neohellenic has the Greek letters that players can choose as their symbol. */
+  --font-sans: 'Lexend Variable', 'GFS Neohellenic', system-ui, sans-serif;
+  --font-display: 'Lexend Variable', 'GFS Neohellenic', system-ui, sans-serif;
+  --radius-md: 0.75rem;
 }
 
 /* A district color and the text color that reads on it. */
@@ -118,15 +140,13 @@
     overflow-wrap: anywhere;
     -webkit-tap-highlight-color: transparent;
   }
-  h1, h2, h3 { @apply font-display font-bold; word-spacing: -0.12em; }
-  /* The tighter spaces only suit the display font. */
-  h2.font-sans, h3.font-sans { word-spacing: normal; }
-  h1 { @apply text-3xl leading-tight; }
-  h2 { @apply text-xl leading-snug; }
+  h1, h2, h3 { @apply font-semibold; }
+  h1 { @apply text-2xl leading-tight font-bold; }
+  h2 { @apply text-lg leading-snug; }
   button, label, summary { @apply cursor-pointer; touch-action: manipulation; }
   button:disabled { @apply cursor-not-allowed opacity-45; }
   :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
-  dialog::backdrop { background: rgb(10 18 26 / 0.6); }
+  dialog::backdrop { background: rgb(10 6 16 / 0.72); }
 }
 
 @layer components {
@@ -152,15 +172,23 @@
       conic-gradient(from 200deg, #d94581, #8d62c4, #2e8ccf, #3c9a47, #e0a21b, #d94581) border-box;
   }
   .pearl-white { --pearl: #f1ede4; --pearl-ink: #1c2a38; }
-  .slab { @apply rounded-md border border-line bg-slab; }
+  .slab { @apply rounded-2xl bg-slab; }
   .btn {
-    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-md border border-field-line bg-slab px-4 text-center font-semibold text-ink;
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-md border-2 border-transparent bg-button px-4 text-center font-semibold text-ink;
   }
-  .btn-primary { @apply border-action bg-action text-on-action; }
-  .btn-danger { @apply border-danger text-danger; }
-  .btn-quiet { @apply border-transparent bg-transparent underline underline-offset-4; }
+  .btn-primary, .btn[aria-pressed='true'] { @apply bg-action text-on-action; }
+  .btn-primary { @apply font-bold; }
+  .btn[aria-pressed='true'] .text-ink-soft { @apply text-inherit; }
+  .btn-danger { @apply border-danger bg-transparent text-danger; }
+  .btn-quiet { @apply bg-transparent underline underline-offset-4; }
+  .link { @apply inline-flex min-h-11 items-center underline underline-offset-4; }
   .field {
-    @apply min-h-12 w-full rounded-md border border-field-line bg-field px-3 text-base text-ink;
+    @apply min-h-12 w-full rounded-md border-2 border-field-line bg-field px-3 text-base text-ink;
   }
-  .num { @apply font-display font-bold tabular-nums; }
+  .num { @apply font-bold tabular-nums; }
+  /* Something that opens over the page. */
+  .sheet { @apply bg-sheet text-ink; --slab: var(--sheet); --button: color-mix(in srgb, var(--sheet) 85%, var(--ink)); }
+  .sheet .btn-danger { @apply bg-danger text-on-danger; }
+  /* A row of games that scrolls sideways. */
+  .shelf { scrollbar-width: none; }
 }
