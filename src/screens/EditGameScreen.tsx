@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { RoundEntry, RoundTable } from '../components/BereRounds'
 import { GaudiEntry, GaudiRules } from '../components/GaudiEntry'
 import { RiversEntry } from '../components/RiversEntry'
+import { RiversGoals } from '../components/RiversGoals'
 import { HotRacesEditor } from '../components/HotRacesEditor'
 import { PointsEntry } from '../components/PointsEntry'
 import { PointsRulesField, TitleField } from '../components/PointsRulesField'
@@ -243,16 +244,19 @@ function GaudiEditor({ game }: { game: GaudiGame }) {
 function RiversEditor({ game }: { game: RiversGame }) {
   const { dispatch, notify } = useApp()
   const [tribes, setTribes] = useState(game.tribes)
+  const [goals, setGoals] = useState(game.goals)
+  const state = { playerIds: game.playerIds, tribes, goals }
   const back = () => navigate(`/history/${game.id}`, { replace: true })
   return (
     <div className="mx-auto max-w-3xl space-y-3">
       <h1>Edit scores</h1>
       <p className="text-ink-soft">{formatDateTime(game.completedAt)}</p>
       <RiversEntry
-        playerIds={game.playerIds}
-        tribes={tribes}
+        state={state}
         onChange={(playerId, input) => setTribes((current) => ({ ...current, [playerId]: input }))}
       />
+      <h2 className="pt-3">Goal cards</h2>
+      <RiversGoals state={state} onChange={setGoals} />
       <Footer>
         <button className="btn flex-1" onClick={back}>
           Cancel
@@ -260,7 +264,7 @@ function RiversEditor({ game }: { game: RiversGame }) {
         <button
           className="btn btn-primary flex-1"
           onClick={() => {
-            dispatch({ type: 'updateRiversGame', id: game.id, tribes, now: new Date().toISOString() })
+            dispatch({ type: 'updateRiversGame', id: game.id, tribes, goals, now: new Date().toISOString() })
             notify('Changes saved')
             back()
           }}

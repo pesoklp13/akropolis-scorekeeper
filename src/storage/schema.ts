@@ -3,7 +3,7 @@ import { buildGame } from '../domain/games'
 import { buildHotGame, isHotOver, isLastRace, isRaceComplete, slotsFor } from '../domain/hot'
 import { GAME_KINDS } from '../domain/kinds'
 import { buildGaudiGame } from '../domain/gaudi'
-import { buildRiversGame, MAX_VILLAGERS } from '../domain/rivers'
+import { buildRiversGame, findCard, fits, MAX_VILLAGERS, OTHER_CARD } from '../domain/rivers'
 import { buildPointsGame } from '../domain/points'
 import { sideOf, sidesOf } from '../domain/teams'
 import { buildWinnerGame } from '../domain/winner'
@@ -21,7 +21,6 @@ import {
   MAX_PLAYERS,
   MAX_PART_LENGTH,
   MAX_PARTS,
-  MAX_PEARLS,
   MAX_POINTS,
   MAX_TEAMS,
   MAX_TICKET_PLAYERS,
@@ -30,7 +29,6 @@ import {
   MIN_TEAMS,
   PEARLS,
   RACE_COUNT,
-  REWARD_IDS,
   type AppData,
   type BereDraft,
   type BereGame,
@@ -58,6 +56,7 @@ import {
   type Preferences,
   type RiversDraft,
   type RiversGame,
+  type RiversGoals,
   type RiversInput,
   type Team,
   type Villager,
@@ -65,8 +64,9 @@ import {
   type WinnerGame,
 } from '../domain/types'
 import { heightWeightedValue } from '../domain/scoring'
+import { upgradeRivers } from './riversV9'
 
-export const SCHEMA_VERSION = 9
+export const SCHEMA_VERSION = 10
 
 type Json = Record<string, unknown>
 export type Migrations = Record<number, (data: Json) => Json>
@@ -150,6 +150,12 @@ export const MIGRATIONS: Migrations = {
     riversGames: [],
     riversDraft: null,
     preferences: isObject(data.preferences) ? { ...data.preferences, lastRiversPlayerIds: [] } : data.preferences,
+  }),
+  // 10 knows the villager tiles of 12 Rivers, and who won which goal card.
+  9: (data) => ({
+    ...data,
+    riversGames: Array.isArray(data.riversGames) ? data.riversGames.map(upgradeRivers) : data.riversGames,
+    riversDraft: isObject(data.riversDraft) ? upgradeRivers(data.riversDraft) : data.riversDraft,
   }),
 }
 
@@ -427,19 +433,20 @@ function parseGaudiDraft(x: unknown, known: ReadonlySet<string>): GaudiDraft | n
 }
 
 function parseVillager(x: unknown): Villager | null {
-  if (!isObject(x) || !Array.isArray(x.pearls) || x.pearls.length > MAX_PEARLS) return null
+  if (!isObject(x) || !Array.isArray(x.pearls)) return null
+  const card = findCard(x.card)
   const pearls = x.pearls.map((pearl) => PEARLS.find((p) => p === pearl))
-  const reward = REWARD_IDS.find((id) => id === x.reward)
-  if (!reward || !pearls.every((p) => p !== undefined) || typeof x.full !== 'boolean' || !isEntry(x.points)) return null
-  return { pearls, full: x.full, reward, points: x.points }
+  if (!card || !pearls.every((p) => p !== undefined) || typeof x.mushroom !== 'boolean' || !isEntry(x.points)) return null
+  const villager = { card: card.id, pearls, mushroom: x.mushroom, points: x.points }
+  return fits(villager) ? villager : null
 }
 
 function parseRiversInput(x: unknown): RiversInput | null {
   if (!isObject(x) || !Array.isArray(x.villagers) || x.villagers.length > MAX_VILLAGERS) return null
   const villagers = x.villagers.map(parseVillager)
   if (!villagers.every((v) => v !== null)) return null
-  if (!isEntry(x.fairies) || !isEntry(x.camps) || !isEntry(x.goals)) return null
-  return { villagers, fairies: x.fairies, camps: x.camps, goals: x.goals }
+  if (!isEntry(x.fairies) || !isEntry(x.camps)) return null
+  return { villagers, fairies: x.fairies, camps: x.camps }
 }
 
 /** Players without villagers are fine: they have not been entered yet. */
@@ -452,15 +459,22 @@ function parseRiversCore(x: Json, known: ReadonlySet<string>) {
     if (!isId(id) || !input) return null
     tribes.push([id, input])
   }
-  return { playerIds, tribes: Object.fromEntries(tribes) }
+  // Every tile is in the game once.
+  const cards = playerIds.flatMap((id) => Object.fromEntries(tribes)[id]?.villagers.map((v) => v.card) ?? [])
+  const tiles = cards.filter((card) => card !== OTHER_CARD.id)
+  if (new Set(tiles).size !== tiles.length) return null
+  const won = isObject(x.goals) ? x.goals : {}
+  if (!PEARLS.every((color) => won[color] === null || isId(won[color]))) return null
+  const goals = Object.fromEntries(PEARLS.map((color) => [color, won[color]])) as RiversGoals
+  return { playerIds, tribes: Object.fromEntries(tribes), goals }
 }
 
 function parseRiversGame(x: unknown, known: ReadonlySet<string>): RiversGame | null {
   if (!isObject(x) || !isId(x.id) || !isDate(x.completedAt) || !isDate(x.updatedAt)) return null
   const core = parseRiversCore(x, known)
   if (!core || !core.playerIds.every((id) => Object.hasOwn(core.tribes, id))) return null
-  const { playerIds, tribes } = core
-  return buildRiversGame({ id: x.id, completedAt: x.completedAt, updatedAt: x.updatedAt, playerIds }, tribes)
+  const { tribes, ...rest } = core
+  return buildRiversGame({ id: x.id, completedAt: x.completedAt, updatedAt: x.updatedAt, ...rest }, tribes)
 }
 
 function parseRiversDraft(x: unknown, known: ReadonlySet<string>): RiversDraft | null {

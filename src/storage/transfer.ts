@@ -2,7 +2,7 @@ import { CATEGORIES } from '../domain/categories'
 import { byNewest } from '../domain/games'
 import { roundName } from '../domain/points'
 import { sideOf, teamName } from '../domain/teams'
-import { inputOf, isFilled, PEARL_NAMES, scoreRivers } from '../domain/rivers'
+import { countOf, inputOf, PEARL_NAMES, scoreRivers } from '../domain/rivers'
 import { scoreGaudi, TRACKS, TRACK_NAMES, GROUP_NAMES } from '../domain/gaudi'
 import { betsOf, betSummary, hotMoney } from '../domain/hot'
 import {
@@ -211,18 +211,17 @@ export function exportRiversCsv(games: readonly RiversGame[], players: readonly 
   const names = new Map(players.map((p) => [p.id, p.name]))
   const header = [
     'Game ID', 'Date', 'Players', 'Player', 'Rank', 'Winner', 'Total', 'Pearls', 'Villager rewards', 'Goal cards',
-    'Villagers', 'Filled villagers', ...PEARLS.map((color) => `${PEARL_NAMES[color]} pearls`), 'Unused fairies', 'Camp cards',
+    'Villagers', 'Full villagers', ...PEARLS.map((color) => `${PEARL_NAMES[color]} pearls`), 'Unused fairies', 'Camp cards',
   ]
   const rows = [...games].sort(byNewest).flatMap((game) =>
     game.results.map((r) => {
-      const score = scoreRivers(r.playerId, game.playerIds, game.tribes)
-      const { villagers, fairies, camps } = inputOf(game.tribes, r.playerId)
-      const pearls = villagers.flatMap((v) => v.pearls)
+      const score = scoreRivers(r.playerId, game)
+      const input = inputOf(game.tribes, r.playerId)
       return [
         game.id, game.completedAt, game.playerIds.length, names.get(r.playerId) ?? '',
         r.rank, game.winnerIds.includes(r.playerId) ? 'yes' : 'no', r.total, score.pearls, score.rewards, score.goals,
-        villagers.length, villagers.filter(isFilled).length,
-        ...PEARLS.map((color) => pearls.filter((p) => p === color).length), fairies ?? 0, camps ?? 0,
+        input.villagers.length, countOf(input, 'full'),
+        ...PEARLS.map((color) => countOf(input, color)), countOf(input, 'fairies'), countOf(input, 'camps'),
       ]
     }),
   )

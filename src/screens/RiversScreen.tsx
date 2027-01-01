@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { RiversEntry } from '../components/RiversEntry'
+import { RiversGoals } from '../components/RiversGoals'
 import { RiversResults } from '../components/RiversResults'
 import { Icon } from '../components/icons'
 import { PlayerPicker } from '../components/PlayerPicker'
 import { ShareButton } from '../components/ShareButton'
 import { joinNames, shareTotalsText } from '../domain/format'
-import { buildRiversGame, hasPearls, missingRivers, riversDetail } from '../domain/rivers'
+import { buildRiversGame, hasPearls, missingRivers, riversDetail, withoutDoubles } from '../domain/rivers'
 import { newId } from '../domain/players'
 import { MAX_PLAYERS, MIN_PLAYERS, type RiversDraft } from '../domain/types'
 import { useApp } from '../state/context'
@@ -13,10 +14,11 @@ import { navigate } from '../state/router'
 import { Footer } from './GameScreen'
 import { NoGame } from './NotFound'
 
-/** `view` is what follows /rivers: nothing or "results". */
+/** `view` is what follows /rivers: nothing, "goals" or "results". */
 export function RiversScreen({ view }: { view?: string }) {
   const draft = useApp().data.riversDraft
   if (!draft) return <NoGame />
+  if (view === 'goals') return <Goals draft={draft} />
   return view === 'results' ? <DraftResults draft={draft} /> : <Entry draft={draft} />
 }
 
@@ -54,23 +56,40 @@ function Entry({ draft }: { draft: RiversDraft }) {
               selected={playerIds}
               onChange={(ids) => {
                 if (ids.length < MIN_PLAYERS) notify(`A game needs at least ${MIN_PLAYERS} players`)
-                else change({ playerIds: ids })
+                else change({ playerIds: ids, tribes: withoutDoubles(ids, tribes) })
               }}
             />
           </div>
         </section>
       )}
       <RiversEntry
-        playerIds={playerIds}
-        tribes={tribes}
+        state={draft}
         onChange={(playerId, input) => change({ tribes: { ...tribes, [playerId]: input } })}
       />
       <Footer>
         <button
           className="btn btn-primary flex-1"
           disabled={!hasPearls(playerIds, tribes)}
-          onClick={() => navigate('/rivers/results')}
+          onClick={() => navigate('/rivers/goals')}
         >
+          Next: goal cards
+        </button>
+      </Footer>
+    </div>
+  )
+}
+
+function Goals({ draft }: { draft: RiversDraft }) {
+  const { dispatch } = useApp()
+  return (
+    <div className="mx-auto max-w-3xl space-y-3">
+      <h1>Who won the goal cards?</h1>
+      <RiversGoals state={draft} onChange={(goals) => dispatch({ type: 'setRiversDraft', draft: { ...draft, goals } })} />
+      <Footer>
+        <button className="btn flex-1" onClick={() => navigate('/rivers')}>
+          Back to villagers
+        </button>
+        <button className="btn btn-primary flex-1" onClick={() => navigate('/rivers/results')}>
           Results
         </button>
       </Footer>
@@ -80,10 +99,10 @@ function Entry({ draft }: { draft: RiversDraft }) {
 
 function DraftResults({ draft }: { draft: RiversDraft }) {
   const { dispatch, playerById, confirm, notify } = useApp()
-  const { id, playerIds, tribes } = draft
+  const { id, playerIds, tribes, goals } = draft
   const now = new Date().toISOString()
-  const game = buildRiversGame({ id, playerIds, completedAt: now, updatedAt: now }, tribes)
-  const missing = missingRivers(playerIds, tribes)
+  const game = buildRiversGame({ id, playerIds, goals, completedAt: now, updatedAt: now }, tribes)
+  const missing = missingRivers(draft)
   const whose = (what: 'fairies' | 'camps') =>
     joinNames(missing.filter((m) => m.what === what).map((m) => playerById(m.playerId).name))
 
@@ -136,8 +155,8 @@ function DraftResults({ draft }: { draft: RiversDraft }) {
         </button>
       </div>
       <Footer>
-        <button className="btn flex-1" onClick={() => navigate('/rivers')}>
-          Back to scores
+        <button className="btn flex-1" onClick={() => navigate('/rivers/goals')}>
+          Back to goal cards
         </button>
         <button className="btn btn-primary flex-1" onClick={save}>
           Save game

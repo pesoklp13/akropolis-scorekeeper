@@ -22,8 +22,8 @@ history and statistics, and works offline. The repository and web address still 
   (up to 8 players) or with shared pots for bigger groups
 - Gaudi for 2 to 4 players: the tracks and color groups that count are picked for you, with casual and
   expert rules and the tie-break
-- 12 Rivers for 2 to 4 players: put the pearls on each villager and pick its reward, and the app adds
-  up everything, including rewards that compare players
+- 12 Rivers for 2 to 4 players: pick the exact villager tiles, tap their pearls and hand out the goal
+  cards, and the app recalculates every reward as you go
 - Points for any game with 2 to 20 players: points per round or per named part of the
   score, the highest or lowest total wins, and an optional limit that ends a game in rounds
 - Winner for any game with 2 to 20 players: only marks who won, shared wins included

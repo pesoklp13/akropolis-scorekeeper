@@ -3,7 +3,7 @@ import { buildGame, completeDraft } from '../domain/games'
 import { buildHotGame, isHotOver, isRaceComplete, newRace, withHotPlayers } from '../domain/hot'
 import { isInAnyGame } from '../domain/players'
 import { buildGaudiGame } from '../domain/gaudi'
-import { buildRiversGame } from '../domain/rivers'
+import { buildRiversGame, noGoals } from '../domain/rivers'
 import { buildPointsGame, isPointsOver } from '../domain/points'
 import { emptyInputs } from '../domain/scoring'
 import { fitTeams, sidesOf } from '../domain/teams'
@@ -25,6 +25,7 @@ import type {
   GaudiDraft,
   GaudiInput,
   RiversDraft,
+  RiversGoals,
   RiversInput,
   PointsDraft,
   PointsRules,
@@ -78,7 +79,7 @@ export type Action =
   | { type: 'setRiversDraft'; draft: RiversDraft }
   | { type: 'discardRivers' }
   | { type: 'saveRivers'; now: string }
-  | { type: 'updateRiversGame'; id: string; tribes: Record<string, RiversInput>; now: string }
+  | { type: 'updateRiversGame'; id: string; tribes: Record<string, RiversInput>; goals: RiversGoals; now: string }
   | { type: 'startPoints'; id: string; playerIds: string[]; teams?: Team[] | null; rules: PointsRules; setId?: string | null; now: string }
   | { type: 'setPointsDraft'; draft: PointsDraft }
   | { type: 'addPointsRound' }
@@ -400,7 +401,7 @@ export function reducer(state: AppData, action: Action): AppData {
     case 'startRivers':
       return {
         ...state,
-        riversDraft: { id: action.id, startedAt: action.now, playerIds: action.playerIds, tribes: {} },
+        riversDraft: { id: action.id, startedAt: action.now, playerIds: action.playerIds, tribes: {}, goals: noGoals() },
         preferences: { ...state.preferences, lastRiversPlayerIds: action.playerIds, lastGame: 'rivers' },
       }
     case 'setRiversDraft':
@@ -426,7 +427,7 @@ export function reducer(state: AppData, action: Action): AppData {
       return {
         ...state,
         riversGames: state.riversGames.map((g) =>
-          g.id === action.id ? buildRiversGame({ ...g, updatedAt: action.now }, action.tribes) : g,
+          g.id === action.id ? buildRiversGame({ ...g, goals: action.goals, updatedAt: action.now }, action.tribes) : g,
         ),
       }
     case 'startPoints':

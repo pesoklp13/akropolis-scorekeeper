@@ -7,10 +7,11 @@ import { Avatar } from './Avatar'
 import { Ranking, Winner } from './Results'
 import { VillagerSummary } from './RiversTiles'
 
-export function RiversResults({ playerIds, tribes, results }: Pick<RiversGame, 'playerIds' | 'tribes' | 'results'>) {
+export function RiversResults({ playerIds, tribes, goals, results }: Pick<RiversGame, 'playerIds' | 'tribes' | 'goals' | 'results'>) {
   const { playerById } = useApp()
   const winners = winnersOf(results)
-  const scores = playerIds.map((id) => scoreRivers(id, playerIds, tribes))
+  const state = { playerIds, tribes, goals }
+  const scores = playerIds.map((id) => scoreRivers(id, state))
   const head = 'sticky left-0 bg-slab p-2 pl-3 text-left whitespace-nowrap'
   return (
     <div className="space-y-4">
@@ -76,7 +77,7 @@ export function RiversResults({ playerIds, tribes, results }: Pick<RiversGame, '
               <ol className="divide-y divide-line border-t border-line">
                 {inputOf(tribes, id).villagers.map((villager, v) => (
                   <li key={v} className="p-3">
-                    <VillagerSummary villager={villager} score={scores[index].villagers[v]} />
+                    <VillagerSummary villager={villager} playerId={id} state={state} score={scores[index].villagers[v]} />
                   </li>
                 ))}
               </ol>

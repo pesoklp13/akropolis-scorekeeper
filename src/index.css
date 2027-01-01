@@ -140,6 +140,17 @@
   .pearl-blue { --pearl: #6fb4ee; --pearl-ink: #0c2440; }
   .pearl-pink { --pearl: #f490b8; --pearl-ink: #44091f; }
   .pearl-purple { --pearl: #6b3fa0; --pearl-ink: #ffffff; }
+  /* An empty space in the color of the pearl it takes. */
+  .space { --ring: #8d8a80; border: 3px solid var(--ring); background: color-mix(in srgb, var(--ring) 16%, var(--slab)); }
+  .space-green { --ring: #3c9a47; }
+  .space-blue { --ring: #2e8ccf; }
+  .space-pink { --ring: #d94581; }
+  .space-purple { --ring: #8d62c4; }
+  .space-any {
+    border-color: transparent;
+    background: linear-gradient(var(--slab), var(--slab)) padding-box,
+      conic-gradient(from 200deg, #d94581, #8d62c4, #2e8ccf, #3c9a47, #e0a21b, #d94581) border-box;
+  }
   .pearl-white { --pearl: #f1ede4; --pearl-ink: #1c2a38; }
   .slab { @apply rounded-md border border-line bg-slab; }
   .btn {
