@@ -106,6 +106,12 @@ export function PrivacyScreen() {
             )}
           />
         </p>
+        <p>
+          <T
+            text="On the way, visits pass through Cloudflare, Inc., which also sees the IP address. It delivers the app and protects it from attacks. Read the <a>Cloudflare privacy policy</a>."
+            link={(text) => <Out href="https://www.cloudflare.com/privacypolicy/">{text}</Out>}
+          />
+        </p>
       </Part>
       <Part title={t('When you share')}>
         <p>{t('Results and backups leave your device only when you send them. They contain the names of the players.')}</p>
