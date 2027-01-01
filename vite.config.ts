@@ -4,8 +4,8 @@ import { defineConfig } from 'vitest/config'
 import { VitePWA } from 'vite-plugin-pwa'
 import pkg from './package.json' with { type: 'json' }
 
-// GitHub Pages serves the app from /<repository>/. Override when hosting elsewhere.
-const base = process.env.BASE_PATH ?? '/akropolis-scorekeeper/'
+// The app has an address of its own. Override when hosting it in a folder.
+const base = process.env.BASE_PATH ?? '/'
 
 export default defineConfig({
   base,
