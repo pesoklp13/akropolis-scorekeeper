@@ -8,6 +8,8 @@ import { buildPointsGame, isPointsOver } from '../domain/points'
 import { emptyInputs } from '../domain/scoring'
 import { fitTeams, sidesOf } from '../domain/teams'
 import { buildWinnerGame } from '../domain/winner'
+import { newTitles, titleKey } from '../domain/library'
+import { MAX_LIBRARY } from '../domain/types'
 import type {
   AppData,
   BereDraft,
@@ -21,6 +23,7 @@ import type {
   HotDraft,
   HotMode,
   HotRace,
+  LibraryEntry,
   Player,
   GaudiDraft,
   GaudiInput,
@@ -94,6 +97,12 @@ export type Action =
   | { type: 'startSet'; id: string; playerIds: string[]; title: string; now: string }
   | { type: 'updateSet'; id: string; patch: Partial<Pick<GameSet, 'title' | 'completedAt'>>; now: string }
   | { type: 'deleteSet'; id: string; now: string }
+  /** Games that are already there stay as they are. */
+  | { type: 'addToLibrary'; titles: readonly string[]; how: LibraryEntry['how']; now: string }
+  /** Also renames the games played under the old title. */
+  | { type: 'updateLibrary'; key: string; title: string; how: LibraryEntry['how']; now: string }
+  | { type: 'removeFromLibrary'; key: string }
+  | { type: 'toggleFavorite'; key: string }
   | { type: 'setPreferences'; patch: Partial<Preferences> }
   | { type: 'replaceData'; data: AppData }
 
@@ -558,6 +567,46 @@ export function reducer(state: AppData, action: Action): AppData {
         winnerDraft: winnerDraft?.setId === action.id ? { ...winnerDraft, setId: null } : winnerDraft,
       }
     }
+    case 'addToLibrary': {
+      const known = new Set(state.library.map((entry) => entry.id))
+      const added = newTitles(action.titles, known).map((title) => ({
+        id: titleKey(title), title, how: action.how, createdAt: action.now, updatedAt: action.now,
+      }))
+      return { ...state, library: [...state.library, ...added].slice(0, MAX_LIBRARY) }
+    }
+    case 'updateLibrary': {
+      const { key, title, how, now } = action
+      const id = titleKey(title)
+      const retitled = <T extends { title: string }>(x: T): T => (titleKey(x.title) === key ? { ...x, title } : x)
+      const saved = <T extends { title: string; updatedAt: string }>(x: T): T =>
+        titleKey(x.title) === key && x.title !== title ? { ...x, title, updatedAt: now } : x
+      const createdAt = state.library.find((entry) => entry.id === key)?.createdAt ?? now
+      return {
+        ...state,
+        library: [
+          ...state.library.filter((entry) => entry.id !== key && entry.id !== id),
+          { id, title, how, createdAt, updatedAt: now },
+        ],
+        favorites: [...new Set(state.favorites.map((favorite) => (favorite === key ? id : favorite)))],
+        pointsGames: state.pointsGames.map(saved),
+        winnerGames: state.winnerGames.map(saved),
+        pointsDraft: state.pointsDraft && retitled(state.pointsDraft),
+        winnerDraft: state.winnerDraft && retitled(state.winnerDraft),
+      }
+    }
+    case 'removeFromLibrary':
+      return {
+        ...state,
+        library: state.library.filter((entry) => entry.id !== action.key),
+        favorites: state.favorites.filter((key) => key !== action.key),
+      }
+    case 'toggleFavorite':
+      return {
+        ...state,
+        favorites: state.favorites.includes(action.key)
+          ? state.favorites.filter((key) => key !== action.key)
+          : [action.key, ...state.favorites],
+      }
     case 'setPreferences':
       return { ...state, preferences: { ...state.preferences, ...action.patch } }
     case 'replaceData':

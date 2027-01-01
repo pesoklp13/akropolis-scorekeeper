@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Icon, type IconName } from '../components/icons'
 import { LimitField } from '../components/LimitField'
 import { Choice } from '../components/Choice'
+import { Cover } from '../components/Cover'
+import { Segments } from '../components/Segments'
 import { PlayerPicker } from '../components/PlayerPicker'
 import { GaudiRules } from '../components/GaudiEntry'
 import { TeamsField } from '../components/TeamsField'
@@ -9,7 +11,8 @@ import { PointsRulesField, TitleField } from '../components/PointsRulesField'
 import { byNewest } from '../domain/games'
 import { joinFewNames, joinNames, plural } from '../domain/format'
 import { defaultMode } from '../domain/hot'
-import { GAME_NAMES, kindOf, lastPlayersOf, MOST_PLAYERS } from '../domain/kinds'
+import { GAME_NAMES, isPointsGame, kindOf, lastPlayersOf, MOST_PLAYERS } from '../domain/kinds'
+import { findItem, isOwnKind } from '../domain/library'
 import { newId } from '../domain/players'
 import { DEFAULT_RULES, rulesOf } from '../domain/points'
 import { gamesInSet, setName } from '../domain/sets'
@@ -23,6 +26,7 @@ import {
   type Team,
 } from '../domain/types'
 import { useApp } from '../state/context'
+import { HOW } from './AddGamesScreen'
 import { useStartBere, useStartGame, useStartGaudi, useStartHot, useStartPoints, useStartRivers, useStartWinner } from '../state/useStartGame'
 
 const GAMES: { kind: GameKind; icon: IconName }[] = [
@@ -50,9 +54,12 @@ const LENGTHS = [
   ['set', 'A set of games'],
 ] as const
 
-/** With `setId`, the new game joins that set. */
-export function NewGameScreen({ setId }: { setId?: string }) {
-  const { data, playerById } = useApp()
+/** With `setId`, the new game joins that set. `gameKey` is a game of the library, or `points` or `winner`. */
+export function NewGameScreen({ setId, gameKey = '' }: { setId?: string; gameKey?: string }) {
+  const { data, dispatch, playerById } = useApp()
+  const item = gameKey ? findItem(data, gameKey) : undefined
+  const fixed = item && isOwnKind(item.key)
+  const lastPlayed = item?.games.find(isPointsGame)
   const set = data.sets.find((s) => s.id === setId)
   const previous = set && gamesInSet(data, set.id).at(-1)
   const startGame = useStartGame()
@@ -64,6 +71,8 @@ export function NewGameScreen({ setId }: { setId?: string }) {
   const startWinner = useStartWinner()
   const [game, setGame] = useState<GameKind>(() => {
     const { lastGame } = data.preferences
+    if (item) return item.kind
+    if (gameKey === 'points' || gameKey === 'winner') return gameKey
     if (!set) return lastGame
     return previous ? kindOf(previous) : lastGame === 'winner' ? 'winner' : 'points'
   })
@@ -74,14 +83,14 @@ export function NewGameScreen({ setId }: { setId?: string }) {
   const [chosenTeams, setTeams] = useState<Team[] | null>(previous?.teams ?? null)
 
   const [expert, setExpert] = useState(false)
-  const [rules, setRules] = useState(DEFAULT_RULES)
-  const [title, setTitle] = useState('')
+  const [rules, setRules] = useState(() => ({ ...(lastPlayed ? rulesOf(lastPlayed) : DEFAULT_RULES), title: item?.title ?? '' }))
+  const [title, setTitle] = useState(item?.title ?? '')
   const [length, setLength] = useState<'one' | 'set'>('one')
   const [setTitleText, setSetTitleText] = useState('')
   const [chosenMode, setMode] = useState<HotMode>('tickets')
 
   const max = MOST_PLAYERS[game]
-  const last = lastPlayersOf(data.preferences, game).filter((id) => !playerById(id).archived)
+  const last = (item?.games[0]?.playerIds ?? lastPlayersOf(data.preferences, game)).filter((id) => !playerById(id).archived)
   const inProgress = {
     akropolis: data.draft && '#/game',
     bere: data.bereDraft && '#/bere',
@@ -103,6 +112,10 @@ export function NewGameScreen({ setId }: { setId?: string }) {
   const lastInTeams = [...data.pointsGames, ...data.winnerGames].sort(byNewest).find((g) => g.teams)
   const lastTeams = lastInTeams?.playerIds.some((id) => playerById(id).archived) ? null : lastInTeams?.teams
   const start = () => {
+    // The next game starts with the scorecard chosen now.
+    if (item?.entry && anyGame && item.entry.how !== game) {
+      dispatch({ type: 'updateLibrary', key: item.key, title: item.title, how: game, now: new Date().toISOString() })
+    }
     const choice = set ? { id: set.id } : length === 'set' ? { id: newId(), title: setTitleText.trim() } : undefined
     if (game === 'bere') return startBere(selected, limit)
     if (game === 'hot') return startHot(selected, mode)
@@ -116,13 +129,26 @@ export function NewGameScreen({ setId }: { setId?: string }) {
   return (
     <div className="mx-auto max-w-xl space-y-5">
       <section>
-        <h1 className="mb-2">{set ? `Next game in ${setName(set)}` : 'What are you playing?'}</h1>
-        <div className="grid grid-cols-3 gap-2">
+        {item ? (
+          <div className="flex items-center gap-4">
+            <Cover game={item} className="size-18 rounded-xl" />
+            <h1 className="min-w-0">{item.title}</h1>
+          </div>
+        ) : (
+          <h1 className="mb-3">{set ? `Next game in ${setName(set)}` : 'What are you playing?'}</h1>
+        )}
+        {item && !fixed && (
+          <div className="mt-4 space-y-2">
+            <h2>Score it by</h2>
+            <Segments label="Score by" options={HOW} value={game === 'winner' ? 'winner' : 'points'} onChange={setGame} />
+          </div>
+        )}
+        {!item && <div className="grid grid-cols-3 gap-2">
           {GAMES.filter(({ kind }) => !set || kind === 'points' || kind === 'winner').map(({ kind, icon }) => (
             <button
               key={kind}
               aria-pressed={game === kind}
-              className={`btn min-h-19 flex-col gap-1 px-1 leading-tight ${game === kind ? 'border-2 border-ink' : ''}`}
+              className="btn min-h-19 flex-col gap-1 px-1 leading-tight"
               onClick={() => {
                 setGame(kind)
                 setSelected(selected.slice(0, MOST_PLAYERS[kind]))
@@ -132,9 +158,9 @@ export function NewGameScreen({ setId }: { setId?: string }) {
               {GAME_NAMES[kind]}
             </button>
           ))}
-        </div>
-        {game === 'points' && <p className="mt-2 text-ink-soft">For any game with points, counted in rounds or in named parts.</p>}
-        {game === 'winner' && <p className="mt-2 text-ink-soft">For any game. You only mark who won.</p>}
+        </div>}
+        {!item && game === 'points' && <p className="mt-2 text-ink-soft">For any game with points, counted in rounds or in named parts.</p>}
+        {!item && game === 'winner' && <p className="mt-2 text-ink-soft">For any game. You only mark who won.</p>}
       </section>
       {inProgress && (
         <a href={inProgress} className="btn w-full">
@@ -199,7 +225,7 @@ export function NewGameScreen({ setId }: { setId?: string }) {
                 key={m.mode}
                 aria-pressed={mode === m.mode}
                 disabled={m.mode === 'tickets' && tooMany}
-                className={`btn flex-col items-start justify-start gap-0 px-3 py-2 text-left ${mode === m.mode ? 'border-2 border-ink' : ''}`}
+                className="btn flex-col items-start justify-start gap-0 px-3 py-2 text-left"
                 onClick={() => setMode(m.mode)}
               >
                 {m.label}
@@ -212,12 +238,13 @@ export function NewGameScreen({ setId }: { setId?: string }) {
       {game === 'gaudi' && <GaudiRules expert={expert} onChange={setExpert} />}
       {game === 'points' && (
         <PointsRulesField
+          named={item !== undefined}
           rules={rules}
           onChange={setRules}
           earlier={[...data.pointsGames].sort(byNewest).map(rulesOf)}
         />
       )}
-      {game === 'winner' && (
+      {game === 'winner' && !item && (
         <TitleField
           value={title}
           onChange={setTitle}

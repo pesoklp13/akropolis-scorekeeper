@@ -172,7 +172,7 @@ function EditRound({ draft, index }: { draft: BereDraft; index: number }) {
 }
 
 function DraftResults({ draft }: { draft: BereDraft }) {
-  const { dispatch, playerById, confirm, notify } = useApp()
+  const { dispatch, playerById, notify } = useApp()
   const { id, playerIds, rounds, limit } = draft
   const results = rankBere(playerIds, rounds)
 
@@ -188,17 +188,6 @@ function DraftResults({ draft }: { draft: BereDraft }) {
     navigate('/bere', { replace: true })
     notify('Game saved. New game started.')
   }
-  const discard = async () => {
-    const yes = await confirm({
-      title: 'Discard this game?',
-      body: 'Its scores are deleted and nothing is added to the history.',
-      action: 'Discard game',
-      danger: true,
-    })
-    if (!yes) return
-    navigate('/', { replace: true })
-    dispatch({ type: 'discardBere' })
-  }
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
@@ -212,9 +201,6 @@ function DraftResults({ draft }: { draft: BereDraft }) {
         <ShareButton
           text={shareTotalsText('bere', results, (pid) => playerById(pid).name, new Date().toISOString())}
         />
-        <button className="btn btn-danger sm:col-span-2" onClick={discard}>
-          Discard game
-        </button>
       </div>
       <Footer>
         <button className="btn flex-1" onClick={() => navigate('/bere')}>

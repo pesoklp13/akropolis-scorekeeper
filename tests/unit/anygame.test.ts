@@ -159,7 +159,7 @@ describe('data of the scorecards for any game', () => {
     ['no rounds', (d) => { d.pointsGames[0].rounds = [] }],
     ['a limit of zero', (d) => { d.pointsGames[0].limit = 0 }],
     ['an unknown way to win', (d) => { d.pointsGames[0].best = 'middle' }],
-    ['a name that is too long', (d) => { d.pointsGames[0].title = 'x'.repeat(41) }],
+    ['a name that is too long', (d) => { d.pointsGames[0].title = 'x'.repeat(81) }],
     ['nobody winning', (d) => { d.winnerGames[0].winnerIds = [] }],
     ['a winner who did not play', (d) => { d.winnerGames[0].winnerIds = ['z'] }],
   ])('refuses a backup with %s', (_label, change) => {

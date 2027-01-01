@@ -2,6 +2,7 @@ import { buildBereGame } from '../domain/bere'
 import { buildGame } from '../domain/games'
 import { buildHotGame, isHotOver, isLastRace, isRaceComplete, slotsFor } from '../domain/hot'
 import { GAME_KINDS } from '../domain/kinds'
+import { isLibraryKey, titleKey } from '../domain/library'
 import { buildGaudiGame } from '../domain/gaudi'
 import { buildRiversGame, findCard, fits, MAX_VILLAGERS, OTHER_CARD } from '../domain/rivers'
 import { buildPointsGame } from '../domain/points'
@@ -9,6 +10,8 @@ import { sideOf, sidesOf } from '../domain/teams'
 import { buildWinnerGame } from '../domain/winner'
 import {
   CATEGORY_IDS,
+  LIBRARY_COUNTS,
+  MAX_LIBRARY,
   MAX_ANY_PLAYERS,
   MAX_BERE_PLAYERS,
   MAX_BERE_ROUNDS,
@@ -48,6 +51,8 @@ import {
   type HotGame,
   type HotMode,
   type HotRace,
+  type LibraryEntry,
+  type LibraryTop,
   type Mascot,
   type Player,
   type PlayerInputs,
@@ -66,7 +71,7 @@ import {
 import { heightWeightedValue } from '../domain/scoring'
 import { upgradeRivers } from './riversV9'
 
-export const SCHEMA_VERSION = 10
+export const SCHEMA_VERSION = 11
 
 type Json = Record<string, unknown>
 export type Migrations = Record<number, (data: Json) => Json>
@@ -157,6 +162,13 @@ export const MIGRATIONS: Migrations = {
     riversGames: Array.isArray(data.riversGames) ? data.riversGames.map(upgradeRivers) : data.riversGames,
     riversDraft: isObject(data.riversDraft) ? upgradeRivers(data.riversDraft) : data.riversDraft,
   }),
+  // 11 added the library.
+  10: (data) => ({
+    ...data,
+    library: [],
+    favorites: [],
+    preferences: isObject(data.preferences) ? { ...data.preferences, top: DEFAULT_TOP } : data.preferences,
+  }),
 }
 
 export class SchemaError extends Error {}
@@ -182,6 +194,8 @@ export function migrate(raw: unknown, migrations = MIGRATIONS, target = SCHEMA_V
   return { ...data, schemaVersion: target }
 }
 
+const DEFAULT_TOP: LibraryTop = { show: 'both', first: 'favorites', count: 8 }
+
 export const emptyData = (): AppData => ({
   schemaVersion: SCHEMA_VERSION,
   players: [],
@@ -200,6 +214,8 @@ export const emptyData = (): AppData => ({
   winnerGames: [],
   winnerDraft: null,
   sets: [],
+  library: [],
+  favorites: [],
   preferences: {
     theme: 'system',
     lastPlayerIds: [],
@@ -210,6 +226,7 @@ export const emptyData = (): AppData => ({
     lastPointsPlayerIds: [],
     lastWinnerPlayerIds: [],
     lastGame: 'akropolis',
+    top: DEFAULT_TOP,
   },
 })
 
@@ -601,6 +618,7 @@ function parsePreferences(x: unknown, known: ReadonlySet<string>): Preferences |
   const lastGame = GAME_KINDS.find((kind) => kind === x.lastGame)
   if (!lastGame) return null
   if (x.theme !== 'system' && x.theme !== 'light' && x.theme !== 'dark') return null
+  const top = isObject(x.top) ? x.top : {}
   const isKnown = (id: unknown): id is string => isId(id) && known.has(id)
   return {
     theme: x.theme,
@@ -612,7 +630,20 @@ function parsePreferences(x: unknown, known: ReadonlySet<string>): Preferences |
     lastPointsPlayerIds: x.lastPointsPlayerIds.filter(isKnown).slice(0, MAX_ANY_PLAYERS),
     lastWinnerPlayerIds: x.lastWinnerPlayerIds.filter(isKnown).slice(0, MAX_ANY_PLAYERS),
     lastGame,
+    top: {
+      show: (['favorites', 'recent', 'both'] as const).find((show) => show === top.show) ?? DEFAULT_TOP.show,
+      first: (['favorites', 'recent'] as const).find((first) => first === top.first) ?? DEFAULT_TOP.first,
+      count: LIBRARY_COUNTS.find((count) => count === top.count) ?? DEFAULT_TOP.count,
+    },
   }
+}
+
+function parseLibraryEntry(x: unknown): LibraryEntry | null {
+  if (!isObject(x) || typeof x.title !== 'string' || !isDate(x.createdAt) || !isDate(x.updatedAt)) return null
+  const title = x.title.trim()
+  if (!title || title.length > MAX_TITLE_LENGTH) return null
+  if (x.how !== 'points' && x.how !== 'winner') return null
+  return { id: titleKey(title), title, how: x.how, createdAt: x.createdAt, updatedAt: x.updatedAt }
 }
 
 function parseList<T extends { id: string }>(
@@ -703,6 +734,11 @@ export function parseData(raw: unknown): { data: AppData; problems: string[] } {
     if (!winnerDraft) problems.push('The unfinished winner game is not valid.')
     else if (winnerGames.some((g) => g.id === winnerDraft?.id)) winnerDraft = null
   }
+  const library = parseList(source.library, 'library game', parseLibraryEntry, problems).slice(0, MAX_LIBRARY)
+  if (!Array.isArray(source.favorites)) problems.push('The favorites are missing.')
+  const favorites = Array.isArray(source.favorites)
+    ? [...new Set(source.favorites.filter((key) => typeof key === 'string' && isLibraryKey(key)))]
+    : []
   let preferences = parsePreferences(source.preferences, known)
   if (!preferences) {
     problems.push('The preferences are not valid.')
@@ -727,6 +763,8 @@ export function parseData(raw: unknown): { data: AppData; problems: string[] } {
       winnerGames,
       winnerDraft,
       sets,
+      library,
+      favorites,
       preferences,
     },
     problems,

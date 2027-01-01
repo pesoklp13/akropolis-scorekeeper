@@ -1,173 +1,224 @@
-import { GameList } from '../components/GameList'
-import { STEPS } from '../domain/categories'
+import { useEffect, useState } from 'react'
+import { Cover } from '../components/Cover'
+import { Icon } from '../components/icons'
+import { GameRows, GameShelf } from '../components/LibraryGames'
 import { SetProgress } from '../components/SetLink'
-import { isBereOver } from '../domain/bere'
+import { UnfinishedGames } from '../components/UnfinishedGames'
+import { formatDate, joinFewNames, plural } from '../domain/format'
 import { byNewest } from '../domain/games'
-import { joinFewNames } from '../domain/format'
-import { defaultMode, isHotOver } from '../domain/hot'
-import { allGames, GAME_NAMES, lastPlayersOf } from '../domain/kinds'
-import { DEFAULT_RULES, isPointsOver, roundName, rulesOf } from '../domain/points'
-import { sidesOf, type Lineup } from '../domain/teams'
-import { DEFAULT_BERE_LIMIT, MAX_TICKET_PLAYERS, MIN_PLAYERS } from '../domain/types'
+import { allGames, GAME_NAMES, gameName, kindOf, titleOf } from '../domain/kinds'
+import { favoritesOf, letterOf, LETTERS, libraryOf, recentOf, searchLibrary, titleKey, type LibraryItem } from '../domain/library'
+import { teamsOf, winningSides } from '../domain/teams'
+import type { LibraryTop } from '../domain/types'
 import { useApp } from '../state/context'
 import { sideNamer } from '../state/TeamScope'
-import { useStartBere, useStartGame, useStartGaudi, useStartHot, useStartPoints, useStartRivers, useStartWinner } from '../state/useStartGame'
+import { forgetPlace } from './AllGamesScreen'
 
+/** A library this small is shown as a list right away. */
+const SHORT_LIBRARY = 12
+
+/** The library: every game there is. */
 export function HomeScreen() {
-  const { data, playerById } = useApp()
-  const startGame = useStartGame()
-  const startBere = useStartBere()
-  const startHot = useStartHot()
-  const startGaudi = useStartGaudi()
-  const startRivers = useStartRivers()
-  const startPoints = useStartPoints()
-  const startWinner = useStartWinner()
-  const { draft, bereDraft, bereGames, hotDraft, hotGames, gaudiDraft, gaudiGames, riversDraft, pointsDraft, winnerDraft, preferences } = data
-  const games = allGames(data).sort(byNewest)
-  const names = (ids: string[]) => joinFewNames(ids.map((id) => playerById(id).name))
-  const sideNames = (lineup: Lineup) => joinFewNames(sidesOf(lineup).map(sideNamer(playerById, lineup.teams)))
-  const { lastGame } = preferences
-  const lastPoints = [...data.pointsGames].sort(byNewest)[0]
-  const lastWinner = [...data.winnerGames].sort(byNewest)[0]
-  const lastTitle = lastWinner?.title ?? ''
-  const lastName = { points: lastPoints?.title, winner: lastTitle, akropolis: '', bere: '', hot: '', gaudi: '', rivers: '' }[lastGame]
-  const lastPlayers = lastPlayersOf(preferences, lastGame).filter((id) => !playerById(id).archived)
-  /** The same teams too, if everyone who played is still there. */
-  const again = (game?: Lineup): Lineup =>
-    game?.teams && game.playerIds.length === lastPlayers.length && game.playerIds.every((id) => lastPlayers.includes(id))
-      ? { playerIds: game.playerIds, teams: game.teams }
-      : { playerIds: lastPlayers }
-  const playAgain = () => {
-    if (lastGame === 'akropolis') return startGame(lastPlayers)
-    if (lastGame === 'bere') {
-      return startBere(lastPlayers, [...bereGames].sort(byNewest)[0]?.limit ?? DEFAULT_BERE_LIMIT)
-    }
-    if (lastGame === 'gaudi') return startGaudi(lastPlayers, [...gaudiGames].sort(byNewest)[0]?.expert ?? false)
-    if (lastGame === 'rivers') return startRivers(lastPlayers)
-    if (lastGame === 'points') return startPoints(again(lastPoints), lastPoints ? rulesOf(lastPoints) : DEFAULT_RULES)
-    if (lastGame === 'winner') return startWinner(again(lastWinner), lastTitle)
-    const lastMode = [...hotGames].sort(byNewest)[0]?.mode
-    return startHot(
-      lastPlayers,
-      lastMode && lastPlayers.length <= MAX_TICKET_PLAYERS ? lastMode : defaultMode(lastPlayers.length),
-    )
-  }
-  const recent = games.slice(0, 5)
+  const { data } = useApp()
+  const [query, setQuery] = useState('')
+  const items = libraryOf(data)
+  const searching = query.trim() !== ''
+  useEffect(forgetPlace, [])
 
   return (
-    <div className="mx-auto max-w-xl space-y-6">
-      <h1 className="sr-only">Home</h1>
-      {draft && (
-        <section className="slab border-2 border-ink p-4">
-          <h2>Akropolis in progress</h2>
-          <p className="mb-3 text-ink-soft">
-            {names(draft.playerIds)}, at {STEPS[draft.step].name.toLowerCase()}
-          </p>
-          <a href="#/game" className="btn btn-primary w-full text-lg">
-            Resume game
-          </a>
-        </section>
-      )}
-      {bereDraft && (
-        <section className="slab border-2 border-ink p-4">
-          <h2>6 bere in progress</h2>
-          <p className="mb-3 text-ink-soft">
-            {names(bereDraft.playerIds)},{' '}
-            {isBereOver(bereDraft) ? 'finished but not saved' : `at round ${bereDraft.rounds.length + 1}`}
-          </p>
-          <a
-            href={isBereOver(bereDraft) ? '#/bere/results' : '#/bere'}
-            className="btn btn-primary w-full text-lg"
-          >
-            Resume 6 bere
-          </a>
-        </section>
-      )}
-      {hotDraft && (
-        <section className="slab border-2 border-ink p-4">
-          <h2>Hot Streak in progress</h2>
-          <p className="mb-3 text-ink-soft">
-            {names(hotDraft.playerIds)},{' '}
-            {isHotOver(hotDraft) ? 'finished but not saved' : `at race ${hotDraft.races.length + 1}`}
-          </p>
-          <a href="#/hot" className="btn btn-primary w-full text-lg">
-            Resume Hot Streak
-          </a>
-        </section>
-      )}
-      {gaudiDraft && (
-        <section className="slab border-2 border-ink p-4">
-          <h2>Gaudi in progress</h2>
-          <p className="mb-3 text-ink-soft">{names(gaudiDraft.playerIds)}</p>
-          <a href="#/gaudi" className="btn btn-primary w-full text-lg">
-            Resume Gaudi
-          </a>
-        </section>
-      )}
-      {riversDraft && (
-        <section className="slab border-2 border-ink p-4">
-          <h2>12 Rivers in progress</h2>
-          <p className="mb-3 text-ink-soft">{names(riversDraft.playerIds)}</p>
-          <a href="#/rivers" className="btn btn-primary w-full text-lg">
-            Resume 12 Rivers
-          </a>
-        </section>
-      )}
-      {pointsDraft && (
-        <section className="slab border-2 border-ink p-4">
-          <h2>{pointsDraft.title.trim() || 'Points game'} in progress</h2>
-          <p className="mb-3 text-ink-soft">
-            {sideNames(pointsDraft)},{' '}
-            {isPointsOver(pointsDraft) ? 'finished but not saved' : `at ${pointsDraft.parts ? roundName(pointsDraft.parts, pointsDraft.rounds.length) : `round ${pointsDraft.rounds.length + 1}`}`}
-          </p>
-          <a
-            href={isPointsOver(pointsDraft) ? '#/points/results' : '#/points'}
-            className="btn btn-primary w-full text-lg"
-          >
-            Resume points game
-          </a>
-        </section>
-      )}
-      {winnerDraft && (
-        <section className="slab border-2 border-ink p-4">
-          <h2>{winnerDraft.title.trim() || 'Game'} in progress</h2>
-          <p className="mb-3 text-ink-soft">{sideNames(winnerDraft)}</p>
-          <a href="#/winner" className="btn btn-primary w-full text-lg">
-            Choose the winner
-          </a>
-        </section>
-      )}
-      <SetProgress />
-      <section className="grid gap-2">
-        <a href="#/new" className={`btn min-h-14 text-lg ${draft || bereDraft || hotDraft || gaudiDraft || riversDraft || pointsDraft || winnerDraft || data.sets.some((s) => !s.completedAt) ? '' : 'btn-primary'}`}>
-          New game
+    <div className="grid grid-cols-1 gap-5 md:grid-cols-[minmax(0,1fr)_18rem] md:grid-rows-[auto_1fr] md:gap-x-8">
+      <div>
+        <h1 className="mb-4 pr-14 md:pr-0 md:text-3xl">What are we playing?</h1>
+        <div className="relative text-[#1d1528]">
+          <Icon name="search" className="pointer-events-none absolute top-4 left-4 size-6" />
+          <input
+            type="search"
+            aria-label="Search your games"
+            placeholder={`Search ${plural(items.length, 'game')}`}
+            autoComplete="off"
+            enterKeyHint="search"
+            maxLength={80}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            className="h-14 w-full rounded-2xl border-2 border-transparent bg-white px-13 text-lg placeholder:text-[#5f5170] [&::-webkit-search-cancel-button]:hidden [:root[data-theme=light]_&]:border-field-line"
+          />
+          {query && (
+            <button aria-label="Clear search" className="absolute top-1.5 right-1.5 size-11 text-3xl leading-none" onClick={() => setQuery('')}>
+              ×
+            </button>
+          )}
+        </div>
+      </div>
+      <aside className={`flex-col gap-5 empty:hidden md:col-start-2 md:row-span-2 md:row-start-1 md:flex ${searching ? 'hidden' : 'flex'}`}>
+        <UnfinishedGames />
+        <SetProgress />
+        <LastResults />
+      </aside>
+      <div className="space-y-6">
+        {searching ? <Found items={items} query={query} /> : <Browse items={items} />}
+      </div>
+    </div>
+  )
+}
+
+function Found({ items, query }: { items: LibraryItem[]; query: string }) {
+  const found = searchLibrary(items, query)
+  const title = query.trim()
+  return (
+    <section className="space-y-3">
+      <p aria-live="polite" className="text-ink-soft">
+        {plural(found.length, 'game')} found
+      </p>
+      <GameRows items={found} label="Games found" />
+      {!found.some((item) => item.key === titleKey(title)) && (
+        <a
+          href={`#/add/${encodeURIComponent(title)}`}
+          className="flex min-h-14 items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-field-line px-3 text-center font-semibold"
+        >
+          <Icon name="plus" className="size-5" />
+          <span className="min-w-0">Add “{title}” as a new game</span>
         </a>
-        {lastPlayers.length >= MIN_PLAYERS && (
-          <button className="btn min-h-14" onClick={playAgain}>
-            Play {lastName ? `${lastName} ` : lastGame === 'bere' || lastGame === 'hot' || lastGame === 'gaudi' || lastGame === 'rivers' ? `${GAME_NAMES[lastGame]} ` : ''}again with {names(lastPlayers)}
-          </button>
-        )}
-      </section>
-      <section>
-        <div className="mb-2 flex items-baseline justify-between">
-          <h2>Recent results</h2>
-          {games.length > 0 && (
-            <a href="#/history" className="py-2 underline underline-offset-4">
-              All games
+      )}
+    </section>
+  )
+}
+
+function Browse({ items }: { items: LibraryItem[] }) {
+  const short = items.length <= SHORT_LIBRARY
+  return (
+    <>
+      <Top items={items} />
+      <section className="space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <h2>All {plural(items.length, 'game')}</h2>
+          {short ? (
+            <a href="#/add" className="link">
+              Add games
+            </a>
+          ) : (
+            <a href="#/games" className="link text-ink-soft">
+              See the list
             </a>
           )}
         </div>
-        {recent.length > 0 ? (
-          <GameList games={recent} />
-        ) : (
-          <p className="text-ink-soft">
-            Finished games appear here. Start a new game to keep score.
-          </p>
-        )}
+        {short ? <GameRows items={items} label="All games" /> : <Letters items={items} />}
       </section>
-      <p className="text-sm text-ink-soft">
-        An unofficial fan-made utility, not affiliated with Gigamic, AMIGO, CMYK, Devir or Good Games Publishing.
-      </p>
+      <section className="space-y-2">
+        <h2>Just keep score</h2>
+        <p className="text-ink-soft">For any game, without adding it to the library.</p>
+        <div className="grid grid-cols-2 gap-2">
+          <a href="#/new/points" className="btn">
+            Count points
+          </a>
+          <a href="#/new/winner" className="btn">
+            Mark the winner
+          </a>
+        </div>
+      </section>
+    </>
+  )
+}
+
+/** Leads into the long list. */
+function Letters({ items }: { items: LibraryItem[] }) {
+  const used = new Set(items.map((item) => letterOf(item.title)))
+  const tile = 'flex h-11 items-center justify-center rounded-xl font-semibold'
+  return (
+    <div className="grid grid-cols-7 gap-1.5">
+      {LETTERS.map((letter) =>
+        used.has(letter) ? (
+          <a
+            key={letter}
+            href={`#/games/${letter}`}
+            aria-label={letter === LETTERS[0] ? 'Games starting with a number' : `Games starting with ${letter}`}
+            className={`${tile} bg-slab ${letter.length > 1 ? 'text-sm' : ''}`}
+          >
+            {letter}
+          </a>
+        ) : (
+          <span key={letter} aria-hidden="true" className={`${tile} text-ink-soft opacity-45 ${letter.length > 1 ? 'text-sm' : ''}`}>
+            {letter}
+          </span>
+        ),
+      )}
+      <a href="#/add" aria-label="Add games" className={`${tile} bg-action text-on-action`}>
+        <Icon name="plus" className="size-5.5" />
+      </a>
     </div>
+  )
+}
+
+const TABS = [
+  ['favorites', 'Favorites'],
+  ['recent', 'Recent'],
+] as const
+
+/** Favorites and recent games. Settings decide which of them are here. */
+function Top({ items }: { items: LibraryItem[] }) {
+  const { data } = useApp()
+  const { show, first, count } = data.preferences.top
+  const lists = { favorites: favoritesOf(items, data.favorites), recent: recentOf(items) }
+  const [chosen, setChosen] = useState<LibraryTop['first'] | null>(null)
+  // Nothing to choose from yet.
+  if (lists.favorites.length === 0 && lists.recent.length === 0) return null
+  const other = first === 'favorites' ? 'recent' : 'favorites'
+  const tab = show === 'both' ? (chosen ?? (lists[first].length > 0 ? first : other)) : show
+  const shown = lists[tab].slice(0, count)
+  return (
+    <section className="space-y-3">
+      <div className="flex items-center gap-2">
+        {show === 'both' ? (
+          TABS.map(([value, label]) => (
+            <button
+              key={value}
+              aria-pressed={tab === value}
+              className={`min-h-11 rounded-full px-4 font-semibold ${tab === value ? 'bg-action text-on-action' : 'bg-slab'}`}
+              onClick={() => setChosen(value)}
+            >
+              {label}
+            </button>
+          ))
+        ) : (
+          <h2>{tab === 'favorites' ? 'Favorites' : 'Recent'}</h2>
+        )}
+        <a href="#/settings/top" aria-label="Change what the top shows" className="link ml-auto text-ink-soft">
+          Change
+        </a>
+      </div>
+      {shown.length > 0 ? (
+        <GameShelf key={tab} items={shown} recent={tab === 'recent'} label={tab === 'favorites' ? 'Favorites' : 'Recent games'} />
+      ) : (
+        <p className="slab p-4 text-ink-soft">
+          {tab === 'favorites' ? 'No favorites yet. Find a game and tap its star.' : 'Games you finish appear here.'}
+        </p>
+      )}
+    </section>
+  )
+}
+
+/** Only where there is room for it. Phones have the recent games. */
+function LastResults() {
+  const { data, playerById } = useApp()
+  const games = allGames(data).sort(byNewest).slice(0, 5)
+  if (games.length === 0) return null
+  return (
+    <section className="hidden md:block">
+      <h2 className="mb-2">Last results</h2>
+      <ul aria-label="Last results">
+        {games.map((game) => (
+          <li key={game.id} className="border-t border-line">
+            <a href={`#/history/${game.id}`} className="flex items-center gap-3 py-2">
+              <Cover game={{ key: titleKey(titleOf(game)) || kindOf(game), title: gameName(game) || GAME_NAMES[kindOf(game)] }} className="size-12 rounded-lg" />
+              <span className="min-w-0">
+                <span className="block leading-snug font-semibold">{gameName(game)}</span>
+                <span className="block text-sm text-ink-soft">
+                  {joinFewNames(winningSides(game).map(sideNamer(playerById, teamsOf(game))))} won, {formatDate(game.completedAt)}
+                </span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }

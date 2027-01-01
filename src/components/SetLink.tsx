@@ -31,14 +31,14 @@ export function SetProgress() {
       const { standings, teams } = setSides(set, games)
       const leaders = standings.filter((s) => s.rank === 1)
       return (
-        <section key={set.id} className="slab border-2 border-ink p-4">
+        <section key={set.id} className="slab p-4">
           <h2>{setName(set)} in progress</h2>
           <p className="mb-3 text-ink-soft">
             {games.length === 0
               ? 'No games yet'
               : `${plural(games.length, 'game')}, led by ${joinFewNames(leaders.map((s) => sideNamer(playerById, teams)(s.playerId)))}`}
           </p>
-          <a href={`#/set/${set.id}`} className="btn btn-primary w-full text-lg">
+          <a href={`#/set/${set.id}`} className="btn btn-primary w-full">
             Continue the set
           </a>
         </section>

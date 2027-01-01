@@ -1,7 +1,9 @@
 import { useCallback } from 'react'
+import { isBereGame, isGaudiGame, isHotGame, isPointsGame, isRiversGame, isWinnerGame } from '../domain/kinds'
+import { rulesOf } from '../domain/points'
 import { newId } from '../domain/players'
 import type { Lineup } from '../domain/teams'
-import { MIN_PLAYERS, type HotMode, type PointsRules } from '../domain/types'
+import { MIN_PLAYERS, type HotMode, type PointsRules, type ScoredGame } from '../domain/types'
 import { useApp } from './context'
 import { navigate } from './router'
 
@@ -136,4 +138,24 @@ export function useStartWinner(): (lineup: Lineup, title: string, set?: SetChoic
     },
     [data.winnerDraft, dispatch, canStart],
   )
+}
+
+/** Plays a saved game again with the same players, teams and rules. */
+export function useRematch(): (game: ScoredGame) => Promise<void> {
+  const startGame = useStartGame()
+  const startBere = useStartBere()
+  const startHot = useStartHot()
+  const startGaudi = useStartGaudi()
+  const startRivers = useStartRivers()
+  const startPoints = useStartPoints()
+  const startWinner = useStartWinner()
+  return (game) => {
+    if (isBereGame(game)) return startBere(game.playerIds, game.limit)
+    if (isHotGame(game)) return startHot(game.playerIds, game.mode)
+    if (isGaudiGame(game)) return startGaudi(game.playerIds, game.expert)
+    if (isRiversGame(game)) return startRivers(game.playerIds)
+    if (isPointsGame(game)) return startPoints(game, rulesOf(game))
+    if (isWinnerGame(game)) return startWinner(game, game.title)
+    return startGame(game.playerIds)
+  }
 }

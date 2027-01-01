@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { AnyKindChoice } from '../components/GameKindChoice'
+import { GameSelect } from '../components/GameSelect'
 import { GameRecords } from '../components/GameRecords'
 import { Leaderboard } from '../components/Leaderboard'
 import { OverallStats } from '../components/OverallStats'
 import { PlayerCountFilter } from '../components/PlayerCountFilter'
 import { TitleFilter, useTitleFilter } from '../components/TitleFilter'
-import { GAME_KINDS, GAME_NAMES, gamesOf, MOST_PLAYERS } from '../domain/kinds'
+import { GAME_KINDS, GAME_NAMES, MOST_PLAYERS } from '../domain/kinds'
+import { findItem, gamesByKey, kindOfGames } from '../domain/library'
 import { formatAverage, formatPercent } from '../domain/format'
 import { leaderboard, type SortKey } from '../domain/stats'
 import { MIN_PLAYERS, type GameKind } from '../domain/types'
@@ -40,25 +41,29 @@ export const playerCounts = (kind: GameKind) =>
 
 /** `game` is what follows /stats/game. Without it, all games are added up. */
 export function StatsScreen({ game }: { game?: string }) {
-  const kind = GAME_KINDS.find((k) => k === game) ?? 'all'
+  const { data } = useApp()
+  const known = game && (GAME_KINDS.some((k) => k === game) || findItem(data, game)) ? game : ''
   return (
     <div className="space-y-4">
       <h1>Statistics</h1>
-      <AnyKindChoice
-        value={kind}
+      <GameSelect
+        value={known}
         // In the address, so that going back from a player or a game returns to the same choice.
-        onChange={(next) => navigate(next === 'all' ? '/stats' : `/stats/game/${next}`, { replace: true })}
+        onChange={(next) => navigate(next ? `/stats/game/${encodeURIComponent(next)}` : '/stats', { replace: true })}
       />
-      {kind === 'all' ? <OverallStats /> : <KindStats key={kind} kind={kind} />}
+      {known ? <KeyStats key={known} gameKey={known} /> : <OverallStats />}
     </div>
   )
 }
 
-function KindStats({ kind }: { kind: GameKind }) {
+function KeyStats({ gameKey }: { gameKey: string }) {
   const { data } = useApp()
+  const all = gamesByKey(data, gameKey)
+  const kind = GAME_KINDS.find((k) => k === gameKey) ?? kindOfGames(all)
+  const name = findItem(data, gameKey)?.title ?? GAME_NAMES[kind]
   const { players } = data
   const bere = kind === 'bere'
-  const filter = useTitleFilter(gamesOf(data, kind))
+  const filter = useTitleFilter(all)
   const { games, comparable } = filter
   const columns = !comparable || kind === 'winner' ? WIN_COLUMNS : bere ? BERE_COLUMNS : kind === 'points' ? POINTS_COLUMNS : COLUMNS
   const [playerCount, setPlayerCount] = useState<number | null>(null)
@@ -81,7 +86,7 @@ function KindStats({ kind }: { kind: GameKind }) {
   return (
     <>
       {games.length === 0 ? (
-        <p className="text-ink-soft">Statistics appear once you save your first {GAME_NAMES[kind]} game.</p>
+        <p className="text-ink-soft">Statistics appear once you save your first {name} game.</p>
       ) : (
         <>
           <TitleFilter {...filter} />
@@ -104,7 +109,7 @@ function KindStats({ kind }: { kind: GameKind }) {
                 }))}
                 sort={{ key: sortKey, descending: sort.descending }}
                 onSort={sortBy}
-                hrefOf={(player) => `#/stats/${player.id}/${kind}`}
+                hrefOf={(player) => `#/stats/${player.id}/${encodeURIComponent(gameKey)}`}
               />
               <p className="text-sm text-ink-soft">
                 Shared wins count as wins. Select a player for{' '}

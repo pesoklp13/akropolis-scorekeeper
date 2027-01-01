@@ -64,7 +64,7 @@ export function LimitField({
           type="button"
           aria-label={`${preset} points`}
           aria-pressed={value === preset}
-          className={`btn w-12 px-0 ${value === preset ? 'border-2 border-ink' : ''}`}
+          className="btn w-12 px-0"
           onClick={() => onChange(preset)}
         >
           {preset}

@@ -16,7 +16,7 @@ export function Choice<T extends string>({
         <button
           key={option}
           aria-pressed={value === option}
-          className={`btn px-1 ${value === option ? 'border-2 border-ink' : ''}`}
+          className="btn px-1"
           onClick={() => onChange(option)}
         >
           {text}

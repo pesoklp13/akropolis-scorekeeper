@@ -14,7 +14,7 @@ import { NoGame } from './NotFound'
 
 /** Marks who won. There are no scores. */
 export function WinnerScreen() {
-  const { data, dispatch, confirm, notify } = useApp()
+  const { data, dispatch, notify } = useApp()
   const [changing, setChanging] = useState(false)
   const draft = data.winnerDraft
   if (!draft) return <NoGame />
@@ -32,17 +32,6 @@ export function WinnerScreen() {
     dispatch({ type: 'startWinner', id: newId(), playerIds, teams, title, setId, now })
     window.scrollTo(0, 0)
     notify('Game saved. New game started.')
-  }
-  const discard = async () => {
-    const yes = await confirm({
-      title: 'Discard this game?',
-      body: 'Nothing is added to the history.',
-      action: 'Discard game',
-      danger: true,
-    })
-    if (!yes) return
-    navigate(setId ? `/set/${setId}` : '/', { replace: true })
-    dispatch({ type: 'discardWinner' })
   }
 
   return (
@@ -88,9 +77,6 @@ export function WinnerScreen() {
           />
         </TeamScope>
       )}
-      <button className="btn btn-danger w-full" onClick={discard}>
-        Discard game
-      </button>
       <Footer>
         <button className="btn flex-1" disabled={winnerIds.length === 0} onClick={saveAndReplay}>
           {setId ? 'Save, next game' : 'Save and play again'}

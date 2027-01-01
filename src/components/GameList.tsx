@@ -42,7 +42,7 @@ export function SetList({ sets }: { sets: GameSet[] }) {
   )
 }
 
-export function GameList({ games }: { games: ScoredGame[] }) {
+export function GameList({ games, named = true }: { games: ScoredGame[]; named?: boolean }) {
   const { playerById } = useApp()
   return (
     <ul className="slab divide-y divide-line">
@@ -62,12 +62,12 @@ export function GameList({ games }: { games: ScoredGame[] }) {
               <span className="mt-0.5 block text-ink-soft">
                 {sideResults(game).map((r) => `${nameOf(r.playerId)} ${formatTotal(kindOf(game), r.total)}`.trim()).join(', ')}
               </span>
-              <span
-                className={`mt-1 flex items-center gap-1.5 text-sm font-semibold ${KIND_COLORS[kindOf(game)]}`}
-              >
-                <span className="h-4.5 w-2 bg-current" aria-hidden="true" />
-                {gameName(game)}
-              </span>
+              {named && (
+                <span className={`mt-1 flex items-center gap-1.5 text-sm font-semibold ${KIND_COLORS[kindOf(game)]}`}>
+                  <span className="h-4.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
+                  {gameName(game)}
+                </span>
+              )}
             </a>
           </li>
         )

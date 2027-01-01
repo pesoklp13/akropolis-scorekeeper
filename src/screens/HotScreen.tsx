@@ -153,7 +153,7 @@ function EditRaces({ draft }: { draft: HotDraft }) {
 }
 
 function DraftResults({ draft }: { draft: HotDraft }) {
-  const { dispatch, playerById, confirm, notify } = useApp()
+  const { dispatch, playerById, notify } = useApp()
   const { id, playerIds, mode, races } = draft
   const results = rankHot(playerIds, mode, races)
 
@@ -169,17 +169,6 @@ function DraftResults({ draft }: { draft: HotDraft }) {
     window.scrollTo(0, 0)
     notify('Game saved. New game started.')
   }
-  const discard = async () => {
-    const yes = await confirm({
-      title: 'Discard this game?',
-      body: 'Its bets and scores are deleted and nothing is added to the history.',
-      action: 'Discard game',
-      danger: true,
-    })
-    if (!yes) return
-    navigate('/', { replace: true })
-    dispatch({ type: 'discardHot' })
-  }
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
@@ -192,9 +181,6 @@ function DraftResults({ draft }: { draft: HotDraft }) {
         <ShareButton
           text={shareTotalsText('hot', results, (pid) => playerById(pid).name, new Date().toISOString())}
         />
-        <button className="btn btn-danger sm:col-span-2" onClick={discard}>
-          Discard game
-        </button>
       </div>
       <Footer>
         <button className="btn flex-1" onClick={() => navigate('/hot/edit')}>

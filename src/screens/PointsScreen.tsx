@@ -215,7 +215,7 @@ function EditRound({ draft, index }: { draft: PointsDraft; index: number }) {
 }
 
 function DraftResults({ draft }: { draft: PointsDraft }) {
-  const { dispatch, playerById, confirm, notify } = useApp()
+  const { dispatch, playerById, notify } = useApp()
   const { id, rounds, parts, best, setId, teams } = draft
   const playerIds = sidesOf(draft)
   const title = draft.title.trim()
@@ -232,17 +232,6 @@ function DraftResults({ draft }: { draft: PointsDraft }) {
     dispatch({ type: 'startPoints', id: newId(), playerIds: draft.playerIds, teams, rules: { ...rulesOf(draft), title }, setId, now })
     navigate('/points', { replace: true })
     notify('Game saved. New game started.')
-  }
-  const discard = async () => {
-    const yes = await confirm({
-      title: 'Discard this game?',
-      body: 'Its scores are deleted and nothing is added to the history.',
-      action: 'Discard game',
-      danger: true,
-    })
-    if (!yes) return
-    navigate(setId ? `/set/${setId}` : '/', { replace: true })
-    dispatch({ type: 'discardPoints' })
   }
 
   return (
@@ -271,9 +260,6 @@ function DraftResults({ draft }: { draft: PointsDraft }) {
             partScores(draft),
           )}
         />
-        <button className="btn btn-danger sm:col-span-2" onClick={discard}>
-          Discard game
-        </button>
       </div>
       <Footer>
         <button className="btn flex-1" onClick={() => navigate('/points')}>
