@@ -782,6 +782,7 @@ export const SK = {
   'Nobody else can see them, including the person who runs this app.': 'Nikto iný ich nevidí, ani prevádzkovateľ tejto aplikácie.',
   'What the hosting service sees': 'Čo vidí hostingová služba',
   'The app is delivered by GitHub Pages, a service of GitHub, Inc. Like any web host, GitHub records the IP address of visitors, for security. This relies on the legitimate interest in running the app safely. Read the <a>GitHub privacy statement</a>, which also covers transfers outside the EU and how long records are kept.': 'Aplikáciu doručuje GitHub Pages, služba spoločnosti GitHub, Inc. Ako každý webhosting, aj GitHub z bezpečnostných dôvodov zaznamenáva IP adresy návštevníkov. Právnym základom je oprávnený záujem na bezpečnej prevádzke aplikácie. Prečítaj si <a>vyhlásenie GitHubu o ochrane súkromia</a>, ktoré opisuje aj prenos údajov mimo EÚ a dobu uchovávania záznamov.',
+  'On the way, visits pass through Cloudflare, Inc., which also sees the IP address. It delivers the app and protects it from attacks. Read the <a>Cloudflare privacy policy</a>.': 'Návštevy cestou prechádzajú cez Cloudflare, Inc., ktorá tiež vidí IP adresu. Aplikáciu doručuje a chráni pred útokmi. Prečítaj si <a>zásady ochrany súkromia Cloudflare</a>.',
   'When you share': 'Keď niečo zdieľaš',
   'Results and backups leave your device only when you send them. They contain the names of the players.': 'Výsledky a zálohy opustia tvoje zariadenie, iba keď ich pošleš. Obsahujú mená hráčov.',
   'How to delete it': 'Ako údaje vymazať',
