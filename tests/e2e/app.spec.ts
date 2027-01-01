@@ -48,6 +48,20 @@ test('scores, saves once and keeps the game after a reload', async ({ page }) =>
   await expect(page.getByText('Anna 28, Ben 13')).toBeVisible()
 })
 
+test('shows a picture of what counts for every district and the stones', async ({ page }) => {
+  await startGame(page)
+  for (const name of ['Houses', 'Markets', 'Barracks', 'Temples', 'Gardens', 'Stones']) {
+    await expect(page.getByRole('heading', { name })).toBeVisible()
+    await expect(page.getByTestId('what-counts')).toBeVisible()
+    await expectNoSidewaysScroll(page)
+    await next(page)
+  }
+  await expect(page.getByTestId('what-counts')).toHaveCount(0)
+  await page.getByRole('button', { name: 'All scores' }).click()
+  await expect(page.getByTestId('what-counts')).toHaveCount(6)
+  await expectNoSidewaysScroll(page)
+})
+
 test('resumes an unfinished game after a reload', async ({ page }) => {
   await startGame(page)
   await page.getByLabel('Anna Houses plaza stars', { exact: true }).fill('2')

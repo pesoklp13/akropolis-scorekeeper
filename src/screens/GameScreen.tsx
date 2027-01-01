@@ -1,5 +1,6 @@
 import { CategoryEntry } from '../components/CategoryEntry'
 import { Colonnade } from '../components/Colonnade'
+import { CountingPicture } from '../components/CountingPicture'
 import { Icon } from '../components/icons'
 import { PlayerPicker } from '../components/PlayerPicker'
 import { Results } from '../components/Results'
@@ -73,7 +74,7 @@ function Wizard({ draft }: { draft: GameDraft }) {
     <div className="mx-auto max-w-3xl">
       <Colonnade current={step} onSelect={goTo} />
       <header className={`cat-${id} mt-3 mb-3 flex items-center gap-3 rounded-md bg-(--cat) p-3 text-(--on-cat)`}>
-        <Icon name={id} className="size-10" />
+        {id === 'players' || id === 'results' ? <Icon name={id} className="size-10" /> : <CountingPicture id={id} />}
         <div className="min-w-0 flex-1">
           <h1 className="leading-none">{name}</h1>
           <p className="mt-1 leading-snug">

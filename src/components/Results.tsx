@@ -1,7 +1,7 @@
 import { CATEGORIES } from '../domain/categories'
 import { joinNames, plural } from '../domain/format'
 import { winnersOf, wonOnStones } from '../domain/scoring'
-import { CATEGORY_IDS, type GameInputs, type PlayerResult, type ScoredGame } from '../domain/types'
+import { CATEGORY_IDS, type CategoryId, type GameInputs, type PlayerResult, type ScoredGame } from '../domain/types'
 import { useApp } from '../state/context'
 import { Avatar } from './Avatar'
 import { Icon } from './icons'
@@ -45,7 +45,7 @@ export function Results({ playerIds, inputs, results }: Props) {
           </thead>
           <tbody>
             {CATEGORY_IDS.map((category) => (
-              <tr key={category} className="border-b border-line">
+              <tr key={category} className={`cat-${category} border-b border-line bg-(--cat)/12`}>
                 <RowHead id={category} name={CATEGORIES[category].name} />
                 {playerIds.map((id) => {
                   const input = inputs[id].categories[category]
@@ -60,7 +60,7 @@ export function Results({ playerIds, inputs, results }: Props) {
                 })}
               </tr>
             ))}
-            <tr className="border-b border-line">
+            <tr className="cat-stones border-b border-line bg-(--cat)/12">
               <RowHead id="stones" name="Stones" />
               {playerIds.map((id) => (
                 <td key={id} className="num p-2 text-xl">
@@ -130,11 +130,11 @@ export function Ranking({ results }: { results: ScoredGame['results'] }) {
 
 const resultOf = (results: PlayerResult[], id: string) => results.find((r) => r.playerId === id)!
 
-function RowHead({ id, name }: { id: string; name: string }) {
+function RowHead({ id, name }: { id: CategoryId | 'stones'; name: string }) {
   return (
-    <th scope="row" className={`cat-${id} p-2 pl-3 text-left font-normal`}>
+    <th scope="row" className="bg-(--cat) p-2 pl-3 text-left font-semibold text-(--on-cat)">
       <span className="flex items-center gap-2">
-        <span className="h-6 w-2 bg-(--cat)" aria-hidden="true" />
+        <Icon name={id} className="size-5" />
         {name}
       </span>
     </th>

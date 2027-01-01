@@ -3,6 +3,7 @@ import { CATEGORIES } from '../domain/categories'
 import { categoryScore, heightWeightedValue } from '../domain/scoring'
 import { MAX_ENTRY, MAX_LEVELS, type CategoryId, type CategoryInput, type Player } from '../domain/types'
 import { Avatar } from './Avatar'
+import { DistrictToken } from './DistrictToken'
 import { NumberField } from './NumberField'
 
 export const MAX_STARS = 99
@@ -21,7 +22,7 @@ export function CategoryEntry({ player, category, input, onChange }: Props) {
   const score = categoryScore(input)
   const noStars = !input.stars && !!input.value
   return (
-    <section className="slab p-3" aria-label={player.name}>
+    <section className={`slab cat-${category} border-l-8 border-l-(--cat) p-3`} aria-label={player.name}>
       <div className="mb-2 flex items-center gap-2">
         <Avatar player={player} />
         <h2 className="min-w-0 flex-1 font-sans text-lg">{player.name}</h2>
@@ -33,13 +34,16 @@ export function CategoryEntry({ player, category, input, onChange }: Props) {
         >
           By level
         </button>
-        <output className="num min-w-10 text-right text-3xl leading-none" aria-label={`${player.name} ${name} points`}>
+        <output className="num min-w-14 rounded-md bg-(--cat) px-2 pt-1.5 pb-1 text-center text-3xl leading-none text-(--on-cat)" aria-label={`${player.name} ${name} points`}>
           {score}
         </output>
       </div>
       <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-x-1.5">
         <div>
-          <p className="mb-1 text-sm text-ink-soft">Plaza stars</p>
+          <p className="mb-1 flex items-center gap-1.5 text-sm leading-tight">
+            <DistrictToken id={category} plaza />
+            Plaza stars
+          </p>
           <NumberField
             stepper
             max={MAX_STARS}
@@ -52,7 +56,10 @@ export function CategoryEntry({ player, category, input, onChange }: Props) {
           ×
         </span>
         <div>
-          <p className="mb-1 text-sm text-ink-soft">District value</p>
+          <p className="mb-1 flex items-center gap-1.5 text-sm leading-tight">
+            <DistrictToken id={category} />
+            District value
+          </p>
           <NumberField
             stepper
             label={`${player.name} ${name} district value`}
