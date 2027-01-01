@@ -303,9 +303,12 @@ export interface LibraryTop {
 }
 
 export type Theme = 'system' | 'light' | 'dark'
+export type Language = 'en' | 'sk'
 
 export interface Preferences {
   theme: Theme
+  /** `null` follows the device. */
+  language: Language | null
   lastPlayerIds: string[]
   lastBerePlayerIds: string[]
   lastHotPlayerIds: string[]

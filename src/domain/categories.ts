@@ -1,4 +1,5 @@
 import { CATEGORY_IDS, type CategoryId } from './types'
+import { lazy, t } from '../i18n'
 
 export interface CategoryInfo {
   name: string
@@ -7,7 +8,7 @@ export interface CategoryInfo {
   hint?: string
 }
 
-export const CATEGORIES: Record<CategoryId, CategoryInfo> = {
+export const CATEGORIES: Record<CategoryId, CategoryInfo> = lazy({
   houses: {
     name: 'Houses',
     rule: 'Count only the largest connected group of houses.',
@@ -17,15 +18,15 @@ export const CATEGORIES: Record<CategoryId, CategoryInfo> = {
   barracks: { name: 'Barracks', rule: 'Count barracks on the edge of the city.' },
   temples: { name: 'Temples', rule: 'Count temples that are completely surrounded.' },
   gardens: { name: 'Gardens', rule: 'Count every garden. There is no placement condition.' },
-}
+})
 
-export const STONES = { name: 'Stones', rule: 'Each stone left in your supply is worth 1 point.' }
+export const STONES = lazy({ name: 'Stones', rule: 'Each stone left in your supply is worth 1 point.' })
 
 export type StepId = 'players' | CategoryId | 'stones' | 'results'
 
 export const STEPS: { id: StepId; name: string }[] = [
-  { id: 'players', name: 'Players' },
-  ...CATEGORY_IDS.map((id) => ({ id, name: CATEGORIES[id].name })),
-  { id: 'stones', name: STONES.name },
-  { id: 'results', name: 'Results' },
+  { id: 'players', get name() { return t('Players') } },
+  ...CATEGORY_IDS.map((id) => ({ id, get name() { return CATEGORIES[id].name } })),
+  { id: 'stones', get name() { return STONES.name } },
+  { id: 'results', get name() { return t('Results') } },
 ]

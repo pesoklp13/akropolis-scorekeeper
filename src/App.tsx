@@ -30,8 +30,9 @@ import { useApp } from './state/context'
 import { decodePart, gamePath, navigate, usePath } from './state/router'
 import { useDiscard } from './state/useDiscard'
 import { useScrollToTop } from './state/useScrollToTop'
+import { t, type Key } from './i18n'
 
-const TABS: { path: string; label: string; icon: IconName; sections: string[] }[] = [
+const TABS: { path: string; label: Key; icon: IconName; sections: string[] }[] = [
   { path: '/', label: 'Games', icon: 'games', sections: ['', 'games', 'g', 'new', 'add'] },
   { path: '/history', label: 'History', icon: 'history', sections: ['history'] },
   { path: '/stats', label: 'Statistics', icon: 'stats', sections: ['stats'] },
@@ -93,27 +94,27 @@ function Screen({ path }: { path: string }) {
 /** Where the arrow at the top leads. Nowhere from a tab. */
 function parentOf(path: string, data: LibraryData): { path: string; label: string } | null {
   const [section, id, action] = path.split('/').slice(1)
-  const games = { path: '/', label: 'Games' }
+  const games = { path: '/', label: t('Games') }
   switch (section) {
     case 'games':
     case 'g':
     case 'add':
     case 'set':
     case 'settings':
-      return section === 'settings' && id ? { path: '/settings', label: 'Settings' } : games
+      return section === 'settings' && id ? { path: '/settings', label: t('Settings') } : games
     case 'new': {
       const item = id && id !== 'set' ? findItem(data, decodePart(id)) : undefined
       return item ? { path: gamePath(item.key), label: item.title } : games
     }
     case 'history':
-      if (action) return { path: `/history/${id}`, label: 'Result' }
-      return id ? { path: '/history', label: 'History' } : null
+      if (action) return { path: `/history/${id}`, label: t('Result') }
+      return id ? { path: '/history', label: t('History') } : null
     case 'stats':
-      return id && id !== 'game' ? { path: '/stats', label: 'Statistics' } : null
+      return id && id !== 'game' ? { path: '/stats', label: t('Statistics') } : null
     case 'privacy':
     case 'terms':
     case 'about':
-      return { path: '/settings', label: 'Settings' }
+      return { path: '/settings', label: t('Settings') }
     default:
       return section in SCORING ? games : null
   }
@@ -147,7 +148,7 @@ export function App() {
   const ignoreSecondTap = useIgnoreSecondTap(path)
 
   const settings = (className: string) => (
-    <a href="#/settings" aria-label="Settings" className={`size-11 items-center justify-center rounded-full ${className}`}>
+    <a href="#/settings" aria-label={t('Settings')} className={`size-11 items-center justify-center rounded-full ${className}`}>
       <Icon name="settings" />
     </a>
   )
@@ -155,7 +156,7 @@ export function App() {
     <div onClickCapture={ignoreSecondTap} className={`pt-[env(safe-area-inset-top)] ${focused ? '' : 'pb-28 md:pb-8'}`}>
       {!focused && (
         <header className="mx-auto hidden max-w-5xl items-center gap-2 px-4 pt-3 pb-2 md:flex">
-          <a href="#/" className="mr-auto flex min-h-12 items-center text-lg font-bold" aria-label="Game Scorecards, home">
+          <a href="#/" className="mr-auto flex min-h-12 items-center text-lg font-bold" aria-label={t('Game Scorecards, home')}>
             Game Scorecards
           </a>
           <Tabs section={section} className="flex gap-1" wide />
@@ -167,7 +168,7 @@ export function App() {
       <div className="relative mx-auto max-w-5xl px-4">
         {parent ? (
           <div className="-ml-2 flex items-center justify-between gap-3 pt-1">
-            <a href={`#${parent.path}`} aria-label={`Back to ${parent.label}`} className="flex min-h-12 min-w-0 items-center gap-1 pr-3 font-semibold">
+            <a href={`#${parent.path}`} aria-label={t('Back to {label}', { label: parent.label })} className="flex min-h-12 min-w-0 items-center gap-1 pr-3 font-semibold">
               <Icon name="back" className="size-5.5" />
               <span className="truncate">{parent.label}</span>
             </a>
@@ -175,9 +176,7 @@ export function App() {
               <button
                 className="link shrink-0 text-danger"
                 onClick={() => void discard(draft, () => navigate(draft.setId ? `/set/${draft.setId}` : '/', { replace: true }))}
-              >
-                Discard game
-              </button>
+              >{t('Discard game')}</button>
             )}
           </div>
         ) : (
@@ -201,7 +200,7 @@ export function App() {
 
 function Tabs({ section, className, wide = false }: { section: string; className: string; wide?: boolean }) {
   return (
-    <nav aria-label="Main" className={className}>
+    <nav aria-label={t('Main')} className={className}>
       {TABS.map((tab) => {
         const active = tab.sections.includes(section)
         return wide ? (
@@ -211,7 +210,7 @@ function Tabs({ section, className, wide = false }: { section: string; className
             aria-current={active ? 'page' : undefined}
             className={`flex min-h-12 items-center rounded-full px-4 font-semibold ${active ? 'bg-active' : ''}`}
           >
-            {tab.label}
+            {t(tab.label)}
           </a>
         ) : (
           <a
@@ -223,7 +222,7 @@ function Tabs({ section, className, wide = false }: { section: string; className
             <span className={`grid h-8 w-16 place-items-center rounded-full ${active ? 'bg-active' : ''}`}>
               <Icon name={tab.icon} className="size-5.5" />
             </span>
-            {tab.label}
+            {t(tab.label)}
           </a>
         )
       })}

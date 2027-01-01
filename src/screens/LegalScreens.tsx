@@ -11,6 +11,8 @@ import neohellenic from '../../node_modules/@fontsource/gfs-neohellenic/LICENSE?
 import react from '../../node_modules/react/LICENSE?raw'
 import tailwind from '../../node_modules/tailwindcss/LICENSE?raw'
 import workbox from '../../node_modules/workbox-window/LICENSE?raw'
+import { t } from '../i18n'
+import { T } from '../i18n/T'
 
 const LICENSES = [
   { name: 'React', license: 'MIT', text: react },
@@ -30,10 +32,10 @@ const CREDITS: [OwnKind, string][] = [
 
 export function LegalLinks() {
   return (
-    <nav aria-label="Legal" className="mt-8 flex flex-wrap justify-center gap-x-6 text-ink-soft">
-      <a href="#/privacy" className="link">Privacy</a>
-      <a href="#/terms" className="link">Terms</a>
-      <a href="#/about" className="link">About</a>
+    <nav aria-label={t('Legal')} className="mt-8 flex flex-wrap justify-center gap-x-6 text-ink-soft">
+      <a href="#/privacy" className="link">{t('Privacy')}</a>
+      <a href="#/terms" className="link">{t('Terms')}</a>
+      <a href="#/about" className="link">{t('About')}</a>
     </nav>
   )
 }
@@ -63,7 +65,7 @@ const Out = ({ href, children }: { href: string; children: ReactNode }) => (
   </a>
 )
 
-const Updated = () => <p className="text-ink-soft">Last updated {formatDate(LEGAL_DATE)}</p>
+const Updated = () => <p className="text-ink-soft">{t('Last updated {date}', { date: formatDate(LEGAL_DATE) })}</p>
 
 function Operator() {
   return (
@@ -77,8 +79,10 @@ function Operator() {
           <Out href={contactUrl}>{OPERATOR.email}</Out>
         ) : (
           <>
-            Get in touch through the <Out href={contactUrl}>public issue list</Out>. Don’t write personal details there,
-            because everyone can read it.
+            <T
+              text="Get in touch through the <a>public issue list</a>. Don’t write personal details there, because everyone can read it."
+              link={(text) => <Out href={contactUrl}>{text}</Out>}
+            />
           </>
         )}
       </p>
@@ -88,42 +92,41 @@ function Operator() {
 
 export function PrivacyScreen() {
   return (
-    <Page title="Privacy" intro="Your games stay on your device. There is no account, no advertising and no tracking.">
-      <Part title="What is saved on your device">
-        <p>
-          Player names, colors and symbols, your library, your games, scores and notes, and your settings. They are kept in
-          your browser’s storage until you delete them, because the app cannot work without them. That is why you see no
-          cookie banner. The app itself is saved too, so that it works offline.
-        </p>
-        <p>Nobody else can see them, including the person who runs this app.</p>
+    <Page title={t('Privacy')} intro={t('Your games stay on your device. There is no account, no advertising and no tracking.')}>
+      <Part title={t('What is saved on your device')}>
+        <p>{t('Player names, colors and symbols, your library, your games, scores and notes, and your settings. They are kept in your browser’s storage until you delete them, because the app cannot work without them. That is why you see no cookie banner. The app itself is saved too, so that it works offline.')}</p>
+        <p>{t('Nobody else can see them, including the person who runs this app.')}</p>
       </Part>
-      <Part title="What the hosting service sees">
+      <Part title={t('What the hosting service sees')}>
         <p>
-          The app is delivered by GitHub Pages, a service of GitHub, Inc. Like any web host, GitHub records the IP address of
-          visitors, for security. This relies on the legitimate interest in running the app safely. Read the{' '}
-          <Out href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">
-            GitHub privacy statement
-          </Out>
-          , which also covers transfers outside the EU and how long records are kept.
+          <T
+            text="The app is delivered by GitHub Pages, a service of GitHub, Inc. Like any web host, GitHub records the IP address of visitors, for security. This relies on the legitimate interest in running the app safely. Read the <a>GitHub privacy statement</a>, which also covers transfers outside the EU and how long records are kept."
+            link={(text) => (
+              <Out href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">{text}</Out>
+            )}
+          />
         </p>
       </Part>
-      <Part title="When you share">
-        <p>Results and backups leave your device only when you send them. They contain the names of the players.</p>
+      <Part title={t('When you share')}>
+        <p>{t('Results and backups leave your device only when you send them. They contain the names of the players.')}</p>
       </Part>
-      <Part title="How to delete it">
+      <Part title={t('How to delete it')}>
         <p>
-          Choose Delete all data in <a href="#/settings" className="text-action underline underline-offset-4">Settings</a>, or
-          clear this site’s data in your browser. Nobody can restore it without a backup.
+          <T
+            text="Choose Delete all data in <a>Settings</a>, or clear this site’s data in your browser. Nobody can restore it without a backup."
+            link={(text) => <a href="#/settings" className="text-action underline underline-offset-4">{text}</a>}
+          />
         </p>
       </Part>
-      <Part title="Your rights">
+      <Part title={t('Your rights')}>
         <p>
-          You can ask for access, correction or deletion, ask to limit processing or object to it, and complain to the{' '}
-          <Out href="https://dataprotection.gov.sk">Slovak data protection office</Out> (Úrad na ochranu osobných údajov SR).
-          Your games are only on your device, so you can change or delete them yourself.
+          <T
+            text="You can ask for access, correction or deletion, ask to limit processing or object to it, and complain to the <a>Slovak data protection office</a> (Úrad na ochranu osobných údajov SR). Your games are only on your device, so you can change or delete them yourself."
+            link={(text) => <Out href="https://dataprotection.gov.sk">{text}</Out>}
+          />
         </p>
       </Part>
-      <Part title="Who runs this app">
+      <Part title={t('Who runs this app')}>
         <Operator />
         <Updated />
       </Part>
@@ -133,34 +136,24 @@ export function PrivacyScreen() {
 
 export function TermsScreen() {
   return (
-    <Page title="Terms of use" intro="Free to use, for keeping score among friends.">
-      <Part title="Use at your own risk">
-        <p>
-          The app is provided as it is. It tries to count correctly, but the rules of your game always decide. Check the
-          result before you celebrate.
-        </p>
+    <Page title={t('Terms of use')} intro={t('Free to use, for keeping score among friends.')}>
+      <Part title={t('Use at your own risk')}>
+        <p>{t('The app is provided as it is. It tries to count correctly, but the rules of your game always decide. Check the result before you celebrate.')}</p>
       </Part>
-      <Part title="Your data is your responsibility">
-        <p>
-          Your games are saved only on your device. Save a backup if you want to keep them. Lost games cannot be recovered.
-        </p>
+      <Part title={t('Your data is your responsibility')}>
+        <p>{t('Your games are saved only on your device. Save a backup if you want to keep them. Lost games cannot be recovered.')}</p>
       </Part>
-      <Part title="Names of other players">
-        <p>Ask people before you share results with their names.</p>
+      <Part title={t('Names of other players')}>
+        <p>{t('Ask people before you share results with their names.')}</p>
       </Part>
-      <Part title="Not an official app">
-        <p>
-          Game names and trademarks belong to their owners. This app is not made, endorsed or sponsored by any publisher. Its
-          pictures are drawn for the app.
-        </p>
+      <Part title={t('Not an official app')}>
+        <p>{t('Game names and trademarks belong to their owners. This app is not made, endorsed or sponsored by any publisher. Its pictures are drawn for the app.')}</p>
       </Part>
-      <Part title="Changes">
-        <p>
-          The app and these terms may change, and the app may stop being offered. The current terms are always on this page.
-        </p>
+      <Part title={t('Changes')}>
+        <p>{t('The app and these terms may change, and the app may stop being offered. The current terms are always on this page.')}</p>
       </Part>
-      <Part title="The law">
-        <p>Slovak law applies. Nothing here limits the rights you have by law.</p>
+      <Part title={t('The law')}>
+        <p>{t('Slovak law applies. Nothing here limits the rights you have by law.')}</p>
         <Updated />
       </Part>
     </Page>
@@ -170,43 +163,40 @@ export function TermsScreen() {
 export function AboutScreen() {
   const [shown, setShown] = useState<(typeof LICENSES)[number] | null>(null)
   return (
-    <Page title="About" intro="Game Scorecards is an unofficial scorekeeper for board games.">
-      <Part title="Who makes it">
+    <Page title={t('About')} intro={t('Game Scorecards is an unofficial scorekeeper for board games.')}>
+      <Part title={t('Who makes it')}>
         <Operator />
-        <p>
-          The code is open source under the MIT license. <Out href={OPERATOR.repository}>See it on GitHub</Out>
+        <p>{t('The code is open source under the MIT license.')}{' '}<Out href={OPERATOR.repository}>{t('See it on GitHub')}</Out>
         </p>
       </Part>
-      <Part title="The games">
-        <p className="text-ink-soft">None of their designers or publishers is affiliated with this app.</p>
+      <Part title={t('The games')}>
+        <p className="text-ink-soft">{t('None of their designers or publishers is affiliated with this app.')}</p>
         <ul>
           {CREDITS.map(([kind, people]) => (
             <li key={kind} className="flex items-center gap-3 border-t border-line py-2">
               <Cover game={{ key: kind, title: GAME_NAMES[kind] }} className="size-11 rounded-lg" />
               <span>
-                <span className="block font-semibold">{kind === 'bere' ? '6 bere (6 nimmt!)' : GAME_NAMES[kind]}</span>
+                <span className="block font-semibold">{kind === 'bere' ? `${GAME_NAMES.bere} (6 nimmt!)` : GAME_NAMES[kind]}</span>
                 <span className="block text-sm text-ink-soft">{people}</span>
               </span>
             </li>
           ))}
         </ul>
       </Part>
-      <RowGroup title="Open source licenses">
+      <RowGroup title={t('Open source licenses')}>
         {LICENSES.map((item) => (
           <Row key={item.name} label={item.name} hint={item.license} onClick={() => setShown(item)} />
         ))}
       </RowGroup>
-      <Part title="Thank you">
-        <p>To everyone who designs and makes the games.</p>
+      <Part title={t('Thank you')}>
+        <p>{t('To everyone who designs and makes the games.')}</p>
       </Part>
       {shown && (
         <Dialog title={shown.name} onClose={() => setShown(null)}>
           <p className="max-h-[55vh] overflow-y-auto text-sm whitespace-pre-wrap" tabIndex={0}>
             {shown.text}
           </p>
-          <button className="btn mt-4 w-full" onClick={() => setShown(null)}>
-            Close
-          </button>
+          <button className="btn mt-4 w-full" onClick={() => setShown(null)}>{t('Close')}</button>
         </Dialog>
       )}
     </Page>

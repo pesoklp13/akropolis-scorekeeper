@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { DEFAULT_BERE_LIMIT, MAX_ENTRY } from '../domain/types'
+import { t } from '../i18n'
 
 const BERE_PRESETS = [DEFAULT_BERE_LIMIT, 66, 100]
 
@@ -25,7 +26,7 @@ export function LimitField({
         <button
           type="button"
           className={`${button} rounded-l-md`}
-          aria-label="Decrease points that end the game"
+          aria-label={t('Decrease points that end the game')}
           disabled={value <= 1}
           onClick={() => change(value - 1)}
         >
@@ -37,7 +38,7 @@ export function LimitField({
           pattern="[0-9]*"
           autoComplete="off"
           enterKeyHint="done"
-          aria-label="Points that end the game"
+          aria-label={t('Points that end the game')}
           value={typed ?? value}
           onFocus={(event) => event.target.select()}
           onChange={(event) => setTyped(event.target.value.replace(/\D/g, ''))}
@@ -51,7 +52,7 @@ export function LimitField({
         <button
           type="button"
           className={`${button} rounded-r-md`}
-          aria-label="Increase points that end the game"
+          aria-label={t('Increase points that end the game')}
           disabled={value >= max}
           onClick={() => change(value + 1)}
         >
@@ -62,7 +63,7 @@ export function LimitField({
         <button
           key={preset}
           type="button"
-          aria-label={`${preset} points`}
+          aria-label={t('{preset} points', { preset })}
           aria-pressed={value === preset}
           className="btn w-12 px-0"
           onClick={() => onChange(preset)}

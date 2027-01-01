@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { formatDate, plural } from '../domain/format'
+import { formatDate } from '../domain/format'
 import type { GamePoint } from '../domain/stats'
+import { t } from '../i18n'
 
 const WIDTH = 340
 const HEIGHT = 170
@@ -36,16 +37,14 @@ export function ProgressionChart({ points }: { points: GamePoint[] }) {
     <figure>
       <figcaption className="mb-1" aria-live="polite">
         <span className="num text-2xl">{active.total}</span>{' '}
-        <span className="text-ink-soft">
-          {formatDate(active.completedAt)}, {active.field}, rank {active.rank}
-        </span>
+        <span className="text-ink-soft">{t('{date}, {field}, rank {rank}', { date: formatDate(active.completedAt), field: active.field, rank: active.rank })}</span>
       </figcaption>
       <svg
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         className="w-full max-w-xl touch-pan-y text-ink"
         role="group"
         tabIndex={0}
-        aria-label={`Total score over ${plural(points.length, 'game')}. Use the arrow keys to move between games.`}
+        aria-label={t('Total score over {n:game}. Use the arrow keys to move between games.', { n: points.length })}
         onPointerDown={pick}
         onPointerMove={pick}
         onKeyDown={(event) => {
@@ -75,10 +74,10 @@ export function ProgressionChart({ points }: { points: GamePoint[] }) {
           points.map((p, i) => <circle key={p.gameId} cx={x(i)} cy={y(p.total)} r="2.5" fill="currentColor" />)}
         <circle cx={x(index)} cy={y(active.total)} r="5" fill="currentColor" className="stroke-slab" strokeWidth="2" />
         <text x={PAD.left} y={HEIGHT - 6} className="fill-ink-soft text-[11px]">
-          {points.length > 1 ? 'First game' : ''}
+          {points.length > 1 ? t('First game') : ''}
         </text>
         <text x={WIDTH - PAD.right} y={HEIGHT - 6} textAnchor="end" className="fill-ink-soft text-[11px]">
-          {points.length > 1 ? 'Latest game' : ''}
+          {points.length > 1 ? t('Latest game') : ''}
         </text>
       </svg>
     </figure>

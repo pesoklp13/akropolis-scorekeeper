@@ -4,7 +4,7 @@ import { Icon } from '../components/icons'
 import { GameRows, GameShelf } from '../components/LibraryGames'
 import { SetProgress } from '../components/SetLink'
 import { UnfinishedGames } from '../components/UnfinishedGames'
-import { formatDate, joinFewNames, plural } from '../domain/format'
+import { formatDate, joinFewNames } from '../domain/format'
 import { byNewest } from '../domain/games'
 import { allGames, GAME_NAMES, gameName, kindOf, titleOf } from '../domain/kinds'
 import { favoritesOf, letterOf, LETTERS, libraryOf, recentOf, searchLibrary, titleKey, type LibraryItem } from '../domain/library'
@@ -13,6 +13,7 @@ import type { LibraryTop } from '../domain/types'
 import { useApp } from '../state/context'
 import { sideNamer } from '../state/TeamScope'
 import { forgetPlace } from './AllGamesScreen'
+import { choices, t } from '../i18n'
 
 /** A library this small is shown as a list right away. */
 const SHORT_LIBRARY = 12
@@ -28,13 +29,13 @@ export function HomeScreen() {
   return (
     <div className="grid grid-cols-1 gap-5 md:grid-cols-[minmax(0,1fr)_18rem] md:grid-rows-[auto_1fr] md:gap-x-8">
       <div>
-        <h1 className="mb-4 pr-14 md:pr-0 md:text-3xl">What are we playing?</h1>
+        <h1 className="mb-4 pr-14 md:pr-0 md:text-3xl">{t('What are we playing?')}</h1>
         <div className="relative text-[#1d1528]">
           <Icon name="search" className="pointer-events-none absolute top-4 left-4 size-6" />
           <input
             type="search"
-            aria-label="Search your games"
-            placeholder={`Search ${plural(items.length, 'game')}`}
+            aria-label={t('Search your games')}
+            placeholder={t('Search {n:game}', { n: items.length })}
             autoComplete="off"
             enterKeyHint="search"
             maxLength={80}
@@ -43,7 +44,7 @@ export function HomeScreen() {
             className="h-14 w-full rounded-2xl border-2 border-transparent bg-white px-13 text-lg placeholder:text-[#5f5170] [&::-webkit-search-cancel-button]:hidden [:root[data-theme=light]_&]:border-field-line"
           />
           {query && (
-            <button aria-label="Clear search" className="absolute top-1.5 right-1.5 size-11 text-3xl leading-none" onClick={() => setQuery('')}>
+            <button aria-label={t('Clear search')} className="absolute top-1.5 right-1.5 size-11 text-3xl leading-none" onClick={() => setQuery('')}>
               ×
             </button>
           )}
@@ -66,17 +67,15 @@ function Found({ items, query }: { items: LibraryItem[]; query: string }) {
   const title = query.trim()
   return (
     <section className="space-y-3">
-      <p aria-live="polite" className="text-ink-soft">
-        {plural(found.length, 'game')} found
-      </p>
-      <GameRows items={found} label="Games found" />
+      <p aria-live="polite" className="text-ink-soft">{t('{n:game} found', { n: found.length })}</p>
+      <GameRows items={found} label={t('Games found')} />
       {!found.some((item) => item.key === titleKey(title)) && (
         <a
           href={`#/add/${encodeURIComponent(title)}`}
           className="flex min-h-14 items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-field-line px-3 text-center font-semibold"
         >
           <Icon name="plus" className="size-5" />
-          <span className="min-w-0">Add “{title}” as a new game</span>
+          <span className="min-w-0">{t('Add “{title}” as a new game', { title })}</span>
         </a>
       )}
     </section>
@@ -90,29 +89,21 @@ function Browse({ items }: { items: LibraryItem[] }) {
       <Top items={items} />
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-3">
-          <h2>All {plural(items.length, 'game')}</h2>
+          <h2>{t('All {n:game}', { n: items.length })}</h2>
           {short ? (
-            <a href="#/add" className="link">
-              Add games
-            </a>
+            <a href="#/add" className="link">{t('Add games')}</a>
           ) : (
-            <a href="#/games" className="link text-ink-soft">
-              See the list
-            </a>
+            <a href="#/games" className="link text-ink-soft">{t('See the list')}</a>
           )}
         </div>
-        {short ? <GameRows items={items} label="All games" /> : <Letters items={items} />}
+        {short ? <GameRows items={items} label={t('All games')} /> : <Letters items={items} />}
       </section>
       <section className="space-y-2">
-        <h2>Just keep score</h2>
-        <p className="text-ink-soft">For any game, without adding it to the library.</p>
+        <h2>{t('Just keep score')}</h2>
+        <p className="text-ink-soft">{t('For any game, without adding it to the library.')}</p>
         <div className="grid grid-cols-2 gap-2">
-          <a href="#/new/points" className="btn">
-            Count points
-          </a>
-          <a href="#/new/winner" className="btn">
-            Mark the winner
-          </a>
+          <a href="#/new/points" className="btn">{t('Count points')}</a>
+          <a href="#/new/winner" className="btn">{t('Mark the winner')}</a>
         </div>
       </section>
     </>
@@ -130,7 +121,7 @@ function Letters({ items }: { items: LibraryItem[] }) {
           <a
             key={letter}
             href={`#/games/${letter}`}
-            aria-label={letter === LETTERS[0] ? 'Games starting with a number' : `Games starting with ${letter}`}
+            aria-label={letter === LETTERS[0] ? t('Games starting with a number') : t('Games starting with {letter}', { letter })}
             className={`${tile} bg-slab ${letter.length > 1 ? 'text-sm' : ''}`}
           >
             {letter}
@@ -141,17 +132,17 @@ function Letters({ items }: { items: LibraryItem[] }) {
           </span>
         ),
       )}
-      <a href="#/add" aria-label="Add games" className={`${tile} bg-action text-on-action`}>
+      <a href="#/add" aria-label={t('Add games')} className={`${tile} bg-action text-on-action`}>
         <Icon name="plus" className="size-5.5" />
       </a>
     </div>
   )
 }
 
-const TABS = [
+const TABS = choices([
   ['favorites', 'Favorites'],
   ['recent', 'Recent'],
-] as const
+])
 
 /** Favorites and recent games. Settings decide which of them are here. */
 function Top({ items }: { items: LibraryItem[] }) {
@@ -179,17 +170,15 @@ function Top({ items }: { items: LibraryItem[] }) {
             </button>
           ))
         ) : (
-          <h2>{tab === 'favorites' ? 'Favorites' : 'Recent'}</h2>
+          <h2>{tab === 'favorites' ? t('Favorites') : t('Recent')}</h2>
         )}
-        <a href="#/settings/top" aria-label="Change what the top shows" className="link ml-auto text-ink-soft">
-          Change
-        </a>
+        <a href="#/settings/top" aria-label={t('Change what the top shows')} className="link ml-auto text-ink-soft">{t('Change')}</a>
       </div>
       {shown.length > 0 ? (
-        <GameShelf key={tab} items={shown} recent={tab === 'recent'} label={tab === 'favorites' ? 'Favorites' : 'Recent games'} />
+        <GameShelf key={tab} items={shown} recent={tab === 'recent'} label={tab === 'favorites' ? t('Favorites') : t('Recent games')} />
       ) : (
         <p className="slab p-4 text-ink-soft">
-          {tab === 'favorites' ? 'No favorites yet. Find a game and tap its star.' : 'Games you finish appear here.'}
+          {tab === 'favorites' ? t('No favorites yet. Find a game and tap its star.') : t('Games you finish appear here.')}
         </p>
       )}
     </section>
@@ -203,17 +192,15 @@ function LastResults() {
   if (games.length === 0) return null
   return (
     <section className="hidden md:block">
-      <h2 className="mb-2">Last results</h2>
-      <ul aria-label="Last results">
+      <h2 className="mb-2">{t('Last results')}</h2>
+      <ul aria-label={t('Last results')}>
         {games.map((game) => (
           <li key={game.id} className="border-t border-line">
             <a href={`#/history/${game.id}`} className="flex items-center gap-3 py-2">
               <Cover game={{ key: titleKey(titleOf(game)) || kindOf(game), title: gameName(game) || GAME_NAMES[kindOf(game)] }} className="size-12 rounded-lg" />
               <span className="min-w-0">
                 <span className="block leading-snug font-semibold">{gameName(game)}</span>
-                <span className="block text-sm text-ink-soft">
-                  {joinFewNames(winningSides(game).map(sideNamer(playerById, teamsOf(game))))} won, {formatDate(game.completedAt)}
-                </span>
+                <span className="block text-sm text-ink-soft">{t('{names} won, {date}', { names: joinFewNames(winningSides(game).map(sideNamer(playerById, teamsOf(game)))), date: formatDate(game.completedAt) })}</span>
               </span>
             </a>
           </li>

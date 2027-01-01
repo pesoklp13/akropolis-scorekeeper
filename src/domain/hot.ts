@@ -11,24 +11,25 @@ import {
   type HotRace,
   type Mascot,
 } from './types'
+import { lazy, t } from '../i18n'
 
 /** Shared pots without tickets: what each finishing place and the side bet pay in total. */
 export const PLACE_POTS = [18, 12, 6]
 export const SIDE_POT = 18
 export const START_MONEY: Record<HotMode, number> = { tickets: 10, pots: 0 }
-export const PLACE_NAMES = ['1st', '2nd', '3rd', '4th']
+export const PLACE_NAMES = lazy(['1st', '2nd', '3rd', '4th'])
 
-export const BET_NAMES: Record<HotBet, string> = {
+export const BET_NAMES = lazy({
   gobbler: 'Gobbler',
   hurley: 'Hurley',
   dangle: 'Dangle',
   mum: 'Mum',
   yes: 'Yes',
   no: 'No',
-}
+})
 export const isSideBet = (bet: HotBet): bet is 'yes' | 'no' => bet === 'yes' || bet === 'no'
 /** For lists where a bare "Yes" would not say what it answers. */
-export const betName = (bet: HotBet) => (isSideBet(bet) ? `Side bet: ${BET_NAMES[bet]}` : BET_NAMES[bet])
+export const betName = (bet: HotBet) => (isSideBet(bet) ? t('Side bet: {bet}', { bet: BET_NAMES[bet] }) : BET_NAMES[bet])
 
 /** For example "Dangle ×2, Side bet: Yes". Empty when there are no bets. */
 export const betSummary = ({ picks, double }: HotBets): string =>

@@ -13,6 +13,7 @@ import { useApp } from '../state/context'
 import { navigate } from '../state/router'
 import { Footer } from './GameScreen'
 import { NoGame } from './NotFound'
+import { t } from '../i18n'
 
 /** `view` is what follows /bere: nothing, "results", or "round" with the round's number. */
 export function BereScreen({ view, round }: { view?: string; round?: string }) {
@@ -35,30 +36,28 @@ function Banner({ draft, title }: { draft: BereDraft; title: string }) {
         <Icon name="bere" className="size-10" />
         <div className="min-w-0 flex-1">
           <h1 className="leading-none">{title}</h1>
-          <p className="mt-1 leading-snug">Ends at {draft.limit}. Lowest wins.</p>
+          <p className="mt-1 leading-snug">{t('Ends at {limit}. Lowest wins.', { limit: draft.limit })}</p>
         </div>
         <button
           className="min-h-11 px-1 text-sm font-semibold underline underline-offset-4"
-          aria-label={changing ? 'Done changing the game' : 'Change the limit or players'}
+          aria-label={changing ? t('Done changing the game') : t('Change the limit or players')}
           aria-expanded={changing}
           onClick={() => setChanging(!changing)}
         >
-          {changing ? 'Done' : 'Change'}
+          {changing ? t('Done') : t('Change')}
         </button>
       </header>
       {changing && (
         <section className="slab p-3">
-          <h2 className="mb-2">Game ends at</h2>
+          <h2 className="mb-2">{t('Game ends at')}</h2>
           <LimitField value={draft.limit} onChange={(limit) => dispatch({ type: 'setBereLimit', limit })} />
-          <h2 className="mt-4">Players</h2>
-          <p className="mb-2 text-ink-soft">
-            Tap a player to take them out of this game. Their points come back if you add them again.
-          </p>
+          <h2 className="mt-4">{t('Players')}</h2>
+          <p className="mb-2 text-ink-soft">{t('Tap a player to take them out of this game. Their points come back if you add them again.')}</p>
           <PlayerPicker
             max={MAX_BERE_PLAYERS}
             selected={draft.playerIds}
             onChange={(playerIds) => {
-              if (playerIds.length < MIN_PLAYERS) notify(`A game needs at least ${MIN_PLAYERS} players`)
+              if (playerIds.length < MIN_PLAYERS) notify(t('A game needs at least {min} players', { min: MIN_PLAYERS }))
               else dispatch({ type: 'setBerePlayers', playerIds })
             }}
           />
@@ -88,11 +87,9 @@ function CurrentRound({ draft }: { draft: BereDraft }) {
 
   return (
     <div className="mx-auto max-w-3xl space-y-3">
-      <Banner draft={draft} title={over ? 'Game over' : `Round ${number}`} />
+      <Banner draft={draft} title={over ? t('Game over') : t('Round {number}', { number })} />
       {over ? (
-        <p className="slab p-3">
-          Someone has reached {limit} points. Raise the limit if you want to keep playing.
-        </p>
+        <p className="slab p-3">{t('Someone has reached {limit} points. Raise the limit if you want to keep playing.', { limit })}</p>
       ) : (
         <RoundEntry
           playerIds={playerIds}
@@ -105,23 +102,17 @@ function CurrentRound({ draft }: { draft: BereDraft }) {
       )}
       {rounds.length > 0 && (
         <>
-          <RoundTable title="Rounds so far" playerIds={playerIds} rounds={rounds} onSelect={editRound} />
-          <p className="text-sm text-ink-soft">Tap a round to correct it.</p>
+          <RoundTable title={t('Rounds so far')} playerIds={playerIds} rounds={rounds} onSelect={editRound} />
+          <p className="text-sm text-ink-soft">{t('Tap a round to correct it.')}</p>
         </>
       )}
       <Footer>
         {over ? (
-          <button className="btn btn-primary flex-1" onClick={() => navigate('/bere/results')}>
-            Results
-          </button>
+          <button className="btn btn-primary flex-1" onClick={() => navigate('/bere/results')}>{t('Results')}</button>
         ) : (
           <>
-            <button className="btn flex-1" disabled={blank && rounds.length === 0} onClick={endNow}>
-              End game now
-            </button>
-            <button className="btn btn-primary flex-1" disabled={blank} onClick={saveRound}>
-              Save round {number}
-            </button>
+            <button className="btn flex-1" disabled={blank && rounds.length === 0} onClick={endNow}>{t('End game now')}</button>
+            <button className="btn btn-primary flex-1" disabled={blank} onClick={saveRound}>{t('Save round {number}', { number })}</button>
           </>
         )}
       </Footer>
@@ -143,7 +134,7 @@ function EditRound({ draft, index }: { draft: BereDraft; index: number }) {
 
   return (
     <div className="mx-auto max-w-3xl space-y-3">
-      <Banner draft={draft} title={`Edit round ${number}`} />
+      <Banner draft={draft} title={t('Edit round {number}', { number })} />
       <RoundEntry
         playerIds={playerIds}
         otherRounds={rounds.toSpliced(index, 1)}
@@ -153,19 +144,15 @@ function EditRound({ draft, index }: { draft: BereDraft; index: number }) {
         onChange={(playerId, points) => setRound((current) => ({ ...current, [playerId]: points }))}
       />
       <RoundTable
-        title="Rounds so far"
+        title={t('Rounds so far')}
         playerIds={playerIds}
         rounds={rounds}
         selected={index}
         onSelect={editRound}
       />
       <Footer>
-        <button className="btn flex-1" onClick={() => navigate('/bere', { replace: true })}>
-          Cancel
-        </button>
-        <button className="btn btn-primary flex-1" onClick={update}>
-          Update round {number}
-        </button>
+        <button className="btn flex-1" onClick={() => navigate('/bere', { replace: true })}>{t('Cancel')}</button>
+        <button className="btn btn-primary flex-1" onClick={update}>{t('Update round {number}', { number })}</button>
       </Footer>
     </div>
   )
@@ -179,36 +166,30 @@ function DraftResults({ draft }: { draft: BereDraft }) {
   const save = () => {
     dispatch({ type: 'saveBere', now: new Date().toISOString() })
     navigate(`/history/${id}`, { replace: true })
-    notify('Game saved')
+    notify(t('Game saved'))
   }
   const saveAndReplay = () => {
     const now = new Date().toISOString()
     dispatch({ type: 'saveBere', now })
     dispatch({ type: 'startBere', id: newId(), playerIds, limit, now })
     navigate('/bere', { replace: true })
-    notify('Game saved. New game started.')
+    notify(t('Game saved. New game started.'))
   }
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <h1 className="sr-only">Results</h1>
+      <h1 className="sr-only">{t('Results')}</h1>
       <BereResults results={results} limit={limit} />
-      <RoundTable title="Rounds" playerIds={playerIds} rounds={rounds} onSelect={editRound} />
+      <RoundTable title={t('Rounds')} playerIds={playerIds} rounds={rounds} onSelect={editRound} />
       <div className="grid gap-2 sm:grid-cols-2">
-        <button className="btn" onClick={saveAndReplay}>
-          Save and play again
-        </button>
+        <button className="btn" onClick={saveAndReplay}>{t('Save and play again')}</button>
         <ShareButton
           text={shareTotalsText('bere', results, (pid) => playerById(pid).name, new Date().toISOString())}
         />
       </div>
       <Footer>
-        <button className="btn flex-1" onClick={() => navigate('/bere')}>
-          Edit rounds
-        </button>
-        <button className="btn btn-primary flex-1" onClick={save}>
-          Save game
-        </button>
+        <button className="btn flex-1" onClick={() => navigate('/bere')}>{t('Edit rounds')}</button>
+        <button className="btn btn-primary flex-1" onClick={save}>{t('Save game')}</button>
       </Footer>
     </div>
   )

@@ -18,6 +18,7 @@ import { shareNamer, TeamScope } from '../state/TeamScope'
 import { navigate } from '../state/router'
 import { Footer } from './GameScreen'
 import { NoGame } from './NotFound'
+import { t } from '../i18n'
 
 /** `view` is what follows /points: nothing, "results", or "round" with the round's number. */
 export function PointsScreen({ view, round }: { view?: string; round?: string }) {
@@ -52,17 +53,18 @@ function Banner({ draft, title }: { draft: PointsDraft; title: string }) {
           <h1 className="leading-none">{title}</h1>
           <p className="mt-1 leading-snug">
             {name && `${name}. `}
-            {parts && rounds.length < parts.length && `Part ${rounds.length + 1} of ${parts.length}. `}
-            {best === 'high' ? 'Highest' : 'Lowest'} wins.{limit !== null && ` Ends at ${limit}.`}
+            {parts && rounds.length < parts.length && `${t('Part {n} of {total}.', { n: rounds.length + 1, total: parts.length })} `}
+            {best === 'high' ? t('Highest wins.') : t('Lowest wins.')}
+            {limit !== null && ` ${t('Ends at {limit}.', { limit })}`}
           </p>
         </div>
         <button
           className="min-h-11 px-1 text-sm font-semibold underline underline-offset-4"
-          aria-label={changing ? 'Done changing the game' : 'Change the rules or players'}
+          aria-label={changing ? t('Done changing the game') : t('Change the rules or players')}
           aria-expanded={changing}
           onClick={() => setChanging(!changing)}
         >
-          {changing ? 'Done' : 'Change'}
+          {changing ? t('Done') : t('Change')}
         </button>
       </header>
       {changing && (
@@ -74,10 +76,11 @@ function Banner({ draft, title }: { draft: PointsDraft; title: string }) {
             onChange={(rules) => dispatch({ type: 'setPointsDraft', draft: { ...draft, ...rules } })}
           />
           <div>
-            <h2>Players</h2>
+            <h2>{t('Players')}</h2>
             <p className="mb-2 text-ink-soft">
-              Tap a player to take them out of this game.
-              {draft.teams ? ' Their team keeps its points.' : ' Their points come back if you add them again.'}
+              {draft.teams
+                ? t('Tap a player to take them out of this game. Their team keeps its points.')
+                : t('Tap a player to take them out of this game. Their points come back if you add them again.')}
             </p>
             <LineupPicker
               lineup={draft}
@@ -113,13 +116,13 @@ function CurrentRound({ draft }: { draft: PointsDraft }) {
 
   return (
     <div className="mx-auto max-w-3xl space-y-3">
-      <Banner draft={draft} title={over ? (parts ? 'All parts counted' : 'Game over') : roundName(parts, rounds.length)} />
+      <Banner draft={draft} title={over ? (parts ? t('All parts counted') : t('Game over')) : roundName(parts, rounds.length)} />
       {draft.setId && <SetLink id={draft.setId} />}
       {over ? (
         <p className="slab p-3">
           {parts
-            ? 'See the results, or tap Change to add another part.'
-            : `Someone has reached ${limit} points. Raise or remove the limit if you want to keep playing.`}
+            ? t('See the results, or tap Change to add another part.')
+            : t('Someone has reached {limit} points. Raise or remove the limit if you want to keep playing.', { limit })}
         </p>
       ) : (
         <PointsEntry
@@ -137,32 +140,26 @@ function CurrentRound({ draft }: { draft: PointsDraft }) {
       {rounds.length > 0 && (
         <>
           <RoundTable
-            title={parts ? 'Parts so far' : 'Rounds so far'}
+            title={parts ? t('Parts so far') : t('Rounds so far')}
             playerIds={playerIds}
             rounds={rounds}
             parts={parts}
             onSelect={editRound}
           />
-          <p className="text-sm text-ink-soft">Tap a {parts ? 'part' : 'round'} to correct it.</p>
+          <p className="text-sm text-ink-soft">{parts ? t('Tap a part to correct it.') : t('Tap a round to correct it.')}</p>
         </>
       )}
       <Footer>
         {over ? (
-          <button className="btn btn-primary flex-1" onClick={() => navigate('/points/results')}>
-            Results
-          </button>
+          <button className="btn btn-primary flex-1" onClick={() => navigate('/points/results')}>{t('Results')}</button>
         ) : parts ? (
           <button className="btn btn-primary min-w-0 flex-1" onClick={saveRound}>
-            <span className="truncate">{number < parts.length ? `Next: ${roundName(parts, number)}` : 'Results'}</span>
+            <span className="truncate">{number < parts.length ? t('Next: {name}', { name: roundName(parts, number) }) : t('Results')}</span>
           </button>
         ) : (
           <>
-            <button className="btn flex-1" disabled={blank && rounds.length === 0} onClick={end}>
-              End game
-            </button>
-            <button className="btn btn-primary flex-1" disabled={blank} onClick={saveRound}>
-              Save round {number}
-            </button>
+            <button className="btn flex-1" disabled={blank && rounds.length === 0} onClick={end}>{t('End game')}</button>
+            <button className="btn btn-primary flex-1" disabled={blank} onClick={saveRound}>{t('Save round {number}', { number })}</button>
           </>
         )}
       </Footer>
@@ -185,7 +182,7 @@ function EditRound({ draft, index }: { draft: PointsDraft; index: number }) {
 
   return (
     <div className="mx-auto max-w-3xl space-y-3">
-      <Banner draft={draft} title={`Edit ${parts ? roundName(parts, index) : `round ${number}`}`} />
+      <Banner draft={draft} title={parts ? t('Edit {name}', { name: roundName(parts, index) }) : t('Edit round {n}', { n: number })} />
       <PointsEntry
         playerIds={playerIds}
         otherRounds={rounds.toSpliced(index, 1)}
@@ -195,7 +192,7 @@ function EditRound({ draft, index }: { draft: PointsDraft; index: number }) {
         onChange={(playerId, points) => setRound((current) => ({ ...current, [playerId]: points }))}
       />
       <RoundTable
-        title={parts ? 'Parts so far' : 'Rounds so far'}
+        title={parts ? t('Parts so far') : t('Rounds so far')}
         playerIds={playerIds}
         rounds={rounds}
         parts={parts}
@@ -203,11 +200,9 @@ function EditRound({ draft, index }: { draft: PointsDraft; index: number }) {
         onSelect={editRound}
       />
       <Footer>
-        <button className="btn flex-1" onClick={() => navigate('/points', { replace: true })}>
-          Cancel
-        </button>
+        <button className="btn flex-1" onClick={() => navigate('/points', { replace: true })}>{t('Cancel')}</button>
         <button className="btn btn-primary flex-1" onClick={update}>
-          {parts ? 'Update' : `Update round ${number}`}
+          {parts ? t('Update|score') : t('Update round {number}', { number })}
         </button>
       </Footer>
     </div>
@@ -224,23 +219,23 @@ function DraftResults({ draft }: { draft: PointsDraft }) {
   const save = () => {
     dispatch({ type: 'savePoints', now: new Date().toISOString() })
     navigate(setId ? `/set/${setId}` : `/history/${id}`, { replace: true })
-    notify('Game saved')
+    notify(t('Game saved'))
   }
   const saveAndReplay = () => {
     const now = new Date().toISOString()
     dispatch({ type: 'savePoints', now })
     dispatch({ type: 'startPoints', id: newId(), playerIds: draft.playerIds, teams, rules: { ...rulesOf(draft), title }, setId, now })
     navigate('/points', { replace: true })
-    notify('Game saved. New game started.')
+    notify(t('Game saved. New game started.'))
   }
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <h1 className={title ? '' : 'sr-only'}>{title || 'Results'}</h1>
+      <h1 className={title ? '' : 'sr-only'}>{title || t('Results')}</h1>
       {setId && <SetLink id={setId} />}
       <PointsResults results={results} best={best} rounds={rounds} parts={parts} />
       <RoundTable
-        title={parts ? 'Parts' : 'Rounds'}
+        title={parts ? t('Parts') : t('Rounds')}
         playerIds={playerIds}
         rounds={rounds}
         parts={parts}
@@ -248,7 +243,7 @@ function DraftResults({ draft }: { draft: PointsDraft }) {
       />
       <div className="grid gap-2 sm:grid-cols-2">
         <button className="btn" onClick={saveAndReplay}>
-          {setId ? 'Save and play the next game' : 'Save and play again'}
+          {setId ? t('Save and play the next game') : t('Save and play again')}
         </button>
         <ShareButton
           text={shareTotalsText(
@@ -263,11 +258,9 @@ function DraftResults({ draft }: { draft: PointsDraft }) {
       </div>
       <Footer>
         <button className="btn flex-1" onClick={() => navigate('/points')}>
-          Back to {parts ? 'parts' : 'rounds'}
+          {parts ? t('Back to parts') : t('Back to rounds')}
         </button>
-        <button className="btn btn-primary flex-1" onClick={save}>
-          Save game
-        </button>
+        <button className="btn btn-primary flex-1" onClick={save}>{t('Save game')}</button>
       </Footer>
     </div>
   )

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { isPointsGame, titleOf } from '../domain/kinds'
 import { titleKey } from '../domain/library'
 import type { ScoredGame } from '../domain/types'
+import { t } from '../i18n'
 
 /** Narrows games on the scorecards for any game down to one name. */
 export function useTitleFilter(all: ScoredGame[]) {
@@ -26,17 +27,17 @@ export function TitleFilter({ titles, value, choose }: Pick<ReturnType<typeof us
   if (titles.length < 2) return null
   return (
     <label className="block">
-      <span className="font-semibold">Name of the game</span>
+      <span className="font-semibold">{t('Name of the game')}</span>
       <select
         className="field mt-1"
         // Positions, because a game without a name has an empty one.
         value={value === null ? 'all' : titles.indexOf(value)}
         onChange={(event) => choose(event.target.value === 'all' ? null : titles[Number(event.target.value)])}
       >
-        <option value="all">All</option>
+        <option value="all">{t('All')}</option>
         {titles.map((title, index) => (
           <option key={title} value={index}>
-            {title || 'Without a name'}
+            {title || t('Without a name')}
           </option>
         ))}
       </select>

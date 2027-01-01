@@ -4,6 +4,7 @@ import type { BereRound, Entry } from '../domain/types'
 import { useApp } from '../state/context'
 import { Avatar } from './Avatar'
 import { NumberField } from './NumberField'
+import { t } from '../i18n'
 
 /** Everyone's points for one round, with totals that include it. */
 export function RoundEntry({
@@ -24,10 +25,10 @@ export function RoundEntry({
   const { playerById } = useApp()
   const row = 'grid grid-cols-[2.25rem_minmax(0,1fr)_4.5rem_3rem] items-center gap-2 sm:gap-3'
   return (
-    <section className="slab divide-y divide-line px-3" aria-label={`Round ${number} points`}>
+    <section className="slab divide-y divide-line px-3" aria-label={t('Round {number} points', { number })}>
       <div className={`${row} py-1 text-sm text-ink-soft`} aria-hidden="true">
-        <span className="col-start-3 text-center">Points</span>
-        <span className="text-right">Total</span>
+        <span className="col-start-3 text-center">{t('Points')}</span>
+        <span className="text-right">{t('Total')}</span>
       </div>
       {playerIds.map((id) => {
         const player = playerById(id)
@@ -42,11 +43,11 @@ export function RoundEntry({
               </div>
             </div>
             <NumberField
-              label={`${player.name} points in round ${number}`}
+              label={t('{name} points in round {number}', { name: player.name, number })}
               value={round[id] ?? null}
               onChange={(points) => onChange(id, points)}
             />
-            <output className="num text-right text-3xl leading-none" aria-label={`${player.name} total`}>
+            <output className="num text-right text-3xl leading-none" aria-label={t('{name} total', { name: player.name })}>
               {total}
             </output>
           </div>
@@ -81,7 +82,7 @@ export function RoundTable({
         <thead>
           <tr className="align-bottom text-sm">
             <th scope="col" className="sticky left-0 bg-slab px-3 py-1 text-left font-normal whitespace-nowrap text-ink-soft">
-              {parts ? 'Part' : 'Round'}
+              {parts ? t('Part') : t('Round')}
             </th>
             {playerIds.map((id) => (
               <th key={id} scope="col" className="max-w-24 min-w-14 py-1 pr-3 pl-1 font-semibold">
@@ -100,7 +101,7 @@ export function RoundTable({
                 {onSelect ? (
                   <button
                     className="min-h-11 w-full px-3 text-left underline underline-offset-4"
-                    aria-label={`Edit ${parts ? roundName(parts, index) : `round ${index + 1}`}`}
+                    aria-label={parts ? t('Edit {name}', { name: roundName(parts, index) }) : t('Edit round {n}', { n: index + 1 })}
                     aria-current={selected === index ? 'true' : undefined}
                     onClick={() => onSelect(index)}
                   >

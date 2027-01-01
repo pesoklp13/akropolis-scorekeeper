@@ -4,26 +4,27 @@ import { useApp } from '../state/context'
 import { Avatar } from './Avatar'
 import { Choice } from './Choice'
 import { NumberField } from './NumberField'
+import { choices, t } from '../i18n'
 
-const RULES = [
+const RULES = choices([
   ['casual', 'Casual'],
   ['expert', 'Expert'],
-] as const
+])
 
 export function GaudiRules({ expert, onChange }: { expert: boolean; onChange: (expert: boolean) => void }) {
   return (
     <section>
-      <h2 className="mb-2">Which rules?</h2>
+      <h2 className="mb-2">{t('Which rules?')}</h2>
       <Choice
-        label="Which rules?"
+        label={t('Which rules?')}
         options={RULES}
         value={expert ? 'expert' : 'casual'}
         onChange={(rules) => onChange(rules === 'expert')}
       />
       <p className="mt-2 text-ink-soft">
         {expert
-          ? 'The least advanced track and the third biggest color group count double.'
-          : 'The two least advanced tracks count, and the second and third biggest color groups.'}
+          ? t('The least advanced track and the third biggest color group count double.')
+          : t('The two least advanced tracks count, and the second and third biggest color groups.')}
       </p>
     </section>
   )
@@ -55,7 +56,7 @@ export function GaudiEntry({
             <div className="flex items-center gap-2.5">
               <Avatar player={playerById(id)} />
               <h2 className="min-w-0 flex-1 font-sans text-lg leading-snug">{name}</h2>
-              <output className="num text-3xl leading-none" aria-label={`${name} total`}>
+              <output className="num text-3xl leading-none" aria-label={t('{name} total', { name })}>
                 {score.total}
               </output>
             </div>
@@ -63,7 +64,7 @@ export function GaudiEntry({
               <div className="grid grid-cols-3 gap-2">
                 {TRACKS.map((track) => (
                   <div key={track}>
-                    <span className="mb-1 block text-center text-sm" aria-hidden="true">
+                    <span className="mb-1 block text-center text-xs min-[360px]:text-sm" aria-hidden="true">
                       {TRACK_NAMES[track]}
                     </span>
                     <NumberField
@@ -75,16 +76,16 @@ export function GaudiEntry({
                 ))}
               </div>
               {complete && (
-                <p className="mt-1 text-sm text-ink-soft">{TRACK_NAMES[unused]} is the furthest, so it doesn't count.</p>
+                <p className="mt-1 text-sm text-ink-soft">{t("{track} is the furthest, so it doesn't count.", { track: TRACK_NAMES[unused] })}</p>
               )}
             </div>
             <div>
-              <span className="mb-1 block text-sm">Three biggest color groups, in any order</span>
+              <span className="mb-1 block text-sm">{t('Three biggest color groups, in any order')}</span>
               <div className="grid grid-cols-3 gap-2">
                 {input.groups.map((tiles, index) => (
                   <NumberField
                     key={index}
-                    label={`${name} color group ${index + 1}`}
+                    label={t('{name} color group {n}', { name, n: index + 1 })}
                     value={tiles}
                     onChange={(value) => onChange(id, { ...input, groups: input.groups.with(index, value) })}
                   />

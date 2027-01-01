@@ -17,7 +17,7 @@ export function Segments<T extends string | number>({
           key={option}
           type="button"
           aria-pressed={value === option}
-          className={`min-h-12 rounded-xl px-1 leading-tight font-semibold ${value === option ? 'bg-action text-on-action' : ''}`}
+          className={`min-h-12 rounded-xl px-1 text-sm leading-tight font-semibold min-[360px]:text-base ${value === option ? 'bg-action text-on-action' : ''}`}
           onClick={() => onChange(option)}
         >
           {text}

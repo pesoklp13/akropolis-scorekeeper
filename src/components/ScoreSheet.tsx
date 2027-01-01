@@ -15,6 +15,7 @@ import { CountingPicture } from './CountingPicture'
 import { DistrictToken } from './DistrictToken'
 import { Icon } from './icons'
 import { NumberField } from './NumberField'
+import { t } from '../i18n'
 
 interface Props {
   playerIds: string[]
@@ -30,7 +31,7 @@ export function ScoreSheet({ playerIds, inputs, onCategory, onStones }: Props) {
   const of = (id: string) => inputs[id] ?? emptyInputs()
   return (
     <>
-      <div className="slab sticky top-0 z-10 mb-4 flex divide-x divide-line" aria-label="Running totals">
+      <div className="slab sticky top-0 z-10 mb-4 flex divide-x divide-line" aria-label={t('Running totals')}>
         {playerIds.map((id) => (
           <div key={id} className="min-w-0 flex-1 p-2 text-center">
             <div className="truncate text-sm">{playerById(id).name}</div>
@@ -48,15 +49,11 @@ export function ScoreSheet({ playerIds, inputs, onCategory, onStones }: Props) {
               <div className={`${ROW} text-sm text-ink-soft`} aria-hidden="true">
                 <span />
                 <span className="flex flex-col items-center">
-                  <DistrictToken id={category} plaza />
-                  Stars
-                </span>
+                  <DistrictToken id={category} plaza />{t('Stars')}</span>
                 <span />
                 <span className="flex flex-col items-center">
-                  <DistrictToken id={category} />
-                  Value
-                </span>
-                <span className="text-right">Points</span>
+                  <DistrictToken id={category} />{t('Value')}</span>
+                <span className="text-right">{t('Points')}</span>
               </div>
               {playerIds.map((id) => {
                 const player = playerById(id)
@@ -66,13 +63,13 @@ export function ScoreSheet({ playerIds, inputs, onCategory, onStones }: Props) {
                     <PlayerName id={id} />
                     <NumberField
                       max={MAX_STARS}
-                      label={`${player.name} ${name} plaza stars`}
+                      label={t('{name} {category} plaza stars', { name: player.name, category: name })}
                       value={input.stars}
                       onChange={(stars) => onCategory(id, category, { ...input, stars })}
                     />
                     <span aria-hidden="true">×</span>
                     <NumberField
-                      label={`${player.name} ${name} district value`}
+                      label={t('{name} {category} district value', { name: player.name, category: name })}
                       value={input.value}
                       onChange={(value) => onCategory(id, category, { ...input, value, levels: null })}
                     />
@@ -90,7 +87,7 @@ export function ScoreSheet({ playerIds, inputs, onCategory, onStones }: Props) {
               <span />
               <span />
               <NumberField
-                label={`${playerById(id).name} stones`}
+                label={t('{name} stones', { name: playerById(id).name })}
                 value={of(id).stones}
                 onChange={(stones) => onStones(id, stones)}
               />

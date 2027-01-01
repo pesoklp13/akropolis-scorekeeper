@@ -27,7 +27,7 @@ const titles = (data: AppData) => libraryOf(data).map((item) => item.title)
 
 describe('the library', () => {
   it('starts with the games that have their own scorecard', () => {
-    expect(titles(emptyData())).toEqual(['6 bere', '12 Rivers', 'Akropolis', 'Gaudi', 'Hot Streak'])
+    expect(titles(emptyData())).toEqual(['12 Rivers', 'Akropolis', 'Gaudí', 'Hot Streak', 'Take 5'])
   })
   it('adds each game once and skips games with their own scorecard', () => {
     const data = add(emptyData(), 'Azul', ' azul ', 'AZUL!', 'Gaudí', '6 nimmt!', '', 'Ark  Nova')
@@ -53,7 +53,7 @@ describe('the library', () => {
   it('keeps the newest favorite first and forgets removed games', () => {
     let data = add(emptyData(), 'Azul')
     data = run(data, { type: 'toggleFavorite', key: 'bere' }, { type: 'toggleFavorite', key: '~azul' })
-    expect(favoritesOf(libraryOf(data), data.favorites).map((item) => item.title)).toEqual(['Azul', '6 bere'])
+    expect(favoritesOf(libraryOf(data), data.favorites).map((item) => item.title)).toEqual(['Azul', 'Take 5'])
     data = run(data, { type: 'removeFromLibrary', key: '~azul' })
     expect(data.favorites).toEqual(['bere'])
     expect(run(data, { type: 'toggleFavorite', key: 'bere' }).favorites).toEqual([])
@@ -63,7 +63,8 @@ describe('the library', () => {
     const find = (query: string) => searchLibrary(items, query).map((item) => item.title)
     expect(find('mars')).toEqual(['Mars Open', 'Terraforming Mars'])
     expect(find('poke')).toEqual(['Pokémon'])
-    expect(find('6 nimmt')).toEqual(['6 bere'])
+    expect(find('6 nimmt')).toEqual(['Take 5'])
+    expect(find('6 bere')).toEqual(['Take 5'])
     expect(find('ars')).toEqual([])
     expect(find(' ')).toEqual([])
   })

@@ -20,6 +20,7 @@ import { Avatar } from './Avatar'
 import { NumberField } from './NumberField'
 import { RiversPicker } from './RiversPicker'
 import { EmptySpace, PearlToken, RewardNote, VillagerPoints, VillagerSummary, villagerText } from './RiversTiles'
+import { t } from '../i18n'
 
 /** Most valuable first, as on the board. */
 const COLORS = PEARLS.toReversed()
@@ -41,7 +42,7 @@ export function RiversEntry({ state, onChange }: { state: RiversState; onChange:
 
   return (
     <div className="space-y-3">
-      <div className={`grid gap-2 ${playerIds.length > 3 ? 'grid-cols-2 sm:grid-cols-4' : 'auto-cols-fr grid-flow-col'}`} role="group" aria-label="Whose villagers">
+      <div className={`grid gap-2 ${playerIds.length > 3 ? 'grid-cols-2 sm:grid-cols-4' : 'auto-cols-fr grid-flow-col'}`} role="group" aria-label={t('Whose villagers')}>
         {playerIds.map((id) => {
           const { total, goals } = scoreRivers(id, state)
           return (
@@ -56,7 +57,7 @@ export function RiversEntry({ state, onChange }: { state: RiversState; onChange:
             >
               <span className="flex items-center gap-2">
                 <Avatar player={playerById(id)} className="size-7 text-base" />
-                <output className="num text-2xl leading-none" aria-label={`${playerById(id).name} total`}>
+                <output className="num text-2xl leading-none" aria-label={t('{name} total', { name: playerById(id).name })}>
                   {total - goals}
                 </output>
               </span>
@@ -66,7 +67,7 @@ export function RiversEntry({ state, onChange }: { state: RiversState; onChange:
         })}
       </div>
 
-      <dl className="slab flex items-center justify-between gap-1 px-3 py-2 font-semibold" aria-label={`What ${name} has so far`}>
+      <dl className="slab flex items-center justify-between gap-1 px-3 py-2 font-semibold" aria-label={t('What {name} has so far', { name })}>
         {COLORS.map((color) => (
           <div key={color} className="flex items-center gap-1">
             <dt className="flex">
@@ -78,20 +79,20 @@ export function RiversEntry({ state, onChange }: { state: RiversState; onChange:
         ))}
         <div className="flex gap-1 text-sm whitespace-nowrap">
           <dd>{countOf(input, 'full')}</dd>
-          <dt>full</dt>
+          <dt>{t('full|villagers')}</dt>
         </div>
       </dl>
 
-      <section className="space-y-2" aria-label={`${name}'s villagers`}>
-        <h2>{name}'s villagers</h2>
-        {villagers.length === 0 && <p className="text-ink-soft">Begin with the villager {name} started the game with.</p>}
+      <section className="space-y-2" aria-label={t('{name}\'s villagers', { name })}>
+        <h2>{t('{name}\'s villagers', { name })}</h2>
+        {villagers.length === 0 && <p className="text-ink-soft">{t('Begin with the villager {name} started the game with.', { name })}</p>}
         {villagers.length > 0 && (
           <ol className="grid items-start gap-2 sm:grid-cols-2">
             {villagers.map((villager, index) => (
               <li key={index} className="slab">
                 {open === index ? (
                   <OpenVillager
-                    label={`Villager ${index + 1}`}
+                    label={t('Villager {n}', { n: index + 1 })}
                     villager={villager}
                     playerId={active}
                     state={state}
@@ -105,7 +106,7 @@ export function RiversEntry({ state, onChange }: { state: RiversState; onChange:
                   />
                 ) : (
                   <button className="w-full p-3 text-left" aria-expanded={false} onClick={() => setOpen(index)}>
-                    <span className="sr-only">Villager {index + 1}: </span>
+                    <span className="sr-only">{t('Villager {n}:', { n: index + 1 })}{' '}</span>
                     <VillagerSummary villager={villager} playerId={active} state={state} score={score.villagers[index]} />
                   </button>
                 )}
@@ -113,16 +114,14 @@ export function RiversEntry({ state, onChange }: { state: RiversState; onChange:
             ))}
           </ol>
         )}
-        <button className="btn w-full" disabled={villagers.length >= MAX_VILLAGERS} onClick={() => setAdding(true)}>
-          + Add a villager
-        </button>
+        <button className="btn w-full" disabled={villagers.length >= MAX_VILLAGERS} onClick={() => setAdding(true)}>{t('+ Add a villager')}</button>
       </section>
 
-      <section className="slab space-y-3 p-3" aria-label={`What ${name} has left`}>
+      <section className="slab space-y-3 p-3" aria-label={t('What {name} has left', { name })}>
         {(
           [
-            ['fairies', 'Unused fairies', 25],
-            ['camps', 'Camp cards in hand', 50],
+            ['fairies', t('Unused fairies'), 25],
+            ['camps', t('Camp cards in hand'), 50],
           ] as const
         ).map(([field, label, max]) => (
           <div key={field} className="flex items-center justify-between gap-3">
@@ -180,13 +179,13 @@ function OpenVillager({
           <h3 className="font-sans leading-snug">{villagerText(villager)}</h3>
           <RewardNote villager={villager} playerId={playerId} state={state} score={score} />
         </div>
-        <VillagerPoints score={score} label={`${label} points`} />
+        <VillagerPoints score={score} label={t('{label} points', { label })} />
       </div>
       {card.type === 'other' && (
         <div className="flex items-center justify-between gap-3">
-          <span aria-hidden="true">Points it gives</span>
+          <span aria-hidden="true">{t('Points it gives')}</span>
           <div className="w-28">
-            <NumberField label={`${label} reward points`} value={villager.points} onChange={(points) => onChange({ ...villager, points })} />
+            <NumberField label={t('{label} reward points', { label })} value={villager.points} onChange={(points) => onChange({ ...villager, points })} />
           </div>
         </div>
       )}
@@ -197,7 +196,7 @@ function OpenVillager({
             <button
               key={index}
               className="flex size-11 items-center justify-center"
-              aria-label={`Take off ${PEARL_NAMES[pearl].toLowerCase()} pearl ${index + 1}`}
+              aria-label={t('Take off {color} pearl {n}', { color: PEARL_NAMES[pearl].toLowerCase(), n: index + 1 })}
               onClick={() => onChange({ ...villager, pearls: pearls.toSpliced(pearls.lastIndexOf(pearl), 1) })}
             >
               <PearlToken color={pearl} className="size-10 text-xl" />
@@ -209,12 +208,12 @@ function OpenVillager({
           )
         })}
       </div>
-      <div className="grid grid-cols-5 gap-1.5" role="group" aria-label="Add a pearl">
+      <div className="grid grid-cols-5 gap-1.5" role="group" aria-label={t('Add a pearl')}>
         {COLORS.map((color) => (
           <button
             key={color}
-            className="btn h-auto min-w-0 flex-col gap-1 px-0 py-2 text-sm disabled:border-dashed disabled:opacity-30"
-            aria-label={`Add ${PEARL_NAMES[color].toLowerCase()} pearl, ${PEARL_POINTS[color]} points`}
+            className="btn h-auto min-w-0 flex-col gap-1 px-0 py-2 text-xs [overflow-wrap:normal] min-[360px]:text-sm disabled:border-dashed disabled:opacity-30"
+            aria-label={t('Add {color} pearl, {points} points', { color: PEARL_NAMES[color].toLowerCase(), points: PEARL_POINTS[color] })}
             disabled={!canAdd(villager, color)}
             onClick={() => onChange({ ...villager, pearls: [...pearls, color] })}
           >
@@ -229,16 +228,12 @@ function OpenVillager({
           aria-pressed={mushroom}
           onClick={() => onChange(setMushroom(villager, !mushroom))}
         >
-          Mushroom fairy: any color on one space{mushroom && ' ✓'}
+          {t('Mushroom fairy: any color on one space')}{mushroom && ' ✓'}
         </button>
       )}
       <div className="grid grid-cols-2 gap-2">
-        <button className="btn btn-danger" onClick={onRemove}>
-          Remove
-        </button>
-        <button className="btn btn-primary" onClick={onClose}>
-          Done
-        </button>
+        <button className="btn btn-danger" onClick={onRemove}>{t('Remove')}</button>
+        <button className="btn btn-primary" onClick={onClose}>{t('Done')}</button>
       </div>
     </div>
   )

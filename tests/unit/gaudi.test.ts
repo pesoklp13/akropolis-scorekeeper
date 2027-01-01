@@ -74,7 +74,7 @@ describe('Gaudi data', () => {
     const [game] = open.gaudiGames
     expect(exportGaudiCsv([game], open.players)).toContain('2,casual,a,1,yes,74,31,50,33,6,6,4')
     expect(shareTotalsText('gaudi', game.results, (id) => id, NOW, '', gaudiDetail(game))).toMatch(
-      /^Gaudi, .*\nWinner: a\n\n1\. a: 74 points\n {3}Nature 31, Catalonia 50, Religion 33, color groups 6\/6\/4\n/,
+      /^Gaudí, .*\nWinner: a\n\n1\. a: 74 points\n {3}Nature 31, Catalonia 50, Religion 33, color groups 6\/6\/4\n/,
     )
   })
   it('upgrades data from before Gaudi without losing anything', () => {

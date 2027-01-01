@@ -1,6 +1,7 @@
 import type { Entry, Player } from '../domain/types'
 import { Avatar } from './Avatar'
 import { NumberField } from './NumberField'
+import { t } from '../i18n'
 
 interface Props {
   player: Player
@@ -14,7 +15,7 @@ export function StonesEntry({ player, stones, onChange }: Props) {
       <Avatar player={player} />
       <h2 className="min-w-0 flex-1 font-sans text-lg">{player.name}</h2>
       <div className="w-40">
-        <NumberField stepper label={`${player.name} stones`} value={stones} onChange={onChange} />
+        <NumberField stepper label={t('{name} stones', { name: player.name })} value={stones} onChange={onChange} />
       </div>
     </section>
   )

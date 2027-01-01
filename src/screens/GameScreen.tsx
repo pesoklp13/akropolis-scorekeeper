@@ -8,13 +8,14 @@ import { ScoreSheet } from '../components/ScoreSheet'
 import { ShareButton } from '../components/ShareButton'
 import { StonesEntry } from '../components/StonesEntry'
 import { CATEGORIES, STEPS, STONES } from '../domain/categories'
-import { plural, shareText } from '../domain/format'
+import { shareText } from '../domain/format'
 import { missingEntries, rankPlayers } from '../domain/scoring'
 import { MAX_NOTES_LENGTH, MAX_PLAYERS, MIN_PLAYERS, type GameDraft } from '../domain/types'
 import { newId } from '../domain/players'
 import { useApp } from '../state/context'
 import { navigate } from '../state/router'
 import { useScrollToTop } from '../state/useScrollToTop'
+import { t } from '../i18n'
 
 const RESULTS_STEP = STEPS.length - 1
 
@@ -23,10 +24,8 @@ export function GameScreen({ overview }: { overview: boolean }) {
   if (!draft) {
     return (
       <div className="mx-auto max-w-xl space-y-4">
-        <h1>No game in progress</h1>
-        <a href="#/" className="btn btn-primary w-full">
-          New game
-        </a>
+        <h1>{t('No game in progress')}</h1>
+        <a href="#/" className="btn btn-primary w-full">{t('New game')}</a>
       </div>
     )
   }
@@ -41,7 +40,7 @@ function Overview({ draft }: { draft: GameDraft }) {
   }
   return (
     <div>
-      <h1 className="mb-3">All scores</h1>
+      <h1 className="mb-3">{t('All scores')}</h1>
       <ScoreSheet
         playerIds={draft.playerIds}
         inputs={draft.inputs}
@@ -51,12 +50,8 @@ function Overview({ draft }: { draft: GameDraft }) {
         onStones={(playerId, stones) => dispatch({ type: 'setStones', playerId, stones })}
       />
       <Footer>
-        <button className="btn flex-1" onClick={() => navigate('/game')}>
-          Step by step
-        </button>
-        <button className="btn btn-primary flex-1" onClick={() => goTo(RESULTS_STEP)}>
-          Results
-        </button>
+        <button className="btn flex-1" onClick={() => navigate('/game')}>{t('Step by step')}</button>
+        <button className="btn btn-primary flex-1" onClick={() => goTo(RESULTS_STEP)}>{t('Results')}</button>
       </Footer>
     </div>
   )
@@ -78,15 +73,13 @@ function Wizard({ draft }: { draft: GameDraft }) {
         <div className="min-w-0 flex-1">
           <h1 className="leading-none">{name}</h1>
           <p className="mt-1 leading-snug">
-            {id === 'players' && `Choose ${MIN_PLAYERS} to ${MAX_PLAYERS} players. Scores are kept.`}
+            {id === 'players' && t('Choose {min} to {max} players. Scores are kept.', { min: MIN_PLAYERS, max: MAX_PLAYERS })}
             {id === 'stones' && STONES.rule}
-            {id === 'results' && 'Check the scores, then save the game.'}
+            {id === 'results' && t('Check the scores, then save the game.')}
             {id in CATEGORIES && CATEGORIES[id as keyof typeof CATEGORIES].rule}
           </p>
         </div>
-        <p className="self-start text-sm whitespace-nowrap">
-          {step + 1} of {STEPS.length}
-        </p>
+        <p className="self-start text-sm whitespace-nowrap">{t('{n} of {total}', { n: step + 1, total: STEPS.length })}</p>
       </header>
 
       {id === 'players' ? (
@@ -118,22 +111,16 @@ function Wizard({ draft }: { draft: GameDraft }) {
       )}
       {id in CATEGORIES && (
         <p className="mt-3 text-sm text-ink-soft">
-          District value: a district on level 1 counts 1, on level 2 counts 2, and so on. Plazas do
-          not gain from height. {CATEGORIES[id as keyof typeof CATEGORIES].hint}
+          {t('District value: a district on level 1 counts 1, on level 2 counts 2, and so on. Plazas do not gain from height.')}{' '}
+          {CATEGORIES[id as keyof typeof CATEGORIES].hint}
         </p>
       )}
 
       <Footer>
-        <button className="btn flex-1" disabled={step === 0} onClick={() => goTo(step - 1)}>
-          Back
-        </button>
-        <button className="btn flex-1" onClick={() => navigate('/game/overview')}>
-          All scores
-        </button>
+        <button className="btn flex-1" disabled={step === 0} onClick={() => goTo(step - 1)}>{t('Back')}</button>
+        <button className="btn flex-1" onClick={() => navigate('/game/overview')}>{t('All scores')}</button>
         {step < RESULTS_STEP ? (
-          <button className="btn btn-primary flex-1" onClick={() => goTo(step + 1)}>
-            Next
-          </button>
+          <button className="btn btn-primary flex-1" onClick={() => goTo(step + 1)}>{t('Next')}</button>
         ) : (
           <SaveButton />
         )}
@@ -148,7 +135,7 @@ function DraftPlayers({ draft }: { draft: GameDraft }) {
     <PlayerPicker
       selected={draft.playerIds}
       onChange={(playerIds) => {
-        if (playerIds.length < MIN_PLAYERS) notify(`A game needs at least ${MIN_PLAYERS} players`)
+        if (playerIds.length < MIN_PLAYERS) notify(t('A game needs at least {min} players', { min: MIN_PLAYERS }))
         else dispatch({ type: 'setDraftPlayers', playerIds })
       }}
     />
@@ -164,11 +151,9 @@ function SaveButton() {
         if (!data.draft) return
         dispatch({ type: 'saveDraft', now: new Date().toISOString() })
         navigate(`/history/${data.draft.id}`, { replace: true })
-        notify('Game saved')
+        notify(t('Game saved'))
       }}
-    >
-      Save game
-    </button>
+    >{t('Save game')}</button>
   )
 }
 
@@ -183,22 +168,18 @@ function DraftResults({ draft }: { draft: GameDraft }) {
     const now = new Date().toISOString()
     dispatch({ type: 'saveDraft', now })
     dispatch({ type: 'startDraft', id: newId(), playerIds, now })
-    notify('Game saved. New game started.')
+    notify(t('Game saved. New game started.'))
   }
 
   return (
     <div className="space-y-4">
       {missing > 0 && (
-        <p className="slab p-3">
-          {plural(missing, 'field')} left blank and counted as 0.{' '}
-          <a href="#/game/overview" className="font-semibold underline underline-offset-4">
-            Fill in
-          </a>
+        <p className="slab p-3">{t('{n:field} left blank and counted as 0.', { n: missing })}{' '}<a href="#/game/overview" className="font-semibold underline underline-offset-4">{t('Fill in')}</a>
         </p>
       )}
       <Results playerIds={playerIds} inputs={inputs} results={results} />
       <label className="block">
-        <span className="font-semibold">Notes</span>
+        <span className="font-semibold">{t('Notes')}</span>
         <textarea
           className="field mt-1 py-2"
           rows={2}
@@ -208,16 +189,10 @@ function DraftResults({ draft }: { draft: GameDraft }) {
         />
       </label>
       <div className="grid gap-2 sm:grid-cols-2">
-        <button className="btn" onClick={() => navigate('/game/overview')}>
-          Edit scores
-        </button>
+        <button className="btn" onClick={() => navigate('/game/overview')}>{t('Edit scores')}</button>
         <ShareButton text={text} />
-        <button className="btn" onClick={saveAndReplay}>
-          Save and play again
-        </button>
-        <a className="btn" href="#/">
-          Home
-        </a>
+        <button className="btn" onClick={saveAndReplay}>{t('Save and play again')}</button>
+        <a className="btn" href="#/">{t('Home')}</a>
       </div>
     </div>
   )

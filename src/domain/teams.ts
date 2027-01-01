@@ -1,5 +1,6 @@
 import { PLAYER_COLORS } from './players'
 import type { Player, ScoredGame, Team } from './types'
+import { t } from '../i18n'
 
 /** Who is playing, alone or in teams. */
 export interface Lineup {
@@ -13,7 +14,7 @@ type Results = ScoredGame['results']
 export const sidesOf = ({ playerIds, teams }: Lineup): string[] => teams?.map((team) => team.id) ?? playerIds
 
 export const teamName = (teams: readonly Team[], index: number): string =>
-  teams[index].name.trim() || `Team ${index + 1}`
+  teams[index].name.trim() || t('Team {n}', { n: index + 1 })
 
 /** How a team is shown wherever a player can be shown. */
 export const teamProfile = (teams: readonly Team[], index: number): Pick<Player, 'name' | 'color' | 'symbol'> => ({

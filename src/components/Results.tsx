@@ -6,6 +6,7 @@ import { useApp } from '../state/context'
 import { Avatar } from './Avatar'
 import { Icon } from './icons'
 import { Members } from './Members'
+import { t } from '../i18n'
 
 interface Props {
   playerIds: string[]
@@ -19,8 +20,8 @@ export function Results({ playerIds, inputs, results }: Props) {
   const best = results[0]
   const shared = winners.length > 1
   let detail = plural(best.total, 'point')
-  if (shared) detail += ` and ${plural(best.stones, 'stone')} each`
-  else if (wonOnStones(results)) detail += `. The tie was broken by stones (${best.stones}).`
+  if (shared) detail += ` ${t('and {n:stone} each', { n: best.stones })}`
+  else if (wonOnStones(results)) detail += `. ${t('The tie was broken by stones ({stones}).', { stones: best.stones })}`
   return (
     <div className="space-y-4">
       <Winner winnerIds={winners} detail={detail} />
@@ -28,14 +29,10 @@ export function Results({ playerIds, inputs, results }: Props) {
 
       <section className="slab overflow-x-auto">
         <table className="w-full border-collapse text-right">
-          <caption className="p-3 pb-1 text-left font-display text-xl font-bold">
-            Score breakdown
-          </caption>
+          <caption className="p-3 pb-1 text-left font-display text-xl font-bold">{t('Score breakdown')}</caption>
           <thead>
             <tr className="border-b border-line align-bottom text-sm">
-              <th scope="col" className="p-2 pl-3 text-left font-normal text-ink-soft">
-                Stars × value
-              </th>
+              <th scope="col" className="p-2 pl-3 text-left font-normal text-ink-soft">{t('Stars × value')}</th>
               {playerIds.map((id) => (
                 <th key={id} scope="col" className="max-w-24 p-2 font-semibold">
                   {playerById(id).name}
@@ -61,7 +58,7 @@ export function Results({ playerIds, inputs, results }: Props) {
               </tr>
             ))}
             <tr className="cat-stones border-b border-line bg-(--cat)/12">
-              <RowHead id="stones" name="Stones" />
+              <RowHead id="stones" name={t('Stones')} />
               {playerIds.map((id) => (
                 <td key={id} className="num p-2 text-xl">
                   {resultOf(results, id).stones}
@@ -71,9 +68,7 @@ export function Results({ playerIds, inputs, results }: Props) {
           </tbody>
           <tfoot>
             <tr>
-              <th scope="row" className="p-2 pl-3 text-left">
-                Total
-              </th>
+              <th scope="row" className="p-2 pl-3 text-left">{t('Total')}</th>
               {playerIds.map((id) => (
                 <td key={id} className="num p-2 text-2xl">
                   {resultOf(results, id).total}
@@ -89,13 +84,13 @@ export function Results({ playerIds, inputs, results }: Props) {
 
 export function Winner({ winnerIds, detail }: { winnerIds: string[]; detail: string }) {
   const { playerById } = useApp()
+  const names = joinNames(winnerIds.map((id) => playerById(id).name))
   return (
     <section className="slab flex items-center gap-3 p-4">
       <Icon name="results" className="size-12" />
       <div>
         <p className="text-2xl font-bold leading-tight" data-testid="winner">
-          {joinNames(winnerIds.map((id) => playerById(id).name))}{' '}
-          {winnerIds.length > 1 ? 'share the win' : 'wins'}
+          {winnerIds.length > 1 ? t('{names} share the win', { names }) : t('{names} wins', { names })}
         </p>
         {winnerIds.map((id) => (
           <Members key={id} id={id} />
@@ -109,7 +104,7 @@ export function Winner({ winnerIds, detail }: { winnerIds: string[]; detail: str
 export function Ranking({ results }: { results: ScoredGame['results'] }) {
   const { playerById } = useApp()
   return (
-    <ol className="slab divide-y divide-line" aria-label="Rankings">
+    <ol className="slab divide-y divide-line" aria-label={t('Rankings')}>
       {results.map((r) => {
         const player = playerById(r.playerId)
         return (

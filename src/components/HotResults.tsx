@@ -4,6 +4,7 @@ import type { HotGame } from '../domain/types'
 import { useApp } from '../state/context'
 import { Avatar } from './Avatar'
 import { Winner } from './Results'
+import { t } from '../i18n'
 
 export function HotResults({ mode, races, results }: Pick<HotGame, 'mode' | 'races' | 'results'>) {
   const { playerById } = useApp()
@@ -13,26 +14,25 @@ export function HotResults({ mode, races, results }: Pick<HotGame, 'mode' | 'rac
     <div className="space-y-4">
       <Winner
         winnerIds={winners}
-        detail={`$${results[0].total}${winners.length > 1 ? ' each' : ''} after three races.${
-          start > 0 ? ` Everyone started with $${start}.` : ''
-        }`}
+        detail={[
+          winners.length > 1
+            ? t('${total} each after three races.', { total: results[0].total })
+            : t('${total} after three races.', { total: results[0].total }),
+          start > 0 ? t('Everyone started with ${start}.', { start }) : '',
+        ]
+          .join(' ')
+          .trim()}
       />
       <section className="slab overflow-x-auto">
         <table className="w-full border-collapse text-right">
-          <caption className="sr-only">Money won in each race</caption>
+          <caption className="sr-only">{t('Money won in each race')}</caption>
           <thead>
             <tr className="align-bottom text-sm text-ink-soft">
-              <th scope="col" className="py-2 pr-1 pl-3 text-left font-normal">
-                Player
-              </th>
+              <th scope="col" className="py-2 pr-1 pl-3 text-left font-normal">{t('Player')}</th>
               {races.map((_, index) => (
-                <th key={index} scope="col" className="w-11 px-1 py-2 font-normal sm:w-24">
-                  Race {index + 1}
-                </th>
+                <th key={index} scope="col" className="w-11 px-1 py-2 font-normal sm:w-24">{t('Race {n}', { n: index + 1 })}</th>
               ))}
-              <th scope="col" className="w-15 py-2 pr-3 pl-1 text-ink">
-                Total
-              </th>
+              <th scope="col" className="w-15 py-2 pr-3 pl-1 text-ink">{t('Total')}</th>
             </tr>
           </thead>
           <tbody>

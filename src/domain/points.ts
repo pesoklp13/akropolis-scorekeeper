@@ -2,6 +2,7 @@ import { bereTotal, finalizeRound } from './bere'
 import { winnersOf } from './scoring'
 import { sidesOf, toPlayerResults } from './teams'
 import type { BereRound, PointsDraft, PointsGame, PointsRules } from './types'
+import { t } from '../i18n'
 
 export const DEFAULT_RULES: PointsRules = { title: '', best: 'high', limit: null, parts: null }
 
@@ -9,7 +10,7 @@ export const rulesOf = ({ title, best, limit, parts }: PointsRules): PointsRules
 
 /** What to call a round, or a part of the score. */
 export const roundName = (parts: PointsRules['parts'], index: number): string =>
-  parts ? parts[index]?.trim() || `Part ${index + 1}` : `Round ${index + 1}`
+  parts ? parts[index]?.trim() || t('Part {n}', { n: index + 1 }) : t('Round {n}', { n: index + 1 })
 
 /** Every part has points, zeros if nothing was entered. */
 export const fitToParts = (parts: PointsRules['parts'], rounds: readonly BereRound[]): readonly BereRound[] =>

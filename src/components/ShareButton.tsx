@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useApp } from '../state/context'
 import { Dialog } from './Dialog'
+import { t } from '../i18n'
 
 export function ShareButton({ text }: { text: string }) {
   const { notify } = useApp()
@@ -18,7 +19,7 @@ export function ShareButton({ text }: { text: string }) {
     }
     try {
       await navigator.clipboard.writeText(text)
-      notify('Results copied')
+      notify(t('Results copied'))
     } catch {
       setShowText(true)
     }
@@ -26,22 +27,18 @@ export function ShareButton({ text }: { text: string }) {
 
   return (
     <>
-      <button className="btn" onClick={share}>
-        Share results
-      </button>
+      <button className="btn" onClick={share}>{t('Share results')}</button>
       {showText && (
-        <Dialog title="Copy these results" onClose={() => setShowText(false)}>
+        <Dialog title={t('Copy these results')} onClose={() => setShowText(false)}>
           <textarea
             readOnly
             rows={10}
             className="field py-2"
-            aria-label="Results"
+            aria-label={t('Results')}
             value={text}
             onFocus={(event) => event.target.select()}
           />
-          <button className="btn mt-3 w-full" onClick={() => setShowText(false)}>
-            Close
-          </button>
+          <button className="btn mt-3 w-full" onClick={() => setShowText(false)}>{t('Close')}</button>
         </Dialog>
       )}
     </>

@@ -18,6 +18,7 @@ import { TeamScope } from '../state/TeamScope'
 import { navigate } from '../state/router'
 import { Footer } from './GameScreen'
 import { NotFound } from './NotFound'
+import { t } from '../i18n'
 
 export function EditGameScreen({ id }: { id: string }) {
   const { games, bereGames, hotGames, gaudiGames, riversGames, pointsGames, winnerGames } = useApp().data
@@ -34,7 +35,7 @@ export function EditGameScreen({ id }: { id: string }) {
   const bere = bereGames.find((g) => g.id === id)
   if (bere) return <BereEditor game={bere} />
   const game = games.find((g) => g.id === id)
-  if (!game) return <NotFound title="Game not found" back="/history" label="Game history" />
+  if (!game) return <NotFound title={t('Game not found')} back="/history" label={t('Game history')} />
   return <Editor game={game} />
 }
 
@@ -45,7 +46,7 @@ function Editor({ game }: { game: CompletedGame }) {
   const back = () => navigate(`/history/${game.id}`, { replace: true })
   return (
     <div>
-      <h1>Edit scores</h1>
+      <h1>{t('Edit scores')}</h1>
       <p className="mb-3 text-ink-soft">{formatDateTime(game.completedAt)}</p>
       <ScoreSheet
         playerIds={game.playerIds}
@@ -56,7 +57,7 @@ function Editor({ game }: { game: CompletedGame }) {
         onStones={(playerId, stones) => setInputs((current) => withStones(current, playerId, stones))}
       />
       <label className="mt-4 block">
-        <span className="font-semibold">Notes</span>
+        <span className="font-semibold">{t('Notes')}</span>
         <textarea
           className="field mt-1 py-2"
           rows={2}
@@ -66,19 +67,15 @@ function Editor({ game }: { game: CompletedGame }) {
         />
       </label>
       <Footer>
-        <button className="btn flex-1" onClick={back}>
-          Cancel
-        </button>
+        <button className="btn flex-1" onClick={back}>{t('Cancel')}</button>
         <button
           className="btn btn-primary flex-1"
           onClick={() => {
             dispatch({ type: 'updateGame', id: game.id, inputs, notes, now: new Date().toISOString() })
-            notify('Changes saved')
+            notify(t('Changes saved'))
             back()
           }}
-        >
-          Save changes
-        </button>
+        >{t('Save changes')}</button>
       </Footer>
     </div>
   )
@@ -92,7 +89,7 @@ function BereEditor({ game }: { game: BereGame }) {
   const back = () => navigate(`/history/${game.id}`, { replace: true })
   return (
     <div className="mx-auto max-w-3xl space-y-3">
-      <h1>Edit round {index + 1}</h1>
+      <h1>{t('Edit round {n}', { n: index + 1 })}</h1>
       <p className="text-ink-soft">{formatDateTime(game.completedAt)}</p>
       <RoundEntry
         playerIds={playerIds}
@@ -104,22 +101,18 @@ function BereEditor({ game }: { game: BereGame }) {
           setRounds((current) => current.with(index, { ...current[index], [playerId]: points }))
         }
       />
-      <RoundTable title="Rounds" playerIds={playerIds} rounds={rounds} selected={index} onSelect={setIndex} />
-      <p className="text-sm text-ink-soft">Tap a round to correct it.</p>
+      <RoundTable title={t('Rounds')} playerIds={playerIds} rounds={rounds} selected={index} onSelect={setIndex} />
+      <p className="text-sm text-ink-soft">{t('Tap a round to correct it.')}</p>
       <Footer>
-        <button className="btn flex-1" onClick={back}>
-          Cancel
-        </button>
+        <button className="btn flex-1" onClick={back}>{t('Cancel')}</button>
         <button
           className="btn btn-primary flex-1"
           onClick={() => {
             dispatch({ type: 'updateBereGame', id: game.id, rounds, now: new Date().toISOString() })
-            notify('Changes saved')
+            notify(t('Changes saved'))
             back()
           }}
-        >
-          Save changes
-        </button>
+        >{t('Save changes')}</button>
       </Footer>
     </div>
   )
@@ -130,7 +123,7 @@ function HotEditor({ game }: { game: HotGame }) {
   const back = () => navigate(`/history/${game.id}`, { replace: true })
   return (
     <div className="mx-auto max-w-3xl space-y-3">
-      <h1>Edit races</h1>
+      <h1>{t('Edit races')}</h1>
       <p className="text-ink-soft">{formatDateTime(game.completedAt)}</p>
       <HotRacesEditor
         playerIds={game.playerIds}
@@ -139,7 +132,7 @@ function HotEditor({ game }: { game: HotGame }) {
         onCancel={back}
         onSave={(races) => {
           dispatch({ type: 'updateHotGame', id: game.id, races, now: new Date().toISOString() })
-          notify('Changes saved')
+          notify(t('Changes saved'))
           back()
         }}
       />
@@ -157,7 +150,7 @@ function PointsEditor({ game }: { game: PointsGame }) {
   const back = () => navigate(`/history/${game.id}`, { replace: true })
   return (
     <div className="mx-auto max-w-3xl space-y-3">
-      <h1>Edit {parts ? roundName(parts, index) : `round ${index + 1}`}</h1>
+      <h1>{parts ? t('Edit {name}', { name: roundName(parts, index) }) : t('Edit round {n}', { n: index + 1 })}</h1>
       <p className="text-ink-soft">{formatDateTime(game.completedAt)}</p>
       <PointsEntry
         key={index}
@@ -171,14 +164,14 @@ function PointsEditor({ game }: { game: PointsGame }) {
         }
       />
       <RoundTable
-        title={parts ? 'Parts' : 'Rounds'}
+        title={parts ? t('Parts') : t('Rounds')}
         playerIds={playerIds}
         rounds={rounds}
         parts={parts}
         selected={index}
         onSelect={setIndex}
       />
-      <p className="text-sm text-ink-soft">Tap a {parts ? 'part' : 'round'} to correct it.</p>
+      <p className="text-sm text-ink-soft">{parts ? t('Tap a part to correct it.') : t('Tap a round to correct it.')}</p>
       <PointsRulesField
         rules={rules}
         onChange={(next) => {
@@ -188,19 +181,15 @@ function PointsEditor({ game }: { game: PointsGame }) {
         finished
       />
       <Footer>
-        <button className="btn flex-1" onClick={back}>
-          Cancel
-        </button>
+        <button className="btn flex-1" onClick={back}>{t('Cancel')}</button>
         <button
           className="btn btn-primary flex-1"
           onClick={() => {
             dispatch({ type: 'updatePointsGame', id: game.id, rules, rounds, now: new Date().toISOString() })
-            notify('Changes saved')
+            notify(t('Changes saved'))
             back()
           }}
-        >
-          Save changes
-        </button>
+        >{t('Save changes')}</button>
       </Footer>
     </div>
   )
@@ -213,7 +202,7 @@ function GaudiEditor({ game }: { game: GaudiGame }) {
   const back = () => navigate(`/history/${game.id}`, { replace: true })
   return (
     <div className="mx-auto max-w-3xl space-y-3">
-      <h1>Edit scores</h1>
+      <h1>{t('Edit scores')}</h1>
       <p className="text-ink-soft">{formatDateTime(game.completedAt)}</p>
       <GaudiEntry
         playerIds={game.playerIds}
@@ -223,19 +212,15 @@ function GaudiEditor({ game }: { game: GaudiGame }) {
       />
       <GaudiRules expert={expert} onChange={setExpert} />
       <Footer>
-        <button className="btn flex-1" onClick={back}>
-          Cancel
-        </button>
+        <button className="btn flex-1" onClick={back}>{t('Cancel')}</button>
         <button
           className="btn btn-primary flex-1"
           onClick={() => {
             dispatch({ type: 'updateGaudiGame', id: game.id, expert, inputs, now: new Date().toISOString() })
-            notify('Changes saved')
+            notify(t('Changes saved'))
             back()
           }}
-        >
-          Save changes
-        </button>
+        >{t('Save changes')}</button>
       </Footer>
     </div>
   )
@@ -249,28 +234,24 @@ function RiversEditor({ game }: { game: RiversGame }) {
   const back = () => navigate(`/history/${game.id}`, { replace: true })
   return (
     <div className="mx-auto max-w-3xl space-y-3">
-      <h1>Edit scores</h1>
+      <h1>{t('Edit scores')}</h1>
       <p className="text-ink-soft">{formatDateTime(game.completedAt)}</p>
       <RiversEntry
         state={state}
         onChange={(playerId, input) => setTribes((current) => ({ ...current, [playerId]: input }))}
       />
-      <h2 className="pt-3">Goal cards</h2>
+      <h2 className="pt-3">{t('Goal cards')}</h2>
       <RiversGoals state={state} onChange={setGoals} />
       <Footer>
-        <button className="btn flex-1" onClick={back}>
-          Cancel
-        </button>
+        <button className="btn flex-1" onClick={back}>{t('Cancel')}</button>
         <button
           className="btn btn-primary flex-1"
           onClick={() => {
             dispatch({ type: 'updateRiversGame', id: game.id, tribes, goals, now: new Date().toISOString() })
-            notify('Changes saved')
+            notify(t('Changes saved'))
             back()
           }}
-        >
-          Save changes
-        </button>
+        >{t('Save changes')}</button>
       </Footer>
     </div>
   )
@@ -283,25 +264,21 @@ function WinnerEditor({ game }: { game: WinnerGame }) {
   const back = () => navigate(`/history/${game.id}`, { replace: true })
   return (
     <div className="mx-auto max-w-3xl space-y-3">
-      <h1>Edit game</h1>
+      <h1>{t('Edit game')}</h1>
       <p className="text-ink-soft">{formatDateTime(game.completedAt)}</p>
       <WinnerPicker playerIds={sidesOf(game)} winnerIds={winnerIds} onChange={setWinnerIds} />
       <TitleField value={title} onChange={setTitle} />
       <Footer>
-        <button className="btn flex-1" onClick={back}>
-          Cancel
-        </button>
+        <button className="btn flex-1" onClick={back}>{t('Cancel')}</button>
         <button
           className="btn btn-primary flex-1"
           disabled={winnerIds.length === 0}
           onClick={() => {
             dispatch({ type: 'updateWinnerGame', id: game.id, title, winnerIds, now: new Date().toISOString() })
-            notify('Changes saved')
+            notify(t('Changes saved'))
             back()
           }}
-        >
-          Save changes
-        </button>
+        >{t('Save changes')}</button>
       </Footer>
     </div>
   )

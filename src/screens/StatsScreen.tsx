@@ -12,8 +12,9 @@ import { leaderboard, type SortKey } from '../domain/stats'
 import { MIN_PLAYERS, type GameKind } from '../domain/types'
 import { useApp } from '../state/context'
 import { navigate } from '../state/router'
+import { t, type Key } from '../i18n'
 
-const COLUMNS: { key: SortKey; label: string; format?: (n: number) => string }[] = [
+const COLUMNS: { key: SortKey; label: Key; format?: (n: number) => string }[] = [
   { key: 'name', label: 'Player' },
   { key: 'winRate', label: 'Win %', format: formatPercent },
   { key: 'average', label: 'Average', format: formatAverage },
@@ -28,13 +29,13 @@ const BERE_COLUMNS = COLUMNS.map((column) =>
   column.key === 'highest'
     ? { ...column, key: 'lowest' as const }
     : column.key === 'lowest'
-      ? { ...column, key: 'highest' as const, label: 'Highest' }
+      ? { ...column, key: 'highest' as const, label: 'Highest' as const }
       : column,
 )
 /** Without scores to compare, only the wins count. */
 const WIN_COLUMNS = COLUMNS.filter(({ key }) => ['name', 'winRate', 'gamesPlayed', 'wins', 'sharedWins'].includes(key))
 /** The best score depends on the game, so these are only called highest and lowest. */
-const POINTS_COLUMNS = COLUMNS.map((column) => (column.key === 'highest' ? { ...column, label: 'Highest' } : column))
+const POINTS_COLUMNS = COLUMNS.map((column) => (column.key === 'highest' ? { ...column, label: 'Highest' as const } : column))
 
 export const playerCounts = (kind: GameKind) =>
   Array.from({ length: MOST_PLAYERS[kind] - MIN_PLAYERS + 1 }, (_, i) => i + MIN_PLAYERS)
@@ -45,7 +46,7 @@ export function StatsScreen({ game }: { game?: string }) {
   const known = game && (GAME_KINDS.some((k) => k === game) || findItem(data, game)) ? game : ''
   return (
     <div className="space-y-4">
-      <h1>Statistics</h1>
+      <h1>{t('Statistics')}</h1>
       <GameSelect
         value={known}
         // In the address, so that going back from a player or a game returns to the same choice.
@@ -86,7 +87,7 @@ function KeyStats({ gameKey }: { gameKey: string }) {
   return (
     <>
       {games.length === 0 ? (
-        <p className="text-ink-soft">Statistics appear once you save your first {name} game.</p>
+        <p className="text-ink-soft">{t('Statistics appear once you save your first {name} game.', { name })}</p>
       ) : (
         <>
           <TitleFilter {...filter} />
@@ -96,7 +97,7 @@ function KeyStats({ gameKey }: { gameKey: string }) {
             counts={playerCounts(kind)}
           />
           {rows.length === 0 ? (
-            <p className="text-ink-soft">No saved games with {playerCount} players.</p>
+            <p className="text-ink-soft">{t('No saved games with {playerCount} players.', { playerCount })}</p>
           ) : (
             <>
               <Leaderboard
@@ -112,9 +113,13 @@ function KeyStats({ gameKey }: { gameKey: string }) {
                 hrefOf={(player) => `#/stats/${player.id}/${encodeURIComponent(gameKey)}`}
               />
               <p className="text-sm text-ink-soft">
-                Shared wins count as wins. Select a player for{' '}
-                {kind === 'akropolis' ? 'district averages and score history' : kind === 'winner' ? 'their results' : 'their score history'}.
-                {!comparable && kind === 'points' && ' Choose one game above to compare scores and see its records.'}
+                {t('Shared wins count as wins.')}{' '}
+                {kind === 'akropolis'
+                  ? t('Select a player for district averages and score history.')
+                  : kind === 'winner'
+                    ? t('Select a player for their results.')
+                    : t('Select a player for their score history.')}
+                {!comparable && kind === 'points' && ` ${t('Choose one game above to compare scores and see its records.')}`}
               </p>
               <GameRecords
                 kind={kind}

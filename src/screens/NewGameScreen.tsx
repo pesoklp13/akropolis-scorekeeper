@@ -28,6 +28,7 @@ import {
 import { useApp } from '../state/context'
 import { HOW } from './AddGamesScreen'
 import { useStartBere, useStartGame, useStartGaudi, useStartHot, useStartPoints, useStartRivers, useStartWinner } from '../state/useStartGame'
+import { choices, t, type Key } from '../i18n'
 
 const GAMES: { kind: GameKind; icon: IconName }[] = [
   { kind: 'akropolis', icon: 'temples' },
@@ -39,20 +40,20 @@ const GAMES: { kind: GameKind; icon: IconName }[] = [
   { kind: 'winner', icon: 'winner' },
 ]
 
-const MODES: { mode: HotMode; label: string; hint: string }[] = [
-  { mode: 'tickets', label: 'Tickets', hint: `Real tickets, ${MIN_PLAYERS} to ${MAX_TICKET_PLAYERS} players` },
+const MODES: { mode: HotMode; label: Key; hint: Key }[] = [
+  { mode: 'tickets', label: 'Tickets', hint: 'Real tickets, {min} to {max} players' },
   { mode: 'pots', label: 'Shared pots', hint: 'No tickets, any number' },
 ]
 
-const LINEUPS = [
+const LINEUPS = choices([
   ['alone', 'Everyone alone'],
   ['teams', 'In teams'],
-] as const
+])
 
-const LENGTHS = [
+const LENGTHS = choices([
   ['one', 'One game'],
   ['set', 'A set of games'],
-] as const
+])
 
 /** With `setId`, the new game joins that set. `gameKey` is a game of the library, or `points` or `winner`. */
 export function NewGameScreen({ setId, gameKey = '' }: { setId?: string; gameKey?: string }) {
@@ -105,7 +106,7 @@ export function NewGameScreen({ setId, gameKey = '' }: { setId?: string; gameKey
   const mode = tooMany ? defaultMode(selected.length) : chosenMode
   const enough = selected.length >= MIN_PLAYERS
   const needsParts = game === 'points' && rules.parts?.length === 0
-  const label = game === 'akropolis' ? `Score ${selected.length} players` : 'Start game'
+  const label = game === 'akropolis' ? t('Score {n} players', { n: selected.length }) : t('Start game')
   const anyGame = game === 'points' || game === 'winner'
   const teams = anyGame && enough && chosenTeams ? fitTeams(chosenTeams, selected) : null
   const lineup = { playerIds: selected, teams }
@@ -135,12 +136,12 @@ export function NewGameScreen({ setId, gameKey = '' }: { setId?: string; gameKey
             <h1 className="min-w-0">{item.title}</h1>
           </div>
         ) : (
-          <h1 className="mb-3">{set ? `Next game in ${setName(set)}` : 'What are you playing?'}</h1>
+          <h1 className="mb-3">{set ? t('Next game in {name}', { name: setName(set) }) : t('What are you playing?')}</h1>
         )}
         {item && !fixed && (
           <div className="mt-4 space-y-2">
-            <h2>Score it by</h2>
-            <Segments label="Score by" options={HOW} value={game === 'winner' ? 'winner' : 'points'} onChange={setGame} />
+            <h2>{t('Score it by')}</h2>
+            <Segments label={t('Score by')} options={HOW} value={game === 'winner' ? 'winner' : 'points'} onChange={setGame} />
           </div>
         )}
         {!item && <div className="grid grid-cols-3 gap-2">
@@ -159,22 +160,21 @@ export function NewGameScreen({ setId, gameKey = '' }: { setId?: string; gameKey
             </button>
           ))}
         </div>}
-        {!item && game === 'points' && <p className="mt-2 text-ink-soft">For any game with points, counted in rounds or in named parts.</p>}
-        {!item && game === 'winner' && <p className="mt-2 text-ink-soft">For any game. You only mark who won.</p>}
+        {!item && game === 'points' && <p className="mt-2 text-ink-soft">{t('For any game with points, counted in rounds or in named parts.')}</p>}
+        {!item && game === 'winner' && <p className="mt-2 text-ink-soft">{t('For any game. You only mark who won.')}</p>}
       </section>
       {inProgress && (
-        <a href={inProgress} className="btn w-full">
-          Resume the game in progress
-        </a>
+        <a href={inProgress} className="btn w-full">{t('Resume the game in progress')}</a>
       )}
       <section>
-        <h2>Who is playing?</h2>
+        <h2>{t('Who is playing?')}</h2>
         <p className="mb-2 text-ink-soft">
-          Choose {MIN_PLAYERS} to {max} players.{selected.length > 0 && ` ${selected.length} chosen.`}
+          {t('Choose {min} to {max} players.', { min: MIN_PLAYERS, max })}
+          {selected.length > 0 && ` ${t('{n} chosen.', { n: selected.length })}`}
         </p>
         {last.length >= MIN_PLAYERS && selected.length === 0 && (
           <button className="btn mb-2 w-full" onClick={() => setSelected(last)}>
-            Same as last time: {joinFewNames(last.map((id) => playerById(id).name))}
+            {t('Same as last time: {names}', { names: joinFewNames(last.map((id) => playerById(id).name)) })}
           </button>
         )}
         {anyGame && lastTeams && selected.length === 0 && (
@@ -185,19 +185,19 @@ export function NewGameScreen({ setId, gameKey = '' }: { setId?: string; gameKey
               setTeams(lastTeams)
             }}
           >
-            Same teams as last time:{' '}
+            {t('Same teams as last time:')}{' '}
             {lastTeams.flatMap((team) => team.playerIds).length > 6
               ? `${plural(lastTeams.length, 'team')}, ${plural(lastTeams.flatMap((team) => team.playerIds).length, 'player')}`
-              : lastTeams.map((team) => joinNames(team.playerIds.map((id) => playerById(id).name))).join(' against ')}
+              : lastTeams.map((team) => joinNames(team.playerIds.map((id) => playerById(id).name))).join(` ${t('against')} `)}
           </button>
         )}
         <PlayerPicker selected={selected} onChange={setSelected} max={max} removable />
       </section>
       {anyGame && (
         <section>
-          <h2 className="mb-2">Alone or in teams?</h2>
+          <h2 className="mb-2">{t('Alone or in teams?')}</h2>
           <Choice
-            label="Alone or in teams?"
+            label={t('Alone or in teams?')}
             options={LINEUPS}
             value={chosenTeams ? 'teams' : 'alone'}
             onChange={(choice) =>
@@ -208,8 +208,8 @@ export function NewGameScreen({ setId, gameKey = '' }: { setId?: string; gameKey
             <div className="mt-3 space-y-3">
               <p className="text-ink-soft">
                 {teams
-                  ? 'A team scores and wins together. In the statistics, a win counts for everyone in the team.'
-                  : 'Choose who is playing first.'}
+                  ? t('A team scores and wins together. In the statistics, a win counts for everyone in the team.')
+                  : t('Choose who is playing first.')}
               </p>
               {teams && <TeamsField playerIds={selected} teams={teams} onChange={setTeams} />}
             </div>
@@ -218,7 +218,7 @@ export function NewGameScreen({ setId, gameKey = '' }: { setId?: string; gameKey
       )}
       {game === 'hot' && (
         <section>
-          <h2 className="mb-2">How do you bet?</h2>
+          <h2 className="mb-2">{t('How do you bet?')}</h2>
           <div className="grid grid-cols-2 gap-2">
             {MODES.map((m) => (
               <button
@@ -228,8 +228,8 @@ export function NewGameScreen({ setId, gameKey = '' }: { setId?: string; gameKey
                 className="btn flex-col items-start justify-start gap-0 px-3 py-2 text-left"
                 onClick={() => setMode(m.mode)}
               >
-                {m.label}
-                <span className="text-sm font-normal text-ink-soft">{m.hint}</span>
+                {t(m.label)}
+                <span className="text-sm font-normal text-ink-soft">{t(m.hint, { min: MIN_PLAYERS, max: MAX_TICKET_PLAYERS })}</span>
               </button>
             ))}
           </div>
@@ -253,21 +253,19 @@ export function NewGameScreen({ setId, gameKey = '' }: { setId?: string; gameKey
       )}
       {game === 'bere' && (
         <section>
-          <h2>When does it end?</h2>
-          <p className="mb-2 text-ink-soft">When someone reaches this many points.</p>
+          <h2>{t('When does it end?')}</h2>
+          <p className="mb-2 text-ink-soft">{t('When someone reaches this many points.')}</p>
           <LimitField value={limit} onChange={setLimit} />
         </section>
       )}
       {anyGame && !set && (
         <section>
-          <h2 className="mb-2">How many games?</h2>
-          <Choice label="How many games?" options={LENGTHS} value={length} onChange={setLength} />
+          <h2 className="mb-2">{t('How many games?')}</h2>
+          <Choice label={t('How many games?')} options={LENGTHS} value={length} onChange={setLength} />
           {length === 'set' && (
             <div className="mt-3 space-y-3">
-              <p className="text-ink-soft">
-                Play as many games as you like, and mix Points and Winner. Whoever wins the most games wins the set.
-              </p>
-              <TitleField label="Name of the set" example="Friday night" value={setTitleText} onChange={setSetTitleText} />
+              <p className="text-ink-soft">{t('Play as many games as you like, and mix Points and Winner. Whoever wins the most games wins the set.')}</p>
+              <TitleField label={t('Name of the set')} example={t('Friday night')} value={setTitleText} onChange={setSetTitleText} />
             </div>
           )}
         </section>
@@ -277,7 +275,7 @@ export function NewGameScreen({ setId, gameKey = '' }: { setId?: string; gameKey
         disabled={!enough || needsParts}
         onClick={start}
       >
-        {!enough ? `Select ${MIN_PLAYERS - selected.length} more` : needsParts ? 'Name a part of the score' : label}
+        {!enough ? t('Select {n} more', { n: MIN_PLAYERS - selected.length }) : needsParts ? t('Name a part of the score') : label}
       </button>
     </div>
   )

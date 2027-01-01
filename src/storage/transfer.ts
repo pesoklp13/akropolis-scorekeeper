@@ -20,6 +20,7 @@ import {
   type WinnerGame,
 } from '../domain/types'
 import { parseData, SchemaError } from './schema'
+import { t } from '../i18n'
 
 /** Kept from the app's first name, so older backups can still be imported. */
 const APP_ID = 'akropolis-scorekeeper'
@@ -35,15 +36,15 @@ export function readBackup(text: string): ImportResult {
   try {
     raw = JSON.parse(text)
   } catch {
-    return { ok: false, error: 'This file is not valid JSON.' }
+    return { ok: false, error: t('This file is not valid JSON.') }
   }
   if ((raw as { app?: unknown } | null)?.app !== APP_ID) {
-    return { ok: false, error: 'This file is not a Game Scorecards backup.' }
+    return { ok: false, error: t('This file is not a Game Scorecards backup.') }
   }
   try {
     const { data, problems } = parseData(raw)
     if (problems.length === 0) return { ok: true, data }
-    const more = problems.length > 1 ? ` ${problems.length - 1} more problems were found.` : ''
+    const more = problems.length > 1 ? ' ' + t('{n} more problems were found.', { n: problems.length - 1 }) : ''
     return { ok: false, error: problems[0] + more }
   } catch (error) {
     if (error instanceof SchemaError) return { ok: false, error: error.message }
@@ -128,17 +129,17 @@ const toCsv = (rows: (string | number)[][]): string =>
 export function exportCsv(games: readonly CompletedGame[], players: readonly Player[]): string {
   const names = new Map(players.map((p) => [p.id, p.name]))
   const header = [
-    'Game ID', 'Date', 'Players', 'Player', 'Rank', 'Winner',
+    t('Game ID'), t('Date'), t('Players'), t('Player'), t('Rank'), t('Winner'),
     ...CATEGORY_IDS.flatMap((id) => {
       const { name } = CATEGORIES[id]
-      return [`${name} stars`, `${name} value`, `${name} points`]
+      return [t('{name} stars', { name }), t('{name} value', { name }), t('{name} points', { name })]
     }),
-    'Stones', 'Total', 'Notes',
+    t('Stones'), t('Total'), t('Notes'),
   ]
   const rows = [...games].sort(byNewest).flatMap((game) =>
     game.results.map((r) => [
       game.id, game.completedAt, game.playerIds.length, names.get(r.playerId) ?? '', r.rank,
-      game.winnerIds.includes(r.playerId) ? 'yes' : 'no',
+      game.winnerIds.includes(r.playerId) ? t('yes') : t('no'),
       ...CATEGORY_IDS.flatMap((id) => {
         const { stars, value } = game.inputs[r.playerId].categories[id]
         return [stars ?? 0, value ?? 0, r.categories[id]]
@@ -155,13 +156,13 @@ export function exportBereCsv(games: readonly BereGame[], players: readonly Play
   const roundCount = Math.max(0, ...games.map((g) => g.rounds.length))
   const columns = Array.from({ length: roundCount }, (_, index) => index)
   const header = [
-    'Game ID', 'Date', 'Players', 'Ends at', 'Player', 'Rank', 'Winner', 'Total',
-    ...columns.map((index) => `Round ${index + 1}`),
+    t('Game ID'), t('Date'), t('Players'), t('Ends at'), t('Player'), t('Rank'), t('Winner'), t('Total'),
+    ...columns.map((index) => t('Round {n}', { n: index + 1 })),
   ]
   const rows = [...games].sort(byNewest).flatMap((game) =>
     game.results.map((r) => [
       game.id, game.completedAt, game.playerIds.length, game.limit, names.get(r.playerId) ?? '',
-      r.rank, game.winnerIds.includes(r.playerId) ? 'yes' : 'no', r.total,
+      r.rank, game.winnerIds.includes(r.playerId) ? t('yes') : t('no'), r.total,
       ...columns.map((index) => game.rounds[index]?.[r.playerId] ?? ''),
     ]),
   )
@@ -173,15 +174,15 @@ export function exportHotCsv(games: readonly HotGame[], players: readonly Player
   const names = new Map(players.map((p) => [p.id, p.name]))
   const races = Array.from({ length: RACE_COUNT }, (_, index) => index)
   const header = [
-    'Game ID', 'Date', 'Players', 'Betting', 'Player', 'Rank', 'Winner', 'Total',
-    ...races.flatMap((index) => [`Race ${index + 1} bets`, `Race ${index + 1} money`]),
+    t('Game ID'), t('Date'), t('Players'), t('Betting'), t('Player'), t('Rank'), t('Winner'), t('Total'),
+    ...races.flatMap((index) => [t('Race {n} bets', { n: index + 1 }), t('Race {n} money', { n: index + 1 })]),
   ]
   const rows = [...games].sort(byNewest).flatMap((game) =>
     game.results.map((r) => {
       const { changes } = hotMoney(game.mode, game.races, r.playerId)
       return [
-        game.id, game.completedAt, game.playerIds.length, game.mode, names.get(r.playerId) ?? '',
-        r.rank, game.winnerIds.includes(r.playerId) ? 'yes' : 'no', r.total,
+        game.id, game.completedAt, game.playerIds.length, game.mode === 'tickets' ? t('tickets') : t('pots'), names.get(r.playerId) ?? '',
+        r.rank, game.winnerIds.includes(r.playerId) ? t('yes') : t('no'), r.total,
         ...races.flatMap((index) => [betSummary(betsOf(game.races[index], r.playerId)), changes[index]]),
       ]
     }),
@@ -193,15 +194,15 @@ export function exportHotCsv(games: readonly HotGame[], players: readonly Player
 export function exportGaudiCsv(games: readonly GaudiGame[], players: readonly Player[]): string {
   const names = new Map(players.map((p) => [p.id, p.name]))
   const header = [
-    'Game ID', 'Date', 'Players', 'Rules', 'Player', 'Rank', 'Winner', 'Total',
+    t('Game ID'), t('Date'), t('Players'), t('Rules'), t('Player'), t('Rank'), t('Winner'), t('Total'),
     ...TRACKS.map((track) => TRACK_NAMES[track]), ...GROUP_NAMES,
   ]
   const rows = [...games].sort(byNewest).flatMap((game) =>
     game.results.map((r) => {
       const { tracks, groups } = scoreGaudi(game.inputs[r.playerId], game.expert)
       return [
-        game.id, game.completedAt, game.playerIds.length, game.expert ? 'expert' : 'casual', names.get(r.playerId) ?? '',
-        r.rank, game.winnerIds.includes(r.playerId) ? 'yes' : 'no', r.total,
+        game.id, game.completedAt, game.playerIds.length, game.expert ? t('expert') : t('casual'), names.get(r.playerId) ?? '',
+        r.rank, game.winnerIds.includes(r.playerId) ? t('yes') : t('no'), r.total,
         ...TRACKS.map((track) => tracks[track].value), ...groups.map((g) => g.value),
       ]
     }),
@@ -213,8 +214,8 @@ export function exportGaudiCsv(games: readonly GaudiGame[], players: readonly Pl
 export function exportRiversCsv(games: readonly RiversGame[], players: readonly Player[]): string {
   const names = new Map(players.map((p) => [p.id, p.name]))
   const header = [
-    'Game ID', 'Date', 'Players', 'Player', 'Rank', 'Winner', 'Total', 'Pearls', 'Villager rewards', 'Goal cards',
-    'Villagers', 'Full villagers', ...PEARLS.map((color) => `${PEARL_NAMES[color]} pearls`), 'Unused fairies', 'Camp cards',
+    t('Game ID'), t('Date'), t('Players'), t('Player'), t('Rank'), t('Winner'), t('Total'), t('Pearls'), t('Villager rewards'), t('Goal cards'),
+    t('Villagers'), t('Full villagers'), ...PEARLS.map((color) => t('{color} pearls', { color: PEARL_NAMES[color] })), t('Unused fairies'), t('Camp cards'),
   ]
   const rows = [...games].sort(byNewest).flatMap((game) =>
     game.results.map((r) => {
@@ -222,7 +223,7 @@ export function exportRiversCsv(games: readonly RiversGame[], players: readonly 
       const input = inputOf(game.tribes, r.playerId)
       return [
         game.id, game.completedAt, game.playerIds.length, names.get(r.playerId) ?? '',
-        r.rank, game.winnerIds.includes(r.playerId) ? 'yes' : 'no', r.total, score.pearls, score.rewards, score.goals,
+        r.rank, game.winnerIds.includes(r.playerId) ? t('yes') : t('no'), r.total, score.pearls, score.rewards, score.goals,
         input.villagers.length, countOf(input, 'full'),
         ...PEARLS.map((color) => countOf(input, color)), countOf(input, 'fairies'), countOf(input, 'camps'),
       ]
@@ -240,13 +241,13 @@ export function exportPointsCsv(games: readonly PointsGame[], players: readonly 
   const names = new Map(players.map((p) => [p.id, p.name]))
   const columns = Array.from({ length: Math.max(0, ...games.map((g) => g.rounds.length)) }, (_, index) => index)
   const header = [
-    'Game ID', 'Date', 'Game', 'Players', 'Wins with', 'Ends at', 'Player', 'Rank', 'Winner', 'Total',
-    ...columns.map((index) => `Round ${index + 1}`), 'Parts', 'Team',
+    t('Game ID'), t('Date'), t('Game'), t('Players'), t('Wins with'), t('Ends at'), t('Player'), t('Rank'), t('Winner'), t('Total'),
+    ...columns.map((index) => t('Round {n}', { n: index + 1 })), t('Parts'), t('Team'),
   ]
   const rows = [...games].sort(byNewest).flatMap((game) =>
     game.results.map((r) => [
-      game.id, game.completedAt, game.title, game.playerIds.length, game.best === 'high' ? 'highest' : 'lowest',
-      game.limit ?? '', names.get(r.playerId) ?? '', r.rank, game.winnerIds.includes(r.playerId) ? 'yes' : 'no',
+      game.id, game.completedAt, game.title, game.playerIds.length, game.best === 'high' ? t('highest') : t('lowest'),
+      game.limit ?? '', names.get(r.playerId) ?? '', r.rank, game.winnerIds.includes(r.playerId) ? t('yes') : t('no'),
       r.total, ...columns.map((index) => game.rounds[index]?.[sideOf(game, r.playerId)] ?? ''),
       game.parts?.map((_, index) => roundName(game.parts, index)).join('; ') ?? '', teamCell(game, r.playerId),
     ]),
@@ -260,8 +261,8 @@ export function exportWinnerCsv(games: readonly WinnerGame[], players: readonly 
   const rows = [...games].sort(byNewest).flatMap((game) =>
     game.results.map((r) => [
       game.id, game.completedAt, game.title, game.playerIds.length, names.get(r.playerId) ?? '',
-      game.winnerIds.includes(r.playerId) ? 'yes' : 'no', teamCell(game, r.playerId),
+      game.winnerIds.includes(r.playerId) ? t('yes') : t('no'), teamCell(game, r.playerId),
     ]),
   )
-  return toCsv([['Game ID', 'Date', 'Game', 'Players', 'Player', 'Winner', 'Team'], ...rows])
+  return toCsv([[t('Game ID'), t('Date'), t('Game'), t('Players'), t('Player'), t('Winner'), t('Team')], ...rows])
 }

@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 export function PlayerCountFilter({
   value,
   onChange,
@@ -11,13 +12,13 @@ export function PlayerCountFilter({
   if (counts.length > 4) {
     return (
       <label className="block">
-        <span className="font-semibold">Players in the game</span>
+        <span className="font-semibold">{t('Players in the game')}</span>
         <select
           className="field mt-1"
           value={value ?? ''}
           onChange={(event) => onChange(event.target.value ? Number(event.target.value) : null)}
         >
-          <option value="">All</option>
+          <option value="">{t('All')}</option>
           {counts.map((count) => (
             <option key={count}>{count}</option>
           ))}
@@ -25,10 +26,10 @@ export function PlayerCountFilter({
       </label>
     )
   }
-  const options: [number | null, string][] = [[null, 'All'], ...counts.map((n): [number, string] => [n, String(n)])]
+  const options: [number | null, string][] = [[null, t('All')], ...counts.map((n): [number, string] => [n, String(n)])]
   return (
     <fieldset>
-      <legend className="mb-1 font-semibold">Players in the game</legend>
+      <legend className="mb-1 font-semibold">{t('Players in the game')}</legend>
       <div className="flex">
         {options.map(([count, label]) => (
           <button

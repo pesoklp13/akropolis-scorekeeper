@@ -1,6 +1,7 @@
 import { GAME_NAMES, titleOf } from '../domain/kinds'
 import { libraryOf } from '../domain/library'
 import { useApp } from '../state/context'
+import { t } from '../i18n'
 
 /** Chooses one of the games that were played, by library key. Empty means all of them. */
 export function GameSelect({ value, onChange }: { value: string; onChange: (key: string) => void }) {
@@ -14,18 +15,16 @@ export function GameSelect({ value, onChange }: { value: string; onChange: (key:
   )
   return (
     <label className="block max-w-xl">
-      <span className="font-semibold">Game</span>
-      <select aria-label="Game" className="field mt-1" value={value} onChange={(event) => onChange(event.target.value)}>
-        <option value="">All games</option>
+      <span className="font-semibold">{t('Game')}</span>
+      <select aria-label={t('Game')} className="field mt-1" value={value} onChange={(event) => onChange(event.target.value)}>
+        <option value="">{t('All games')}</option>
         {options.map(([key, title]) => (
           <option key={key} value={key}>
             {title}
           </option>
         ))}
         {untitled.map((kind) => (
-          <option key={kind} value={kind}>
-            {GAME_NAMES[kind]}, any game
-          </option>
+          <option key={kind} value={kind}>{t('{kind}, any game', { kind: GAME_NAMES[kind] })}</option>
         ))}
       </select>
     </label>
