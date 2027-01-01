@@ -2,7 +2,7 @@
 
 A mobile-first library and scorekeeper for board games, made to be passed around the table. It has scorecards for
 Akropolis, Take 5 (6 nimmt!), Hot Streak, Gaudí and 12 Rivers, plus two that work for any other game you own. It keeps
-your game history and statistics, and works offline. The repository and web address still use its first name, Akropolis Scorekeeper.
+your game history and statistics, and works offline. The repository still uses its first name, Akropolis Scorekeeper.
 
 > **Unofficial.** This is a fan-made utility. It is not affiliated with or endorsed by Gigamic.
 > Akropolis was designed by Jules Messaud and is published by Gigamic. Take 5 (6 nimmt!) was
@@ -10,7 +10,7 @@ your game history and statistics, and works offline. The repository and web addr
 > published by CMYK. Gaudí was designed by Dani Garcia and is published by Devir. 12 Rivers
 > is published by Good Games Publishing. None of these publishers is affiliated with this app. No official artwork is used.
 
-**App:** https://pesoklp13.github.io/akropolis-scorekeeper/
+**App:** https://scorecards.soleware.eu/
 
 ## Features
 
@@ -53,7 +53,7 @@ Requires Node.js 22 or later.
 
 ```sh
 npm install
-npm run dev          # http://localhost:5173/akropolis-scorekeeper/
+npm run dev          # http://localhost:5173/
 npm test             # unit tests (Vitest)
 npx playwright install chromium
 npm run test:e2e     # end-to-end tests against the production build
@@ -78,15 +78,16 @@ npm run build        # type-checks, then writes dist/
 npm run preview      # serves dist/ locally
 ```
 
-The app expects to be served from `/akropolis-scorekeeper/`. Set `BASE_PATH` to host it elsewhere,
-for example `BASE_PATH=/ npm run build`.
+The app expects to be served from the root of its address. Set `BASE_PATH` to host it in a folder,
+for example `BASE_PATH=/scorecards/ npm run build`.
 
 ## Deployment
 
 Every push to `main` runs the tests, builds the app and publishes it to GitHub Pages
 (`.github/workflows/deploy.yml`). Pull requests run the tests only (`ci.yml`).
 
-One-time setup: in **Settings > Pages**, set **Source** to **GitHub Actions**. On the GitHub Free
+One-time setup: in **Settings > Pages**, set **Source** to **GitHub Actions**, set the **Custom domain** and turn on
+**Enforce HTTPS**. Without a custom domain, build with `BASE_PATH=/<repository>/`. On the GitHub Free
 plan, Pages needs a public repository.
 
 ## Project structure

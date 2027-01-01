@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test'
 
-const URL = 'http://localhost:4173/akropolis-scorekeeper/'
+const URL = 'http://localhost:4173/'
 
 /** Runs against the production build, so the base path and service worker are the real ones. */
 export default defineConfig({
