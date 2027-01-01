@@ -11,6 +11,8 @@ import {
 import { useApp } from '../state/context'
 import { Avatar } from './Avatar'
 import { MAX_STARS } from './CategoryEntry'
+import { CountingPicture } from './CountingPicture'
+import { DistrictToken } from './DistrictToken'
 import { Icon } from './icons'
 import { NumberField } from './NumberField'
 
@@ -45,9 +47,15 @@ export function ScoreSheet({ playerIds, inputs, onCategory, onStones }: Props) {
             <Group key={category} id={category} name={name} rule={rule}>
               <div className={`${ROW} text-sm text-ink-soft`} aria-hidden="true">
                 <span />
-                <span className="text-center">Stars</span>
+                <span className="flex flex-col items-center">
+                  <DistrictToken id={category} plaza />
+                  Stars
+                </span>
                 <span />
-                <span className="text-center">Value</span>
+                <span className="flex flex-col items-center">
+                  <DistrictToken id={category} />
+                  Value
+                </span>
                 <span className="text-right">Points</span>
               </div>
               {playerIds.map((id) => {
@@ -122,10 +130,11 @@ function Group({
     <section className={`slab cat-${id} overflow-hidden`}>
       <header className="flex items-center gap-3 bg-(--cat) px-3 py-2 text-(--on-cat)">
         <Icon name={id} />
-        <div>
+        <div className="min-w-0 flex-1">
           <h2 className="leading-tight">{name}</h2>
           <p className="text-sm">{rule}</p>
         </div>
+        <CountingPicture id={id} className="w-22" />
       </header>
       <div className="space-y-2 p-3">{children}</div>
     </section>
