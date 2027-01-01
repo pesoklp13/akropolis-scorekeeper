@@ -23,13 +23,14 @@ import {
   type Team,
 } from '../domain/types'
 import { useApp } from '../state/context'
-import { useStartBere, useStartGame, useStartGaudi, useStartHot, useStartPoints, useStartWinner } from '../state/useStartGame'
+import { useStartBere, useStartGame, useStartGaudi, useStartHot, useStartPoints, useStartRivers, useStartWinner } from '../state/useStartGame'
 
 const GAMES: { kind: GameKind; icon: IconName }[] = [
   { kind: 'akropolis', icon: 'temples' },
   { kind: 'bere', icon: 'bere' },
   { kind: 'hot', icon: 'hot' },
   { kind: 'gaudi', icon: 'gaudi' },
+  { kind: 'rivers', icon: 'rivers' },
   { kind: 'points', icon: 'points' },
   { kind: 'winner', icon: 'winner' },
 ]
@@ -58,6 +59,7 @@ export function NewGameScreen({ setId }: { setId?: string }) {
   const startBere = useStartBere()
   const startHot = useStartHot()
   const startGaudi = useStartGaudi()
+  const startRivers = useStartRivers()
   const startPoints = useStartPoints()
   const startWinner = useStartWinner()
   const [game, setGame] = useState<GameKind>(() => {
@@ -85,6 +87,7 @@ export function NewGameScreen({ setId }: { setId?: string }) {
     bere: data.bereDraft && '#/bere',
     hot: data.hotDraft && '#/hot',
     gaudi: data.gaudiDraft && '#/gaudi',
+    rivers: data.riversDraft && '#/rivers',
     points: data.pointsDraft && '#/points',
     winner: data.winnerDraft && '#/winner',
   }[game]
@@ -104,6 +107,7 @@ export function NewGameScreen({ setId }: { setId?: string }) {
     if (game === 'bere') return startBere(selected, limit)
     if (game === 'hot') return startHot(selected, mode)
     if (game === 'gaudi') return startGaudi(selected, expert)
+    if (game === 'rivers') return startRivers(selected)
     if (game === 'points') return startPoints(lineup, rules, choice)
     if (game === 'winner') return startWinner(lineup, title, choice)
     return startGame(selected)

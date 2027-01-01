@@ -3,6 +3,7 @@ import { buildGame, completeDraft } from '../domain/games'
 import { buildHotGame, isHotOver, isRaceComplete, newRace, withHotPlayers } from '../domain/hot'
 import { isInAnyGame } from '../domain/players'
 import { buildGaudiGame } from '../domain/gaudi'
+import { buildRiversGame } from '../domain/rivers'
 import { buildPointsGame, isPointsOver } from '../domain/points'
 import { emptyInputs } from '../domain/scoring'
 import { fitTeams, sidesOf } from '../domain/teams'
@@ -23,6 +24,8 @@ import type {
   Player,
   GaudiDraft,
   GaudiInput,
+  RiversDraft,
+  RiversInput,
   PointsDraft,
   PointsRules,
   Team,
@@ -71,6 +74,11 @@ export type Action =
   | { type: 'discardGaudi' }
   | { type: 'saveGaudi'; now: string }
   | { type: 'updateGaudiGame'; id: string; expert: boolean; inputs: Record<string, GaudiInput>; now: string }
+  | { type: 'startRivers'; id: string; playerIds: string[]; now: string }
+  | { type: 'setRiversDraft'; draft: RiversDraft }
+  | { type: 'discardRivers' }
+  | { type: 'saveRivers'; now: string }
+  | { type: 'updateRiversGame'; id: string; tribes: Record<string, RiversInput>; now: string }
   | { type: 'startPoints'; id: string; playerIds: string[]; teams?: Team[] | null; rules: PointsRules; setId?: string | null; now: string }
   | { type: 'setPointsDraft'; draft: PointsDraft }
   | { type: 'addPointsRound' }
@@ -147,6 +155,7 @@ export function reducer(state: AppData, action: Action): AppData {
           lastBerePlayerIds: state.preferences.lastBerePlayerIds.filter((id) => id !== action.id),
           lastHotPlayerIds: state.preferences.lastHotPlayerIds.filter((id) => id !== action.id),
           lastGaudiPlayerIds: state.preferences.lastGaudiPlayerIds.filter((id) => id !== action.id),
+          lastRiversPlayerIds: state.preferences.lastRiversPlayerIds.filter((id) => id !== action.id),
           lastPointsPlayerIds: state.preferences.lastPointsPlayerIds.filter((id) => id !== action.id),
           lastWinnerPlayerIds: state.preferences.lastWinnerPlayerIds.filter((id) => id !== action.id),
         },
@@ -220,6 +229,7 @@ export function reducer(state: AppData, action: Action): AppData {
         bereGames: state.bereGames.filter((g) => g.id !== action.id),
         hotGames: state.hotGames.filter((g) => g.id !== action.id),
         gaudiGames: state.gaudiGames.filter((g) => g.id !== action.id),
+        riversGames: state.riversGames.filter((g) => g.id !== action.id),
         pointsGames: state.pointsGames.filter((g) => g.id !== action.id),
         winnerGames: state.winnerGames.filter((g) => g.id !== action.id),
       }
@@ -385,6 +395,38 @@ export function reducer(state: AppData, action: Action): AppData {
           g.id === action.id
             ? buildGaudiGame({ ...g, expert: action.expert, updatedAt: action.now }, action.inputs)
             : g,
+        ),
+      }
+    case 'startRivers':
+      return {
+        ...state,
+        riversDraft: { id: action.id, startedAt: action.now, playerIds: action.playerIds, tribes: {} },
+        preferences: { ...state.preferences, lastRiversPlayerIds: action.playerIds, lastGame: 'rivers' },
+      }
+    case 'setRiversDraft':
+      if (state.riversDraft?.id !== action.draft.id) return state
+      return {
+        ...state,
+        riversDraft: action.draft,
+        preferences: { ...state.preferences, lastRiversPlayerIds: action.draft.playerIds },
+      }
+    case 'discardRivers':
+      return { ...state, riversDraft: null }
+    case 'saveRivers': {
+      const draft = state.riversDraft
+      if (!draft) return state
+      const game = buildRiversGame({ ...draft, completedAt: action.now, updatedAt: action.now }, draft.tribes)
+      return {
+        ...state,
+        riversDraft: null,
+        riversGames: [...state.riversGames.filter((g) => g.id !== game.id), game],
+      }
+    }
+    case 'updateRiversGame':
+      return {
+        ...state,
+        riversGames: state.riversGames.map((g) =>
+          g.id === action.id ? buildRiversGame({ ...g, updatedAt: action.now }, action.tribes) : g,
         ),
       }
     case 'startPoints':

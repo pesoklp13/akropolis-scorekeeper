@@ -39,7 +39,7 @@ const shareLine = (r: ScoredGame['results'][number], nameOf: (id: string) => str
 
 /** For games whose total says it all. */
 export const shareTotalsText = (
-  kind: 'bere' | 'hot' | 'gaudi' | 'points',
+  kind: 'bere' | 'hot' | 'gaudi' | 'rivers' | 'points',
   results: ScoredGame['results'],
   nameOf: (id: string) => string,
   date: string,

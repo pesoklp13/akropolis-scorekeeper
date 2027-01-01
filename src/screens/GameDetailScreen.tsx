@@ -1,4 +1,5 @@
 import { GaudiResults } from '../components/GaudiResults'
+import { RiversResults } from '../components/RiversResults'
 import { BereResults } from '../components/BereResults'
 import { RoundTable } from '../components/BereRounds'
 import { PointsResults } from '../components/PointsResults'
@@ -7,15 +8,16 @@ import { Results, Winner } from '../components/Results'
 import { SetLink } from '../components/SetLink'
 import { ShareButton } from '../components/ShareButton'
 import { formatDateTime, joinNames, shareText, shareTotalsText, shareWinnerText } from '../domain/format'
-import { allGames, isBereGame, isGaudiGame, isHotGame, isPointsGame, isWinnerGame, titleOf } from '../domain/kinds'
+import { allGames, isBereGame, isGaudiGame, isHotGame, isPointsGame, isRiversGame, isWinnerGame, titleOf } from '../domain/kinds'
 import { gaudiDetail } from '../domain/gaudi'
+import { riversDetail } from '../domain/rivers'
 import { partScores, rulesOf } from '../domain/points'
 import type { CompletedGame } from '../domain/types'
 import { sideResults, sidesOf, teamName, teamsOf, winningSides } from '../domain/teams'
 import { useApp } from '../state/context'
 import { navigate } from '../state/router'
 import { shareNamer, TeamScope } from '../state/TeamScope'
-import { useStartBere, useStartGame, useStartGaudi, useStartHot, useStartPoints, useStartWinner } from '../state/useStartGame'
+import { useStartBere, useStartGame, useStartGaudi, useStartHot, useStartPoints, useStartRivers, useStartWinner } from '../state/useStartGame'
 import { NotFound } from './NotFound'
 
 export function GameDetailScreen({ id }: { id: string }) {
@@ -24,6 +26,7 @@ export function GameDetailScreen({ id }: { id: string }) {
   const startBere = useStartBere()
   const startHot = useStartHot()
   const startGaudi = useStartGaudi()
+  const startRivers = useStartRivers()
   const startPoints = useStartPoints()
   const startWinner = useStartWinner()
   const game = allGames(data).find((g) => g.id === id)
@@ -32,9 +35,10 @@ export function GameDetailScreen({ id }: { id: string }) {
   const bere = isBereGame(game) ? game : null
   const hot = isHotGame(game) ? game : null
   const gaudi = isGaudiGame(game) ? game : null
+  const rivers = isRiversGame(game) ? game : null
   const points = isPointsGame(game) ? game : null
   const winner = isWinnerGame(game) ? game : null
-  const akropolis = bere || hot || gaudi || points || winner ? null : (game as CompletedGame)
+  const akropolis = bere || hot || gaudi || rivers || points || winner ? null : (game as CompletedGame)
   const teams = teamsOf(game)
   const nameOf = shareNamer(playerById, teams)
 
@@ -42,6 +46,7 @@ export function GameDetailScreen({ id }: { id: string }) {
     if (bere) return startBere(bere.playerIds, bere.limit)
     if (hot) return startHot(hot.playerIds, hot.mode)
     if (gaudi) return startGaudi(gaudi.playerIds, gaudi.expert)
+    if (rivers) return startRivers(rivers.playerIds)
     if (points) return startPoints(points, rulesOf(points))
     if (winner) return startWinner(winner, winner.title)
     return startGame(game.playerIds)
@@ -78,6 +83,7 @@ export function GameDetailScreen({ id }: { id: string }) {
         )}
         {hot && <HotResults mode={hot.mode} races={hot.races} results={hot.results} />}
         {gaudi && <GaudiResults {...gaudi} />}
+        {rivers && <RiversResults {...rivers} />}
         {points && (
           <>
             <PointsResults results={sideResults(points)} best={points.best} rounds={points.rounds} parts={points.parts} />
@@ -112,12 +118,12 @@ export function GameDetailScreen({ id }: { id: string }) {
                 : winner
                   ? shareWinnerText({ ...winner, results: sideResults(winner) }, sidesOf(winner), nameOf, game.completedAt)
                   : shareTotalsText(
-                      hot ? 'hot' : gaudi ? 'gaudi' : points ? 'points' : 'bere',
+                      hot ? 'hot' : gaudi ? 'gaudi' : rivers ? 'rivers' : points ? 'points' : 'bere',
                       sideResults(game),
                       nameOf,
                       game.completedAt,
                       titleOf(game),
-                      points ? partScores(points) : gaudi ? gaudiDetail(gaudi) : undefined,
+                      points ? partScores(points) : gaudi ? gaudiDetail(gaudi) : rivers ? riversDetail(rivers) : undefined,
                     )
             }
           />

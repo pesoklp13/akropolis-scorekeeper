@@ -9,6 +9,7 @@ import {
   exportBereCsv,
   exportCsv,
   exportGaudiCsv,
+  exportRiversCsv,
   exportHotCsv,
   exportJson,
   exportPointsCsv,
@@ -177,6 +178,15 @@ export function SettingsScreen() {
           </button>
           <button
             className="btn"
+            disabled={data.riversGames.length === 0}
+            onClick={() =>
+              download(`12-rivers-games-${today()}.csv`, `\uFEFF${exportRiversCsv(data.riversGames, data.players)}`, 'text/csv')
+            }
+          >
+            Export 12 Rivers results (CSV)
+          </button>
+          <button
+            className="btn"
             disabled={data.pointsGames.length === 0}
             onClick={() =>
               download(`points-games-${today()}.csv`, `\uFEFF${exportPointsCsv(data.pointsGames, data.players)}`, 'text/csv')
@@ -219,7 +229,8 @@ export function SettingsScreen() {
           endorsed by Gigamic. Akropolis was designed by Jules Messaud and is published by Gigamic.
           6 bere (6 nimmt!) was designed by Wolfgang Kramer and is published by AMIGO. Hot
           Streak was designed by Jon Perry and is published by CMYK. Gaudi was designed by Dani Garcia and
-          is published by Devir. None of these publishers is affiliated with this app.
+          is published by Devir. 12 Rivers is published by Good Games Publishing. None of these publishers
+          is affiliated with this app.
         </p>
       </section>
 
@@ -232,6 +243,7 @@ export function SettingsScreen() {
             incoming.bereDraft ||
             incoming.hotDraft ||
             incoming.gaudiDraft ||
+            incoming.riversDraft ||
             incoming.pointsDraft ||
             incoming.winnerDraft
               ? ', plus an unfinished game'

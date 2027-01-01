@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { RoundEntry, RoundTable } from '../components/BereRounds'
 import { GaudiEntry, GaudiRules } from '../components/GaudiEntry'
+import { RiversEntry } from '../components/RiversEntry'
 import { HotRacesEditor } from '../components/HotRacesEditor'
 import { PointsEntry } from '../components/PointsEntry'
 import { PointsRulesField, TitleField } from '../components/PointsRulesField'
@@ -8,7 +9,7 @@ import { ScoreSheet } from '../components/ScoreSheet'
 import { WinnerPicker } from '../components/WinnerPicker'
 import { fitToParts, roundName, rulesOf } from '../domain/points'
 import { formatDateTime } from '../domain/format'
-import { MAX_NOTES_LENGTH, type BereGame, type CompletedGame, type GaudiGame, type HotGame, type PointsGame, type WinnerGame } from '../domain/types'
+import { MAX_NOTES_LENGTH, type BereGame, type CompletedGame, type GaudiGame, type HotGame, type PointsGame, type RiversGame, type WinnerGame } from '../domain/types'
 import { sidesOf, winningSides } from '../domain/teams'
 import { useApp } from '../state/context'
 import { withCategory, withStones } from '../state/reducer'
@@ -18,9 +19,11 @@ import { Footer } from './GameScreen'
 import { NotFound } from './NotFound'
 
 export function EditGameScreen({ id }: { id: string }) {
-  const { games, bereGames, hotGames, gaudiGames, pointsGames, winnerGames } = useApp().data
+  const { games, bereGames, hotGames, gaudiGames, riversGames, pointsGames, winnerGames } = useApp().data
   const gaudi = gaudiGames.find((g) => g.id === id)
   if (gaudi) return <GaudiEditor game={gaudi} />
+  const rivers = riversGames.find((g) => g.id === id)
+  if (rivers) return <RiversEditor game={rivers} />
   const points = pointsGames.find((g) => g.id === id)
   if (points) return <TeamScope teams={points.teams}><PointsEditor game={points} /></TeamScope>
   const winner = winnerGames.find((g) => g.id === id)
@@ -226,6 +229,38 @@ function GaudiEditor({ game }: { game: GaudiGame }) {
           className="btn btn-primary flex-1"
           onClick={() => {
             dispatch({ type: 'updateGaudiGame', id: game.id, expert, inputs, now: new Date().toISOString() })
+            notify('Changes saved')
+            back()
+          }}
+        >
+          Save changes
+        </button>
+      </Footer>
+    </div>
+  )
+}
+
+function RiversEditor({ game }: { game: RiversGame }) {
+  const { dispatch, notify } = useApp()
+  const [tribes, setTribes] = useState(game.tribes)
+  const back = () => navigate(`/history/${game.id}`, { replace: true })
+  return (
+    <div className="mx-auto max-w-3xl space-y-3">
+      <h1>Edit scores</h1>
+      <p className="text-ink-soft">{formatDateTime(game.completedAt)}</p>
+      <RiversEntry
+        playerIds={game.playerIds}
+        tribes={tribes}
+        onChange={(playerId, input) => setTribes((current) => ({ ...current, [playerId]: input }))}
+      />
+      <Footer>
+        <button className="btn flex-1" onClick={back}>
+          Cancel
+        </button>
+        <button
+          className="btn btn-primary flex-1"
+          onClick={() => {
+            dispatch({ type: 'updateRiversGame', id: game.id, tribes, now: new Date().toISOString() })
             notify('Changes saved')
             back()
           }}

@@ -6,6 +6,7 @@ import { EditGameScreen } from './screens/EditGameScreen'
 import { GameDetailScreen } from './screens/GameDetailScreen'
 import { GameScreen } from './screens/GameScreen'
 import { GaudiScreen } from './screens/GaudiScreen'
+import { RiversScreen } from './screens/RiversScreen'
 import { HistoryScreen } from './screens/HistoryScreen'
 import { HomeScreen } from './screens/HomeScreen'
 import { HotScreen } from './screens/HotScreen'
@@ -41,6 +42,8 @@ function Screen({ path }: { path: string }) {
       return <HotScreen view={id} />
     case 'gaudi':
       return <GaudiScreen view={id} />
+    case 'rivers':
+      return <RiversScreen view={id} />
     case 'points':
       return <PointsScreen view={id} round={action} />
     case 'set':
@@ -65,7 +68,7 @@ function Screen({ path }: { path: string }) {
 export function App() {
   const path = usePath()
   // Scoring gets the whole screen; the header still leads home.
-  const focused = /^\/(game|bere|hot|gaudi|points|winner|set)(\/|$)|\/edit$/.test(path)
+  const focused = /^\/(game|bere|hot|gaudi|rivers|points|winner|set)(\/|$)|\/edit$/.test(path)
 
   useScrollToTop(path)
 

@@ -39,7 +39,7 @@ export const isInAnyGame = (
   data: Pick<
     AppData,
     | 'sets'
-    | 'games' | 'draft' | 'bereGames' | 'bereDraft' | 'hotGames' | 'hotDraft' | 'gaudiGames' | 'gaudiDraft' | 'pointsGames' | 'pointsDraft' | 'winnerGames' | 'winnerDraft'
+    | 'games' | 'draft' | 'bereGames' | 'bereDraft' | 'hotGames' | 'hotDraft' | 'gaudiGames' | 'gaudiDraft' | 'riversGames' | 'riversDraft' | 'pointsGames' | 'pointsDraft' | 'winnerGames' | 'winnerDraft'
   >,
   id: string,
 ): boolean => 
@@ -49,6 +49,7 @@ export const isInAnyGame = (
     data.bereDraft,
     data.hotDraft,
     data.gaudiDraft,
+    data.riversDraft,
     data.pointsDraft,
     data.winnerDraft,
     ...data.sets,

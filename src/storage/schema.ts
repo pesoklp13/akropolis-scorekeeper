@@ -3,6 +3,7 @@ import { buildGame } from '../domain/games'
 import { buildHotGame, isHotOver, isLastRace, isRaceComplete, slotsFor } from '../domain/hot'
 import { GAME_KINDS } from '../domain/kinds'
 import { buildGaudiGame } from '../domain/gaudi'
+import { buildRiversGame, MAX_VILLAGERS } from '../domain/rivers'
 import { buildPointsGame } from '../domain/points'
 import { sideOf, sidesOf } from '../domain/teams'
 import { buildWinnerGame } from '../domain/winner'
@@ -20,13 +21,16 @@ import {
   MAX_PLAYERS,
   MAX_PART_LENGTH,
   MAX_PARTS,
+  MAX_PEARLS,
   MAX_POINTS,
   MAX_TEAMS,
   MAX_TICKET_PLAYERS,
   MAX_TITLE_LENGTH,
   MIN_PLAYERS,
   MIN_TEAMS,
+  PEARLS,
   RACE_COUNT,
+  REWARD_IDS,
   type AppData,
   type BereDraft,
   type BereGame,
@@ -52,13 +56,17 @@ import {
   type PointsDraft,
   type PointsGame,
   type Preferences,
+  type RiversDraft,
+  type RiversGame,
+  type RiversInput,
   type Team,
+  type Villager,
   type WinnerDraft,
   type WinnerGame,
 } from '../domain/types'
 import { heightWeightedValue } from '../domain/scoring'
 
-export const SCHEMA_VERSION = 8
+export const SCHEMA_VERSION = 9
 
 type Json = Record<string, unknown>
 export type Migrations = Record<number, (data: Json) => Json>
@@ -136,6 +144,13 @@ export const MIGRATIONS: Migrations = {
       winnerDraft: alone(data.winnerDraft),
     }
   },
+  // 9 added 12 Rivers.
+  8: (data) => ({
+    ...data,
+    riversGames: [],
+    riversDraft: null,
+    preferences: isObject(data.preferences) ? { ...data.preferences, lastRiversPlayerIds: [] } : data.preferences,
+  }),
 }
 
 export class SchemaError extends Error {}
@@ -172,6 +187,8 @@ export const emptyData = (): AppData => ({
   hotDraft: null,
   gaudiGames: [],
   gaudiDraft: null,
+  riversGames: [],
+  riversDraft: null,
   pointsGames: [],
   pointsDraft: null,
   winnerGames: [],
@@ -183,6 +200,7 @@ export const emptyData = (): AppData => ({
     lastBerePlayerIds: [],
     lastHotPlayerIds: [],
     lastGaudiPlayerIds: [],
+    lastRiversPlayerIds: [],
     lastPointsPlayerIds: [],
     lastWinnerPlayerIds: [],
     lastGame: 'akropolis',
@@ -408,6 +426,49 @@ function parseGaudiDraft(x: unknown, known: ReadonlySet<string>): GaudiDraft | n
   return core && { id: x.id, startedAt: x.startedAt, ...core }
 }
 
+function parseVillager(x: unknown): Villager | null {
+  if (!isObject(x) || !Array.isArray(x.pearls) || x.pearls.length > MAX_PEARLS) return null
+  const pearls = x.pearls.map((pearl) => PEARLS.find((p) => p === pearl))
+  const reward = REWARD_IDS.find((id) => id === x.reward)
+  if (!reward || !pearls.every((p) => p !== undefined) || typeof x.full !== 'boolean' || !isEntry(x.points)) return null
+  return { pearls, full: x.full, reward, points: x.points }
+}
+
+function parseRiversInput(x: unknown): RiversInput | null {
+  if (!isObject(x) || !Array.isArray(x.villagers) || x.villagers.length > MAX_VILLAGERS) return null
+  const villagers = x.villagers.map(parseVillager)
+  if (!villagers.every((v) => v !== null)) return null
+  if (!isEntry(x.fairies) || !isEntry(x.camps) || !isEntry(x.goals)) return null
+  return { villagers, fairies: x.fairies, camps: x.camps, goals: x.goals }
+}
+
+/** Players without villagers are fine: they have not been entered yet. */
+function parseRiversCore(x: Json, known: ReadonlySet<string>) {
+  const playerIds = parsePlayerIds(x.playerIds, known, MAX_PLAYERS)
+  if (!playerIds || !isObject(x.tribes)) return null
+  const tribes: [string, RiversInput][] = []
+  for (const [id, value] of Object.entries(x.tribes)) {
+    const input = parseRiversInput(value)
+    if (!isId(id) || !input) return null
+    tribes.push([id, input])
+  }
+  return { playerIds, tribes: Object.fromEntries(tribes) }
+}
+
+function parseRiversGame(x: unknown, known: ReadonlySet<string>): RiversGame | null {
+  if (!isObject(x) || !isId(x.id) || !isDate(x.completedAt) || !isDate(x.updatedAt)) return null
+  const core = parseRiversCore(x, known)
+  if (!core || !core.playerIds.every((id) => Object.hasOwn(core.tribes, id))) return null
+  const { playerIds, tribes } = core
+  return buildRiversGame({ id: x.id, completedAt: x.completedAt, updatedAt: x.updatedAt, playerIds }, tribes)
+}
+
+function parseRiversDraft(x: unknown, known: ReadonlySet<string>): RiversDraft | null {
+  if (!isObject(x) || !isId(x.id) || !isDate(x.startedAt)) return null
+  const core = parseRiversCore(x, known)
+  return core && { id: x.id, startedAt: x.startedAt, ...core }
+}
+
 /** Points can be negative in some games. */
 const isPointsEntry = (x: unknown): x is number | null =>
   x === null || (typeof x === 'number' && Number.isInteger(x) && Math.abs(x) <= MAX_POINTS)
@@ -521,6 +582,7 @@ function parsePreferences(x: unknown, known: ReadonlySet<string>): Preferences |
   if (!isObject(x) || !Array.isArray(x.lastPlayerIds)) return null
   if (!Array.isArray(x.lastBerePlayerIds) || !Array.isArray(x.lastHotPlayerIds)) return null
   if (!Array.isArray(x.lastGaudiPlayerIds)) return null
+  if (!Array.isArray(x.lastRiversPlayerIds)) return null
   if (!Array.isArray(x.lastPointsPlayerIds) || !Array.isArray(x.lastWinnerPlayerIds)) return null
   const lastGame = GAME_KINDS.find((kind) => kind === x.lastGame)
   if (!lastGame) return null
@@ -532,6 +594,7 @@ function parsePreferences(x: unknown, known: ReadonlySet<string>): Preferences |
     lastBerePlayerIds: x.lastBerePlayerIds.filter(isKnown).slice(0, MAX_BERE_PLAYERS),
     lastHotPlayerIds: x.lastHotPlayerIds.filter(isKnown).slice(0, MAX_HOT_PLAYERS),
     lastGaudiPlayerIds: x.lastGaudiPlayerIds.filter(isKnown).slice(0, MAX_PLAYERS),
+    lastRiversPlayerIds: x.lastRiversPlayerIds.filter(isKnown).slice(0, MAX_PLAYERS),
     lastPointsPlayerIds: x.lastPointsPlayerIds.filter(isKnown).slice(0, MAX_ANY_PLAYERS),
     lastWinnerPlayerIds: x.lastWinnerPlayerIds.filter(isKnown).slice(0, MAX_ANY_PLAYERS),
     lastGame,
@@ -599,6 +662,13 @@ export function parseData(raw: unknown): { data: AppData; problems: string[] } {
     if (!gaudiDraft) problems.push('The unfinished Gaudi game is not valid.')
     else if (gaudiGames.some((g) => g.id === gaudiDraft?.id)) gaudiDraft = null
   }
+  const riversGames = parseList(source.riversGames, '12 Rivers game', (x) => parseRiversGame(x, known), problems)
+  let riversDraft: RiversDraft | null = null
+  if (source.riversDraft !== null && source.riversDraft !== undefined) {
+    riversDraft = parseRiversDraft(source.riversDraft, known)
+    if (!riversDraft) problems.push('The unfinished 12 Rivers game is not valid.')
+    else if (riversGames.some((g) => g.id === riversDraft?.id)) riversDraft = null
+  }
   const sets = parseList(source.sets, 'set', (x) => parseSet(x, known), problems)
   const setIds = new Set(sets.map((s) => s.id))
   const pointsGames = parseList(
@@ -636,6 +706,8 @@ export function parseData(raw: unknown): { data: AppData; problems: string[] } {
       hotDraft,
       gaudiGames,
       gaudiDraft,
+      riversGames,
+      riversDraft,
       pointsGames,
       pointsDraft,
       winnerGames,
