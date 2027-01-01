@@ -4,9 +4,11 @@ interface Props {
   title: string
   onClose: () => void
   children: ReactNode
+  /** Keeps the title clear of a button in the top right corner. */
+  roomForAction?: boolean
 }
 
-export function Dialog({ title, onClose, children }: Props) {
+export function Dialog({ title, onClose, children, roomForAction = false }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   useEffect(() => {
@@ -24,7 +26,7 @@ export function Dialog({ title, onClose, children }: Props) {
       }}
       className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-md bg-slab p-5 text-ink"
     >
-      <h2 id={titleId} className="mb-2">
+      <h2 id={titleId} className={`mb-2 ${roomForAction ? 'pr-20' : ''}`}>
         {title}
       </h2>
       {children}

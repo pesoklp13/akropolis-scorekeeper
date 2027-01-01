@@ -153,20 +153,16 @@ export interface GaudiDraft {
 /** Cheapest first: 1 to 5 points each. */
 export const PEARLS = ['green', 'blue', 'pink', 'purple', 'white'] as const
 export type Pearl = (typeof PEARLS)[number]
-/** No villager tile of 12 Rivers holds more. */
-export const MAX_PEARLS = 5
-export const REWARD_IDS = [
-  'five', 'same', 'different', 'filled', 'white', 'fairies', 'camps', 'mostFairies', 'mostPink', 'mostCamps', 'other',
-] as const
-/** What a villager of 12 Rivers gives points for, besides its pearls. */
-export type Reward = (typeof REWARD_IDS)[number]
 
+/** One villager tile of 12 Rivers and the pearls on it. */
 export interface Villager {
+  /** Which tile, as listed in `CARDS`. */
+  card: string
+  /** In the order they were added. */
   pearls: Pearl[]
-  /** Marked as filled. Some tiles have fewer than five spaces. */
-  full: boolean
-  reward: Reward
-  /** Only for the reward `other`. */
+  /** The Mushroom fairy let one pearl go on a space of another color. */
+  mushroom: boolean
+  /** Only for the card `other`. */
   points: Entry
 }
 
@@ -177,12 +173,14 @@ export interface RiversInput {
   fairies: Entry
   /** Camp cards left in hand. */
   camps: Entry
-  /** Alpaca goal cards won. */
-  goals: Entry
 }
+
+/** Who won the goal card of each color, if anyone. */
+export type RiversGoals = Record<Pearl, string | null>
 
 export interface RiversGame extends ScoredGame {
   tribes: Record<string, RiversInput>
+  goals: RiversGoals
 }
 
 export interface RiversDraft {
@@ -192,6 +190,7 @@ export interface RiversDraft {
   playerIds: string[]
   /** May also hold players removed mid-game, so re-adding restores their villagers. */
   tribes: Record<string, RiversInput>
+  goals: RiversGoals
 }
 
 /** Players who score and win together. */
