@@ -11,7 +11,7 @@ import { sidesOf, type Lineup } from '../domain/teams'
 import { DEFAULT_BERE_LIMIT, MAX_TICKET_PLAYERS, MIN_PLAYERS } from '../domain/types'
 import { useApp } from '../state/context'
 import { sideNamer } from '../state/TeamScope'
-import { useStartBere, useStartGame, useStartGaudi, useStartHot, useStartPoints, useStartWinner } from '../state/useStartGame'
+import { useStartBere, useStartGame, useStartGaudi, useStartHot, useStartPoints, useStartRivers, useStartWinner } from '../state/useStartGame'
 
 export function HomeScreen() {
   const { data, playerById } = useApp()
@@ -19,9 +19,10 @@ export function HomeScreen() {
   const startBere = useStartBere()
   const startHot = useStartHot()
   const startGaudi = useStartGaudi()
+  const startRivers = useStartRivers()
   const startPoints = useStartPoints()
   const startWinner = useStartWinner()
-  const { draft, bereDraft, bereGames, hotDraft, hotGames, gaudiDraft, gaudiGames, pointsDraft, winnerDraft, preferences } = data
+  const { draft, bereDraft, bereGames, hotDraft, hotGames, gaudiDraft, gaudiGames, riversDraft, pointsDraft, winnerDraft, preferences } = data
   const games = allGames(data).sort(byNewest)
   const names = (ids: string[]) => joinFewNames(ids.map((id) => playerById(id).name))
   const sideNames = (lineup: Lineup) => joinFewNames(sidesOf(lineup).map(sideNamer(playerById, lineup.teams)))
@@ -29,7 +30,7 @@ export function HomeScreen() {
   const lastPoints = [...data.pointsGames].sort(byNewest)[0]
   const lastWinner = [...data.winnerGames].sort(byNewest)[0]
   const lastTitle = lastWinner?.title ?? ''
-  const lastName = { points: lastPoints?.title, winner: lastTitle, akropolis: '', bere: '', hot: '', gaudi: '' }[lastGame]
+  const lastName = { points: lastPoints?.title, winner: lastTitle, akropolis: '', bere: '', hot: '', gaudi: '', rivers: '' }[lastGame]
   const lastPlayers = lastPlayersOf(preferences, lastGame).filter((id) => !playerById(id).archived)
   /** The same teams too, if everyone who played is still there. */
   const again = (game?: Lineup): Lineup =>
@@ -42,6 +43,7 @@ export function HomeScreen() {
       return startBere(lastPlayers, [...bereGames].sort(byNewest)[0]?.limit ?? DEFAULT_BERE_LIMIT)
     }
     if (lastGame === 'gaudi') return startGaudi(lastPlayers, [...gaudiGames].sort(byNewest)[0]?.expert ?? false)
+    if (lastGame === 'rivers') return startRivers(lastPlayers)
     if (lastGame === 'points') return startPoints(again(lastPoints), lastPoints ? rulesOf(lastPoints) : DEFAULT_RULES)
     if (lastGame === 'winner') return startWinner(again(lastWinner), lastTitle)
     const lastMode = [...hotGames].sort(byNewest)[0]?.mode
@@ -102,6 +104,15 @@ export function HomeScreen() {
           </a>
         </section>
       )}
+      {riversDraft && (
+        <section className="slab border-2 border-ink p-4">
+          <h2>12 Rivers in progress</h2>
+          <p className="mb-3 text-ink-soft">{names(riversDraft.playerIds)}</p>
+          <a href="#/rivers" className="btn btn-primary w-full text-lg">
+            Resume 12 Rivers
+          </a>
+        </section>
+      )}
       {pointsDraft && (
         <section className="slab border-2 border-ink p-4">
           <h2>{pointsDraft.title.trim() || 'Points game'} in progress</h2>
@@ -128,12 +139,12 @@ export function HomeScreen() {
       )}
       <SetProgress />
       <section className="grid gap-2">
-        <a href="#/new" className={`btn min-h-14 text-lg ${draft || bereDraft || hotDraft || gaudiDraft || pointsDraft || winnerDraft || data.sets.some((s) => !s.completedAt) ? '' : 'btn-primary'}`}>
+        <a href="#/new" className={`btn min-h-14 text-lg ${draft || bereDraft || hotDraft || gaudiDraft || riversDraft || pointsDraft || winnerDraft || data.sets.some((s) => !s.completedAt) ? '' : 'btn-primary'}`}>
           New game
         </a>
         {lastPlayers.length >= MIN_PLAYERS && (
           <button className="btn min-h-14" onClick={playAgain}>
-            Play {lastName ? `${lastName} ` : lastGame === 'bere' || lastGame === 'hot' || lastGame === 'gaudi' ? `${GAME_NAMES[lastGame]} ` : ''}again with {names(lastPlayers)}
+            Play {lastName ? `${lastName} ` : lastGame === 'bere' || lastGame === 'hot' || lastGame === 'gaudi' || lastGame === 'rivers' ? `${GAME_NAMES[lastGame]} ` : ''}again with {names(lastPlayers)}
           </button>
         )}
       </section>
@@ -155,7 +166,7 @@ export function HomeScreen() {
         )}
       </section>
       <p className="text-sm text-ink-soft">
-        An unofficial fan-made utility, not affiliated with Gigamic, AMIGO, CMYK or Devir.
+        An unofficial fan-made utility, not affiliated with Gigamic, AMIGO, CMYK, Devir or Good Games Publishing.
       </p>
     </div>
   )

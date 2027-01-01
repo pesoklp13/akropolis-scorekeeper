@@ -93,6 +93,25 @@ Scored once, at the end of a game with 2 to 4 players. The solo mode is not cove
 
 The rules summary does not say what happens with fewer than three groups. The app counts a missing group as 0.
 
+## 12 Rivers
+
+Scored once, after the fifth round of a game with 2 to 4 players, by the rules of the 2025 edition.
+
+1. Pearls on villagers score by color: green 1, blue 2, pink 3, purple 4, white 5. Pearls left on the
+   alpaca score nothing, so they are not entered.
+2. Every villager adds its reward. Three look only at their own tile: 8 for the five pearls it shows, 6 for
+   four of one color, 5 for five different colors. The others count everything the player has: 3 for each
+   filled villager (the starting villager), 2 for each white pearl, 2 for each unused fairy, 1 for each camp
+   card in hand, 6 for the most unused fairies, 6 for the most pink pearls, 5 for the most camp cards.
+   A tie for the most gives nobody the points.
+3. Each alpaca goal card is worth 4.
+4. The highest total wins. Players with equal totals share the victory.
+
+The rulebook gives the color values as a picture. The values here are the ones that add up in its worked
+example (8 blue, 2 white, 1 purple, 1 pink and 2 green are 35). A villager with five pearls counts as
+filled. Tiles with fewer spaces are marked as filled by hand. The 2022 edition has other rewards, such as
+sets of totems: enter those as "Something else" with the points.
+
 ## Points
 
 For any game with 2 to 20 players that counts points in rounds, or in named parts such as Color or Village.
@@ -129,5 +148,7 @@ win counts for everyone who shares it, and players with equally many wins share 
 - [Gaudi rulebook summary](https://rulespal.com/gaudi/rulebook): final scoring, expert rules and ties.
 - [Gaudi on Board Game Arena](https://en.boardgamearena.com/gamepanel?game=gaudi): the two lowest tracks,
   number of players, designer and publisher.
+- [12 Rivers rulebook, 2025 edition](https://prd.goodgamespublishing.com/wp-content/uploads/2025/08/12Rivers.pdf),
+  Good Games Publishing: villager rewards, goal cards, end of the game and ties.
 
-Checked on 31 December 2026.
+Checked on 1 January 2027.

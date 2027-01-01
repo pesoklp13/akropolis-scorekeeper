@@ -541,6 +541,76 @@ test('scores Gaudi, picks what counts and breaks ties', async ({ page }) => {
   expect(await readFile((await (await download).path())!, 'utf8')).toContain('3,expert,Anna,1,yes,109,31,50,33,6,6,4')
 })
 
+test('scores 12 Rivers villager by villager', async ({ page }) => {
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  const pearls = async (...colors: string[]) => {
+    for (const color of colors) await page.getByRole('button', { name: `Add ${color} pearl` }).click()
+  }
+  const addVillager = async (reward: RegExp, ...colors: string[]) => {
+    await click('+ Add a villager')
+    await page.getByRole('dialog').getByRole('button', { name: reward }).click()
+    await pearls(...colors)
+  }
+  await page.goto('./#/new')
+  await click('12 Rivers')
+  for (const name of ['Anna', 'Ben', 'Cleo']) await addPlayer(page, name)
+  await click('Start game')
+  await expect(page.getByRole('button', { name: 'Results' })).toBeDisabled()
+
+  // The starting villager is open. A tile with fewer spaces is marked as filled by hand.
+  await pearls('blue', 'pink', 'white')
+  await page.getByRole('button', { name: 'Take off pink pearl 2' }).click()
+  await expect(page.getByLabel('Anna total')).toHaveText('7')
+  await page.getByLabel('Every space is filled').check()
+  await expect(page.getByLabel('Anna total')).toHaveText('10')
+  await addVillager(/5 different colors/, 'green', 'blue', 'pink', 'purple')
+  await expect(page.getByLabel('Villager 2 points')).toHaveText('10')
+  await pearls('white')
+  await expect(page.getByLabel('Villager 2 points')).toHaveText('20')
+  await expect(page.getByLabel('Every space is filled')).toBeChecked()
+  await expect(page.getByRole('button', { name: 'Add green pearl' })).toBeDisabled()
+  await addVillager(/most unused fairies/)
+  await page.getByRole('button', { name: 'Increase Anna unused fairies' }).click()
+  await page.getByLabel('Anna goal cards', { exact: true }).fill('1')
+  // 7 and 2 × 3, 15 and 5, 6 for the most fairies, 4 for the goal card
+  await expect(page.getByLabel('Anna total')).toHaveText('43')
+  await expectNoSidewaysScroll(page)
+
+  await page.getByRole('button', { name: /Ben/ }).click()
+  await pearls('white', 'white')
+  await page.getByLabel('Ben unused fairies', { exact: true }).fill('1')
+  await expect(page.getByLabel('Anna total')).toHaveText('37')
+  await addVillager(/Something else/)
+  await page.getByLabel('Villager 2 reward points').fill('30')
+  await expect(page.getByLabel('Ben total')).toHaveText('40')
+
+  await page.goto('./#/')
+  await page.reload()
+  await page.getByRole('link', { name: 'Resume 12 Rivers' }).click()
+  await click('Results')
+  await expect(page.getByText('Unused fairies of Cleo')).toBeVisible()
+  await expect(page.getByTestId('winner')).toHaveText('Ben wins')
+  await expect(page.getByRole('row', { name: /^Total/ })).toHaveText('Total37400')
+  await expectNoSidewaysScroll(page)
+  await click('Save game')
+
+  await page.getByRole('link', { name: 'Edit scores' }).click()
+  await page.getByRole('button', { name: /Ben/ }).click()
+  await page.getByRole('button', { name: /^Villager 2/ }).click()
+  await click('Change reward')
+  await page.getByRole('dialog').getByRole('button', { name: /each white pearl/ }).click()
+  await expect(page.getByLabel('Ben total')).toHaveText('14')
+  await click('Save changes')
+  await expect(page.getByTestId('winner')).toHaveText('Anna wins')
+
+  await page.goto('./#/stats/game/rivers')
+  await expect(page.getByRole('list', { name: 'Records' })).toContainText('Anna, 37 points')
+  await page.goto('./#/settings')
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Export 12 Rivers results (CSV)' }).click()
+  expect(await readFile((await (await download).path())!, 'utf8')).toContain('3,Anna,1,yes,37,22,11,4,3,2,1,2,1,1,2,1,0')
+})
+
 test('marks only the winner of a game', async ({ page }) => {
   await page.goto('./#/new')
   await page.getByRole('button', { name: 'Winner', exact: true }).click()

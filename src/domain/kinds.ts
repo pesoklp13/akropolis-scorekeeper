@@ -10,16 +10,18 @@ import {
   type HotGame,
   type PointsGame,
   type Preferences,
+  type RiversGame,
   type ScoredGame,
   type WinnerGame,
 } from './types'
 
-export const GAME_KINDS = ['akropolis', 'bere', 'hot', 'gaudi', 'points', 'winner'] as const satisfies readonly GameKind[]
+export const GAME_KINDS = ['akropolis', 'bere', 'hot', 'gaudi', 'rivers', 'points', 'winner'] as const satisfies readonly GameKind[]
 export const GAME_NAMES = {
   akropolis: 'Akropolis',
   bere: '6 bere',
   hot: 'Hot Streak',
   gaudi: 'Gaudi',
+  rivers: '12 Rivers',
   points: 'Points',
   winner: 'Winner',
 } as const
@@ -29,12 +31,14 @@ export const MOST_PLAYERS: Record<GameKind, number> = {
   bere: MAX_BERE_PLAYERS,
   hot: MAX_HOT_PLAYERS,
   gaudi: MAX_PLAYERS,
+  rivers: MAX_PLAYERS,
   points: MAX_ANY_PLAYERS,
   winner: MAX_ANY_PLAYERS,
 }
 
 export const isHotGame = (game: ScoredGame): game is HotGame => 'races' in game
 export const isGaudiGame = (game: ScoredGame): game is GaudiGame => 'expert' in game
+export const isRiversGame = (game: ScoredGame): game is RiversGame => 'tribes' in game
 export const isBereGame = (game: ScoredGame): game is BereGame => 'rounds' in game && !('best' in game)
 export const isPointsGame = (game: ScoredGame): game is PointsGame => 'best' in game
 export const isWinnerGame = (game: ScoredGame): game is WinnerGame => 'title' in game && !('best' in game)
@@ -44,13 +48,15 @@ export const kindOf = (game: ScoredGame): GameKind =>
     ? 'hot'
     : isGaudiGame(game)
       ? 'gaudi'
-      : isBereGame(game)
-        ? 'bere'
-        : isPointsGame(game)
-          ? 'points'
-          : isWinnerGame(game)
-            ? 'winner'
-            : 'akropolis'
+      : isRiversGame(game)
+        ? 'rivers'
+        : isBereGame(game)
+          ? 'bere'
+          : isPointsGame(game)
+            ? 'points'
+            : isWinnerGame(game)
+              ? 'winner'
+              : 'akropolis'
 
 /** The name someone gave the game, or empty. */
 export const titleOf = (game: ScoredGame): string => (isPointsGame(game) || isWinnerGame(game) ? game.title : '')
@@ -58,7 +64,7 @@ export const titleOf = (game: ScoredGame): string => (isPointsGame(game) || isWi
 /** What to call a saved game in lists and shared text. */
 export const gameName = (game: ScoredGame): string => titleOf(game) || GAME_NAMES[kindOf(game)]
 
-type SavedGames = Pick<AppData, 'games' | 'bereGames' | 'hotGames' | 'gaudiGames' | 'pointsGames' | 'winnerGames'>
+type SavedGames = Pick<AppData, 'games' | 'bereGames' | 'hotGames' | 'gaudiGames' | 'riversGames' | 'pointsGames' | 'winnerGames'>
 
 /** Saved games of one kind. */
 export const gamesOf = (data: SavedGames, kind: GameKind): ScoredGame[] =>
@@ -67,6 +73,7 @@ export const gamesOf = (data: SavedGames, kind: GameKind): ScoredGame[] =>
     bere: data.bereGames,
     hot: data.hotGames,
     gaudi: data.gaudiGames,
+    rivers: data.riversGames,
     points: data.pointsGames,
     winner: data.winnerGames,
   })[kind]
@@ -81,6 +88,7 @@ export const lastPlayersOf = (preferences: Preferences, kind: GameKind): string[
     bere: preferences.lastBerePlayerIds,
     hot: preferences.lastHotPlayerIds,
     gaudi: preferences.lastGaudiPlayerIds,
+    rivers: preferences.lastRiversPlayerIds,
     points: preferences.lastPointsPlayerIds,
     winner: preferences.lastWinnerPlayerIds,
   })[kind]

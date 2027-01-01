@@ -86,6 +86,20 @@ export function useStartGaudi(): (playerIds: string[], expert: boolean) => Promi
   )
 }
 
+/** Starts scoring a new game of 12 Rivers. */
+export function useStartRivers(): (playerIds: string[]) => Promise<void> {
+  const { data, dispatch } = useApp()
+  const canStart = useCanStart()
+  return useCallback(
+    async (playerIds) => {
+      if (!(await canStart(playerIds, data.riversDraft !== null))) return
+      dispatch({ type: 'startRivers', id: newId(), playerIds, now: new Date().toISOString() })
+      navigate('/rivers')
+    },
+    [data.riversDraft, dispatch, canStart],
+  )
+}
+
 /** The set a new game belongs to. With a title, the set starts together with the game. */
 export interface SetChoice {
   id: string

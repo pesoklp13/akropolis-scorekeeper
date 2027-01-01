@@ -25,6 +25,8 @@
   --hot-ink: #a3370f;
   --gaudi: #9c2458;
   --gaudi-ink: #9c2458;
+  --rivers: #1b6b47;
+  --rivers-ink: #1b6b47;
   --points: #28589c;
   --points-ink: #28589c;
   --winner: #7a5200;
@@ -48,6 +50,7 @@
     --bere-ink: #6fc3cf;
     --hot-ink: #ffa583;
     --gaudi-ink: #f4a3c4;
+    --rivers-ink: #7fd3a9;
     --points-ink: #9cc0f5;
     --winner-ink: #e6bd5c;
   }
@@ -67,6 +70,7 @@
   --bere-ink: #6fc3cf;
   --hot-ink: #ffa583;
   --gaudi-ink: #f4a3c4;
+  --rivers-ink: #7fd3a9;
   --points-ink: #9cc0f5;
   --winner-ink: #e6bd5c;
 }
@@ -85,6 +89,7 @@
   --color-bere: var(--bere-ink);
   --color-hot: var(--hot-ink);
   --color-gaudi: var(--gaudi-ink);
+  --color-rivers: var(--rivers-ink);
   --color-points: var(--points-ink);
   --color-winner: var(--winner-ink);
   --font-sans: 'Commissioner Variable', system-ui, sans-serif;
@@ -101,6 +106,7 @@
 .cat-bere { --cat: var(--bere); --on-cat: #fff; }
 .cat-hot { --cat: var(--hot); --on-cat: #fff; }
 .cat-gaudi { --cat: var(--gaudi); --on-cat: #fff; }
+.cat-rivers { --cat: var(--rivers); --on-cat: #fff; }
 .cat-points { --cat: var(--points); --on-cat: #fff; }
 .cat-set { --cat: var(--set); --on-cat: #fff; }
 .cat-winner { --cat: var(--winner); --on-cat: #fff; }
@@ -113,6 +119,8 @@
     -webkit-tap-highlight-color: transparent;
   }
   h1, h2, h3 { @apply font-display font-bold; word-spacing: -0.12em; }
+  /* The tighter spaces only suit the display font. */
+  h2.font-sans, h3.font-sans { word-spacing: normal; }
   h1 { @apply text-3xl leading-tight; }
   h2 { @apply text-xl leading-snug; }
   button, label, summary { @apply cursor-pointer; touch-action: manipulation; }
@@ -122,6 +130,17 @@
 }
 
 @layer components {
+  /* A pearl of 12 Rivers: its color, lit from the top left. */
+  .pearl {
+    color: var(--pearl-ink);
+    background: radial-gradient(circle at 32% 26%, rgb(255 255 255 / 0.75), rgb(255 255 255 / 0) 42%), var(--pearl);
+    box-shadow: inset 0 0 0 1px rgb(10 18 26 / 0.35);
+  }
+  .pearl-green { --pearl: #86cf8a; --pearl-ink: #12301a; }
+  .pearl-blue { --pearl: #6fb4ee; --pearl-ink: #0c2440; }
+  .pearl-pink { --pearl: #f490b8; --pearl-ink: #44091f; }
+  .pearl-purple { --pearl: #6b3fa0; --pearl-ink: #ffffff; }
+  .pearl-white { --pearl: #f1ede4; --pearl-ink: #1c2a38; }
   .slab { @apply rounded-md border border-line bg-slab; }
   .btn {
     @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-md border border-field-line bg-slab px-4 text-center font-semibold text-ink;

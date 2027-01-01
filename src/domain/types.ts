@@ -41,7 +41,7 @@ export interface Player {
   updatedAt: string
 }
 
-export type GameKind = 'akropolis' | 'bere' | 'hot' | 'gaudi' | 'points' | 'winner'
+export type GameKind = 'akropolis' | 'bere' | 'hot' | 'gaudi' | 'rivers' | 'points' | 'winner'
 
 /** What every finished game has in common, whichever game was played. */
 export interface ScoredGame {
@@ -150,6 +150,50 @@ export interface GaudiDraft {
   inputs: Record<string, GaudiInput>
 }
 
+/** Cheapest first: 1 to 5 points each. */
+export const PEARLS = ['green', 'blue', 'pink', 'purple', 'white'] as const
+export type Pearl = (typeof PEARLS)[number]
+/** No villager tile of 12 Rivers holds more. */
+export const MAX_PEARLS = 5
+export const REWARD_IDS = [
+  'five', 'same', 'different', 'filled', 'white', 'fairies', 'camps', 'mostFairies', 'mostPink', 'mostCamps', 'other',
+] as const
+/** What a villager of 12 Rivers gives points for, besides its pearls. */
+export type Reward = (typeof REWARD_IDS)[number]
+
+export interface Villager {
+  pearls: Pearl[]
+  /** Marked as filled. Some tiles have fewer than five spaces. */
+  full: boolean
+  reward: Reward
+  /** Only for the reward `other`. */
+  points: Entry
+}
+
+/** What one player has at the end of a game of 12 Rivers. */
+export interface RiversInput {
+  villagers: Villager[]
+  /** Unused fairy tokens. */
+  fairies: Entry
+  /** Camp cards left in hand. */
+  camps: Entry
+  /** Alpaca goal cards won. */
+  goals: Entry
+}
+
+export interface RiversGame extends ScoredGame {
+  tribes: Record<string, RiversInput>
+}
+
+export interface RiversDraft {
+  /** Becomes the id of the completed game, so one draft can never be saved twice. */
+  id: string
+  startedAt: string
+  playerIds: string[]
+  /** May also hold players removed mid-game, so re-adding restores their villagers. */
+  tribes: Record<string, RiversInput>
+}
+
 /** Players who score and win together. */
 export interface Team {
   /** Points are kept under this id. */
@@ -246,6 +290,7 @@ export interface Preferences {
   lastBerePlayerIds: string[]
   lastHotPlayerIds: string[]
   lastGaudiPlayerIds: string[]
+  lastRiversPlayerIds: string[]
   lastPointsPlayerIds: string[]
   lastWinnerPlayerIds: string[]
   /** The game started most recently, offered first next time. */
@@ -263,6 +308,8 @@ export interface AppData {
   hotDraft: HotDraft | null
   gaudiGames: GaudiGame[]
   gaudiDraft: GaudiDraft | null
+  riversGames: RiversGame[]
+  riversDraft: RiversDraft | null
   pointsGames: PointsGame[]
   pointsDraft: PointsDraft | null
   winnerGames: WinnerGame[]

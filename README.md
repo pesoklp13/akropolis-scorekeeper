@@ -1,14 +1,14 @@
 # Game Scorecards
 
 A mobile-first scorekeeper for board games, made to be passed around the table. It has scorecards for
-Akropolis, 6 bere (6 nimmt!), Hot Streak and Gaudi, plus two that work for any game. It keeps your game
+Akropolis, 6 bere (6 nimmt!), Hot Streak, Gaudi and 12 Rivers, plus two that work for any game. It keeps your game
 history and statistics, and works offline. The repository and web address still use its first name, Akropolis Scorekeeper.
 
 > **Unofficial.** This is a fan-made utility. It is not affiliated with or endorsed by Gigamic.
 > Akropolis was designed by Jules Messaud and is published by Gigamic. 6 bere (6 nimmt!) was
 > designed by Wolfgang Kramer and is published by AMIGO. Hot Streak was designed by Jon Perry and is
-> published by CMYK. Gaudi was designed by Dani Garcia and is published by Devir. None of these
-> publishers is affiliated with this app. No official artwork is used.
+> published by CMYK. Gaudi was designed by Dani Garcia and is published by Devir. 12 Rivers
+> is published by Good Games Publishing. None of these publishers is affiliated with this app. No official artwork is used.
 
 **App:** https://pesoklp13.github.io/akropolis-scorekeeper/
 
@@ -22,6 +22,8 @@ history and statistics, and works offline. The repository and web address still 
   (up to 8 players) or with shared pots for bigger groups
 - Gaudi for 2 to 4 players: the tracks and color groups that count are picked for you, with casual and
   expert rules and the tie-break
+- 12 Rivers for 2 to 4 players: put the pearls on each villager and pick its reward, and the app adds
+  up everything, including rewards that compare players
 - Points for any game with 2 to 20 players: points per round or per named part of the
   score, the highest or lowest total wins, and an optional limit that ends a game in rounds
 - Winner for any game with 2 to 20 players: only marks who won, shared wins included
