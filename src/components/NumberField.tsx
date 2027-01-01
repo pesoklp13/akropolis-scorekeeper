@@ -1,4 +1,5 @@
 import { MAX_ENTRY, type Entry } from '../domain/types'
+import { t } from '../i18n'
 
 interface Props {
   label: string
@@ -40,7 +41,7 @@ export function NumberField({ label, value, onChange, max = MAX_ENTRY, stepper =
       <button
         type="button"
         className={`${button} rounded-l-md`}
-        aria-label={`Decrease ${label}`}
+        aria-label={t('Decrease {label}', { label })}
         disabled={!value}
         onClick={() => step(-1)}
       >
@@ -50,7 +51,7 @@ export function NumberField({ label, value, onChange, max = MAX_ENTRY, stepper =
       <button
         type="button"
         className={`${button} rounded-r-md`}
-        aria-label={`Increase ${label}`}
+        aria-label={t('Increase {label}', { label })}
         disabled={value !== null && value >= max}
         onClick={() => step(1)}
       >

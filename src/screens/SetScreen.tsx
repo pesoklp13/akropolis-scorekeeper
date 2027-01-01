@@ -6,7 +6,7 @@ import { Members } from '../components/Members'
 import { TitleField } from '../components/PointsRulesField'
 import { Winner } from '../components/Results'
 import { ShareButton } from '../components/ShareButton'
-import { formatDate, joinNames, plural, shareSetText } from '../domain/format'
+import { formatDate, joinNames, shareSetText } from '../domain/format'
 import { isPointsGame } from '../domain/kinds'
 import { rulesOf } from '../domain/points'
 import { gamesInSet, setName, setSides } from '../domain/sets'
@@ -17,6 +17,7 @@ import { lookupWithTeams, shareNamer, sideNamer, TeamScope } from '../state/Team
 import { useStartPoints, useStartWinner } from '../state/useStartGame'
 import { Footer } from './GameScreen'
 import { NotFound } from './NotFound'
+import { t } from '../i18n'
 
 /** The standings and games of a set, and the way to its next game. */
 export function SetScreen({ id }: { id?: string }) {
@@ -25,7 +26,7 @@ export function SetScreen({ id }: { id?: string }) {
   const startWinner = useStartWinner()
   const [renaming, setRenaming] = useState(false)
   const set = data.sets.find((s) => s.id === id)
-  if (!set) return <NotFound title="Set not found" back="/history" label="Game history" />
+  if (!set) return <NotFound title={t('Set not found')} back="/history" label={t('Game history')} />
 
   const games = gamesInSet(data, set.id)
   const { standings, teams } = setSides(set, games)
@@ -47,15 +48,15 @@ export function SetScreen({ id }: { id?: string }) {
   }
   const remove = async () => {
     const yes = await confirm({
-      title: 'Delete this set?',
-      body: games.length > 0 ? 'Its games stay in the history as single games.' : 'It has no games yet.',
-      action: 'Delete set',
+      title: t('Delete this set?'),
+      body: games.length > 0 ? t('Its games stay in the history as single games.') : t('It has no games yet.'),
+      action: t('Delete set'),
       danger: true,
     })
     if (!yes) return
     navigate('/', { replace: true })
     dispatch({ type: 'deleteSet', id: set.id, now: new Date().toISOString() })
-    notify('Set deleted')
+    notify(t('Set deleted'))
   }
 
   return (
@@ -65,25 +66,25 @@ export function SetScreen({ id }: { id?: string }) {
         <div className="min-w-0 flex-1">
           <h1 className="leading-none">{setName(set)}</h1>
           <p className="mt-1 leading-snug">
-            {set.completedAt ? `Finished ${formatDate(set.completedAt)}, ` : ''}
-            {plural(games.length, 'game')}
-            {set.completedAt ? '.' : ' so far.'}
+            {set.completedAt
+              ? t('Finished {date}, {n:game}.', { date: formatDate(set.completedAt), n: games.length })
+              : t('{n:game} so far.', { n: games.length })}
           </p>
         </div>
         <button
           className="min-h-11 px-1 text-sm font-semibold underline underline-offset-4"
-          aria-label={renaming ? 'Done renaming the set' : 'Rename the set'}
+          aria-label={renaming ? t('Done renaming the set') : t('Rename the set')}
           aria-expanded={renaming}
           onClick={() => setRenaming(!renaming)}
         >
-          {renaming ? 'Done' : 'Rename'}
+          {renaming ? t('Done') : t('Rename')}
         </button>
       </header>
       {renaming && (
         <div className="slab p-3">
           <TitleField
-            label="Name of the set"
-            example="Friday night"
+            label={t('Name of the set')}
+            example={t('Friday night')}
             value={set.title}
             onChange={(title) => update({ title })}
           />
@@ -91,11 +92,11 @@ export function SetScreen({ id }: { id?: string }) {
       )}
       <TeamScope teams={teams}>
         {set.completedAt && games.length > 0 && (
-          <Winner winnerIds={winnerIds} detail={`${plural(standings[0].wins, 'game')} won${winnerIds.length > 1 ? ' each' : ''}.`} />
+          <Winner winnerIds={winnerIds} detail={winnerIds.length > 1 ? t('{n:game} won each.', { n: standings[0].wins }) : t('{n:game} won.', { n: standings[0].wins })} />
         )}
         <section>
-          <h2 className="mb-2">Games won</h2>
-          <ol className="slab divide-y divide-line" aria-label="Standings">
+          <h2 className="mb-2">{t('Games won')}</h2>
+          <ol className="slab divide-y divide-line" aria-label={t('Standings')}>
             {standings.map(({ playerId, wins, rank }) => {
               const player = lookup(playerId)
               return (
@@ -115,33 +116,25 @@ export function SetScreen({ id }: { id?: string }) {
       </TeamScope>
       {games.length > 0 && (
         <section>
-          <h2 className="mb-2">Games</h2>
+          <h2 className="mb-2">{t('Games')}</h2>
           <GameList games={games} />
         </section>
       )}
       <div className="grid gap-2 sm:grid-cols-2">
         {!set.completedAt && !playing && last && (
-          <button className="btn" onClick={chooseGame}>
-            Play a different game
-          </button>
+          <button className="btn" onClick={chooseGame}>{t('Play a different game')}</button>
         )}
         {games.length > 0 && <ShareButton text={shareSetText(set, standings, games, shareNamer(playerById, teams), (game) =>
                 joinNames(winningSides(game).map(sideNamer(playerById, teamsOf(game)))),
               )} />}
         {set.completedAt && (
-          <button className="btn" onClick={() => update({ completedAt: null })}>
-            Add more games
-          </button>
+          <button className="btn" onClick={() => update({ completedAt: null })}>{t('Add more games')}</button>
         )}
-        <button className="btn btn-danger" onClick={remove}>
-          Delete set
-        </button>
+        <button className="btn btn-danger" onClick={remove}>{t('Delete set')}</button>
       </div>
       <Footer>
         {set.completedAt ? (
-          <a className="btn btn-primary flex-1" href="#/">
-            Home
-          </a>
+          <a className="btn btn-primary flex-1" href="#/">{t('Home')}</a>
         ) : (
           <>
             <button
@@ -151,16 +144,14 @@ export function SetScreen({ id }: { id?: string }) {
                 update({ completedAt: new Date().toISOString() })
                 window.scrollTo(0, 0)
               }}
-            >
-              Finish set
-            </button>
+            >{t('Finish set')}</button>
             <button className="btn btn-primary flex-1" onClick={(event) => {
                 // The second tap of a double tap on "Save game" lands here.
                 if (event.detail > 1) return
                 if (playing) navigate(playing)
                 else void playNext()
               }}>
-              {playing ? `Resume game ${number}` : `Play game ${number}`}
+              {playing ? t('Resume game {number}', { number }) : t('Play game {number}', { number })}
             </button>
           </>
         )}

@@ -41,7 +41,7 @@ that is 27 points. `tests/unit/scoring.test.ts` checks this case.
   calculate it. You can enter the doubled district value by hand.
 - **The Athena expansion** and the solo mode.
 
-## 6 bere (6 nimmt!)
+## Take 5 (6 nimmt!, in Slovak 6 bere!)
 
 1. After each round, every player adds the bull heads they collected to their total.
 2. The game ends after the round in which someone reaches the limit. The app starts at 60, and the
@@ -79,7 +79,7 @@ rounded down:
 In the third race the app doubles the player's own share of the pot, not the pot. That is our reading of
 the rule. The limit of 20 players is the app's own.
 
-## Gaudi
+## Gaudí
 
 Scored once, at the end of a game with 2 to 4 players. The solo mode is not covered.
 

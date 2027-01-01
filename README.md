@@ -1,13 +1,13 @@
 # Game Scorecards
 
 A mobile-first library and scorekeeper for board games, made to be passed around the table. It has scorecards for
-Akropolis, 6 bere (6 nimmt!), Hot Streak, Gaudi and 12 Rivers, plus two that work for any other game you own. It keeps
+Akropolis, Take 5 (6 nimmt!), Hot Streak, Gaudí and 12 Rivers, plus two that work for any other game you own. It keeps
 your game history and statistics, and works offline. The repository and web address still use its first name, Akropolis Scorekeeper.
 
 > **Unofficial.** This is a fan-made utility. It is not affiliated with or endorsed by Gigamic.
-> Akropolis was designed by Jules Messaud and is published by Gigamic. 6 bere (6 nimmt!) was
+> Akropolis was designed by Jules Messaud and is published by Gigamic. Take 5 (6 nimmt!) was
 > designed by Wolfgang Kramer and is published by AMIGO. Hot Streak was designed by Jon Perry and is
-> published by CMYK. Gaudi was designed by Dani Garcia and is published by Devir. 12 Rivers
+> published by CMYK. Gaudí was designed by Dani Garcia and is published by Devir. 12 Rivers
 > is published by Good Games Publishing. None of these publishers is affiliated with this app. No official artwork is used.
 
 **App:** https://pesoklp13.github.io/akropolis-scorekeeper/
@@ -19,11 +19,11 @@ your game history and statistics, and works offline. The repository and web addr
 - A page for each game with its wins, history, statistics and a quick rematch
 - Akropolis for 2 to 4 players: an eight-step scoring wizard, an overview of all categories on one
   page, a counter that works out district values, and the official tie-breaker
-- 6 bere for 2 to 10 players: points per round, running totals, and an end limit you can change
+- Take 5 for 2 to 10 players: points per round, running totals, and an end limit you can change
   (60 by default)
 - Hot Streak for 2 to 20 players: everyone's bets and payouts over three races, with the real tickets
   (up to 8 players) or with shared pots for bigger groups
-- Gaudi for 2 to 4 players: the tracks and color groups that count are picked for you, with casual and
+- Gaudí for 2 to 4 players: the tracks and color groups that count are picked for you, with casual and
   expert rules and the tie-break
 - 12 Rivers for 2 to 4 players: pick the exact villager tiles, tap their pearls and hand out the goal
   cards, and the app recalculates every reward as you go
@@ -39,6 +39,8 @@ your game history and statistics, and works offline. The repository and web addr
 - Leaderboard and records for each game: most wins, best score, biggest and closest win
 - Player statistics for one game or all of them: streaks, places, favourite game and head to head
 - JSON backup with merge or replace, and CSV export
+- English and Slovak: follows the device until you choose in Settings. Games have the names they have on
+  BoardGameGeek, so Take 5 is 6 bere! in Slovak
 - Installable, works offline, light and dark themes
 - Privacy, terms, credits and licenses inside the app
 
@@ -58,6 +60,11 @@ npm run test:e2e     # end-to-end tests against the production build
 ```
 
 Set `CHROMIUM_PATH` to run the end-to-end tests with a browser you already have.
+
+## Languages
+
+Every text is written in English where it is used, as `t('Save game')`. Its Slovak version is in `src/i18n/sk.ts`, and the
+type check fails when one is missing. Counts use the nouns in `src/i18n/nouns.ts`, as `{n:game}`.
 
 ## Who runs the app
 

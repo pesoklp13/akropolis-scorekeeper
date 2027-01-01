@@ -1,4 +1,5 @@
 import { useRegisterSW } from 'virtual:pwa-register/react'
+import { t } from '../i18n'
 
 const CHECK_INTERVAL = 60 * 60 * 1000
 
@@ -23,13 +24,9 @@ export function UpdatePrompt() {
   return (
     <div role="status" className="border-b border-line bg-slab">
       <div className="mx-auto flex max-w-5xl items-center gap-2 px-4 py-2">
-        <p className="flex-1 text-sm">A new version is ready. Your game is saved.</p>
-        <button className="btn btn-quiet" onClick={() => setNeedRefresh(false)}>
-          Later
-        </button>
-        <button className="btn btn-primary" onClick={() => updateServiceWorker(true)}>
-          Update
-        </button>
+        <p className="flex-1 text-sm">{t('A new version is ready. Your game is saved.')}</p>
+        <button className="btn btn-quiet" onClick={() => setNeedRefresh(false)}>{t('Later')}</button>
+        <button className="btn btn-primary" onClick={() => updateServiceWorker(true)}>{t('Update')}</button>
       </div>
     </div>
   )

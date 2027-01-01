@@ -5,6 +5,7 @@ import { useAddPlayer } from '../state/useAddPlayer'
 import { useRemovePlayer } from '../state/useRemovePlayer'
 import { Avatar } from './Avatar'
 import { PlayerForm } from './PlayerForm'
+import { t } from '../i18n'
 
 /** Tap to select players. New profiles join the selection right away.
  * In edit mode, a tap opens the player's profile instead. */
@@ -47,7 +48,7 @@ export function PlayerPicker({
           return (
             <li key={player.id}>
               <button
-                aria-label={editMode ? `Edit ${player.name}` : undefined}
+                aria-label={editMode ? t('Edit {name}', { name: player.name }) : undefined}
                 aria-pressed={editMode ? undefined : isSelected}
                 disabled={!editMode && full && !isSelected}
                 onClick={() => (editMode ? setEditing(player) : toggle(player))}
@@ -71,9 +72,7 @@ export function PlayerPicker({
           )
         })}
         <li>
-          <button className="btn min-h-16 w-full" onClick={() => setAdding(true)}>
-            + New player
-          </button>
+          <button className="btn min-h-16 w-full" onClick={() => setAdding(true)}>{t('+ New player')}</button>
         </li>
       </ul>
       {choices.length > 0 && (
@@ -81,7 +80,7 @@ export function PlayerPicker({
           className="btn btn-quiet mt-1 w-full"
           onClick={() => setEditMode(!editMode)}
         >
-          {editMode ? 'Done editing' : removable ? 'Edit or remove players' : 'Change names or colors'}
+          {editMode ? t('Done editing') : removable ? t('Edit or remove players') : t('Change names or colors')}
         </button>
       )}
       {editing && (

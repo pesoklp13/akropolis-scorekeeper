@@ -15,6 +15,7 @@ import { CATEGORY_IDS, type GameKind, type ScoredGame } from '../domain/types'
 import { useApp } from '../state/context'
 import { NotFound } from './NotFound'
 import { playerCounts } from './StatsScreen'
+import { t } from '../i18n'
 
 export function PlayerStatsScreen({ id, game }: { id: string; game?: string }) {
   const { data } = useApp()
@@ -24,7 +25,7 @@ export function PlayerStatsScreen({ id, game }: { id: string; game?: string }) {
   const kind: GameKind | 'all' = key ? (GAME_KINDS.find((k) => k === key) ?? kindOfGames(saved)) : 'all'
   const filter = useTitleFilter(saved)
   const player = data.players.find((p) => p.id === id)
-  if (!player) return <NotFound title="Player not found" back="/stats" label="Statistics" />
+  if (!player) return <NotFound title={t('Player not found')} back="/stats" label={t('Statistics')} />
   const akropolis = kind === 'akropolis' ? playerStats(id, data.games, playerCount) : null
   const games =
     kind === 'all'
@@ -62,8 +63,10 @@ export function PlayerStatsScreen({ id, game }: { id: string; game?: string }) {
       ) : (
         <p className="text-ink-soft">
           {playerCount === null
-            ? `${player.name} has no saved ${kind === 'all' ? '' : `${findItem(data, key)?.title ?? GAME_NAMES[kind]} `}games yet.`
-            : `${player.name} has no saved games with ${playerCount} players.`}
+            ? kind === 'all'
+              ? t('{name} has no saved games yet.', { name: player.name })
+              : t('{name} has no saved {game} games yet.', { name: player.name, game: findItem(data, key)?.title ?? GAME_NAMES[kind] })
+            : t('{name} has no saved games with {playerCount} players.', { name: player.name, playerCount })}
         </p>
       )}
     </div>
@@ -89,48 +92,48 @@ function Details({
   const streaks = winningStreaks(playerId, games)
   const places = finishingPlaces(playerId, games)
   const facts: [string, string | number][] = [
-    ['Games', stats.gamesPlayed],
-    ['Wins', stats.wins],
-    ['Shared wins', stats.sharedWins],
-    ['Win rate', formatPercent(stats.winRate)],
+    [t('Games'), stats.gamesPlayed],
+    [t('Wins'), stats.wins],
+    [t('Shared wins'), stats.sharedWins],
+    [t('Win rate'), formatPercent(stats.winRate)],
   ]
   if (scores) {
     facts.push(
-      ['Average', formatAverage(stats.average)],
-      ['Highest', stats.highest],
-      ['Lowest', stats.lowest],
+      [t('Average'), formatAverage(stats.average)],
+      [t('Highest'), stats.highest],
+      [t('Lowest'), stats.lowest],
     )
   }
-  if (places) facts.push(['Average place', formatAverage(places.average)], ['Came last', places.last])
+  if (places) facts.push([t('Average place'), formatAverage(places.average)], [t('Came last'), places.last])
   const highlights: Highlight[] = [
     {
-      label: 'Winning streak',
-      value: streaks.current > 0 ? `${plural(streaks.current, 'win')} in a row now` : 'None at the moment',
-      detail: streaks.longest > 0 ? `longest ${streaks.longest}` : '',
+      label: t('Winning streak'),
+      value: streaks.current > 0 ? t('{n:win} in a row now', { n: streaks.current }) : t('None at the moment'),
+      detail: streaks.longest > 0 ? t('longest {longest}', { longest: streaks.longest }) : '',
     },
   ]
   if (kind === 'all') {
     const { favourite, best } = favouriteGames(playerId, games)
     const sets = setRecord(playerId, data)
-    if (favourite) highlights.push({ label: 'Plays most', value: favourite.name, detail: plural(favourite.played, 'game') })
-    if (best) highlights.push({ label: 'Wins most often', value: best.name, detail: `won ${best.wins} of ${best.played}` })
-    if (sets.played > 0) highlights.push({ label: 'Sets of games', value: `${sets.won} won`, detail: `of ${sets.played} finished` })
+    if (favourite) highlights.push({ label: t('Plays most'), value: favourite.name, detail: plural(favourite.played, 'game') })
+    if (best) highlights.push({ label: t('Wins most often'), value: best.name, detail: t('won {wins} of {played}', { wins: best.wins, played: best.played }) })
+    if (sets.played > 0) highlights.push({ label: t('Sets of games'), value: t('{won} won', { won: sets.won }), detail: t('of {played} finished', { played: sets.played }) })
   }
   return (
     <>
       <Facts facts={facts} />
-      <Highlights label="Highlights" rows={highlights} />
+      <Highlights label={t('Highlights')} rows={highlights} />
       {averages && <DistrictAverages averages={averages} />}
       {scores && (
         <section className="slab p-4">
-          <h2>Score over time</h2>
+          <h2>{t('Score over time')}</h2>
           <ProgressionChart points={stats.progression} />
         </section>
       )}
       {kind === 'all' && <GameByGame playerId={playerId} games={games} />}
       <HeadToHead playerId={playerId} games={games} />
       <section>
-        <h2 className="mb-2">Recent results</h2>
+        <h2 className="mb-2">{t('Recent results')}</h2>
         <ul className="slab divide-y divide-line">
           {[...stats.progression].reverse().slice(0, 10).map((point) => (
             <li key={point.gameId}>
@@ -141,8 +144,8 @@ function Details({
                 </span>
                 <span className="text-right text-ink-soft">
                   {point.kind === 'winner'
-                    ? `${point.rank === 1 ? 'won' : 'did not win'}, ${point.field}`
-                    : `rank ${point.rank} of ${point.field}`}
+                    ? `${point.rank === 1 ? t('won') : t('did not win')}, ${point.field}`
+                    : t('rank {rank} of {field}', { rank: point.rank, field: point.field })}
                 </span>
                 {point.kind !== 'winner' && (
                   <span className="num min-w-10 text-right text-xl">{formatTotal(point.kind, point.total)}</span>
@@ -160,12 +163,12 @@ function Details({
 function GameByGame({ playerId, games }: { playerId: string; games: ScoredGame[] }) {
   return (
     <section>
-      <h2 className="mb-2">Game by game</h2>
+      <h2 className="mb-2">{t('Game by game')}</h2>
       <div className="slab">
-        <table className="w-full border-collapse text-right" aria-label="Game by game">
+        <table className="w-full border-collapse text-right" aria-label={t('Game by game')}>
           <thead>
             <tr className="border-b border-line text-ink-soft">
-              {['Game', 'Played', 'Won', 'Win %'].map((label, index) => (
+              {[t('Game'), t('Played'), t('Won'), t('Win %')].map((label, index) => (
                 <th
                   key={label}
                   scope="col"
@@ -202,12 +205,12 @@ function HeadToHead({ playerId, games }: { playerId: string; games: ScoredGame[]
   if (rivals.length === 0) return null
   return (
     <section>
-      <h2 className="mb-2">Head to head</h2>
+      <h2 className="mb-2">{t('Head to head')}</h2>
       <div className="slab">
-        <table className="w-full border-collapse text-right" aria-label="Head to head">
+        <table className="w-full border-collapse text-right" aria-label={t('Head to head')}>
           <thead>
             <tr className="border-b border-line text-ink-soft">
-              {['Against', 'Ahead', 'Level', 'Behind'].map((label, index) => (
+              {[t('Against'), t('Ahead'), t('Level'), t('Behind')].map((label, index) => (
                 <th key={label} scope="col" className={`h-10 px-2 font-normal last:pr-4 ${index === 0 ? 'pl-4 text-left' : ''}`}>
                   {label}
                 </th>
@@ -234,8 +237,8 @@ function HeadToHead({ playerId, games }: { playerId: string; games: ScoredGame[]
         </table>
       </div>
       <p className="mt-2 text-sm text-ink-soft">
-        How often {playerById(playerId).name} finished ahead of, level with or behind each player.
-        {games.some(isWinnerGame) && ' Winner games count when one of the two won.'}
+        {t('How often {name} finished ahead of, level with or behind each player.', { name: playerById(playerId).name })}
+        {games.some(isWinnerGame) && ` ${t('Winner games count when one of the two won.')}`}
       </p>
     </section>
   )
@@ -244,13 +247,13 @@ function HeadToHead({ playerId, games }: { playerId: string; games: ScoredGame[]
 function DistrictAverages({ averages }: { averages: PlayerStats['categoryAverages'] }) {
   const rows = [...CATEGORY_IDS, 'stones' as const].map((key) => ({
     key,
-    name: key === 'stones' ? 'Stones' : CATEGORIES[key].name,
+    name: key === 'stones' ? t('Stones') : CATEGORIES[key].name,
     value: averages[key],
   }))
   const longest = Math.max(...rows.map((a) => a.value), 1)
   return (
     <section className="slab p-4">
-      <h2 className="mb-2">Average points by district</h2>
+      <h2 className="mb-2">{t('Average points by district')}</h2>
       <ul className="space-y-2">
         {rows.map(({ key, name, value }) => (
           <li key={key} className={`cat-${key} grid grid-cols-[5rem_1fr_3rem] items-center gap-2`}>

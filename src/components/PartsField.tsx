@@ -1,6 +1,7 @@
 import { MAX_PART_LENGTH, MAX_PARTS } from '../domain/types'
+import { lazy, t } from '../i18n'
 
-const EXAMPLES = ['Color', 'Village', 'Bonus']
+const EXAMPLES = lazy(['Color', 'Village', 'Bonus'])
 
 /** The parts that make up a score. Typing in the empty last field adds one. */
 export function PartsField({
@@ -15,7 +16,7 @@ export function PartsField({
 }) {
   const fields = parts.length < MAX_PARTS ? [...parts, ''] : parts
   return (
-    <ol className="space-y-2" aria-label="Parts of the score">
+    <ol className="space-y-2" aria-label={t('Parts of the score')}>
       {fields.map((part, index) => {
         const isNew = index === parts.length
         const removable = !isNew && index >= fixed
@@ -24,9 +25,9 @@ export function PartsField({
             <input
               type="text"
               className="field min-w-0 flex-1"
-              aria-label={isNew ? 'Add a part' : `Name of part ${index + 1}`}
+              aria-label={isNew ? t('Add a part') : t('Name of part {n}', { n: index + 1 })}
               placeholder={
-                isNew ? (index < EXAMPLES.length ? `For example ${EXAMPLES[index]}` : 'Add a part') : `Part ${index + 1}`
+                isNew ? (index < EXAMPLES.length ? t('For example {example}', { example: EXAMPLES[index] }) : t('Add a part')) : t('Part {n}', { n: index + 1 })
               }
               autoComplete="off"
               enterKeyHint="next"
@@ -47,7 +48,7 @@ export function PartsField({
               <button
                 type="button"
                 className="btn w-12 shrink-0 px-0"
-                aria-label={`Remove ${part.trim() || `part ${index + 1}`}`}
+                aria-label={t('Remove {name}', { name: part.trim() || t('part {n}', { n: index + 1 }) })}
                 // Keeps the field from losing focus first, which could remove an empty part twice.
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => onChange(parts.toSpliced(index, 1))}

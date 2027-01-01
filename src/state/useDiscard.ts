@@ -2,6 +2,7 @@ import type { Unfinished } from '../domain/drafts'
 import type { GameKind } from '../domain/types'
 import { useApp } from './context'
 import type { Action } from './reducer'
+import { t } from '../i18n'
 
 const ACTIONS: Record<GameKind, Action> = {
   akropolis: { type: 'discardDraft' },
@@ -18,16 +19,16 @@ export function useDiscard(): (game: Unfinished, leave?: () => void) => Promise<
   const { dispatch, confirm, notify } = useApp()
   return async (game, leave) => {
     const yes = await confirm({
-      title: `Discard this ${game.name.replace(/ game$/, '')} game?`,
-      body: 'The scores entered so far are deleted. Your players and finished games stay.',
-      action: 'Discard game',
-      cancel: 'Keep it',
+      title: t('Discard this {name} game?', { name: game.name.replace(/ game$/, '') }),
+      body: t('The scores entered so far are deleted. Your players and finished games stay.'),
+      action: t('Discard game'),
+      cancel: t('Keep it'),
       danger: true,
     })
     if (!yes) return false
     leave?.()
     dispatch(ACTIONS[game.kind])
-    notify('Game discarded')
+    notify(t('Game discarded'))
     return true
   }
 }

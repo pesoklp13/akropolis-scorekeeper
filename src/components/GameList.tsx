@@ -5,6 +5,7 @@ import type { GameSet, ScoredGame } from '../domain/types'
 import { sideResults, teamsOf, winningSides } from '../domain/teams'
 import { useApp } from '../state/context'
 import { sideNamer } from '../state/TeamScope'
+import { t } from '../i18n'
 
 const KIND_COLORS = { akropolis: 'text-ink-soft', bere: 'text-bere', hot: 'text-hot', gaudi: 'text-gaudi', rivers: 'text-rivers', points: 'text-points', winner: 'text-winner' }
 
@@ -13,7 +14,7 @@ export function SetList({ sets }: { sets: GameSet[] }) {
   const { data, playerById } = useApp()
   const dated = sets.map((set) => ({ set, date: set.completedAt ?? set.startedAt }))
   return (
-    <ul className="slab divide-y divide-line" aria-label="Sets">
+    <ul className="slab divide-y divide-line" aria-label={t('Sets')}>
       {dated
         .sort((a, b) => Date.parse(b.date) - Date.parse(a.date))
         .map(({ set, date }) => {
@@ -31,7 +32,7 @@ export function SetList({ sets }: { sets: GameSet[] }) {
                   </time>
                 </span>
                 <span className="mt-0.5 block text-ink-soft">
-                  {set.completedAt ? `${names(standings.filter((s) => s.rank === 1))} won` : 'In progress'},{' '}
+                  {set.completedAt ? t('{names} won', { names: names(standings.filter((s) => s.rank === 1)) }) : t('In progress')},{' '}
                   {plural(games.length, 'game')}
                 </span>
               </a>
@@ -52,9 +53,7 @@ export function GameList({ games, named = true }: { games: ScoredGame[]; named?:
           <li key={game.id}>
             <a href={`#/history/${game.id}`} className="block px-4 py-3">
               <span className="flex justify-between gap-3">
-                <span className="font-semibold">
-                  {joinNames(winningSides(game).map(nameOf))} won
-                </span>
+                <span className="font-semibold">{t('{names} won', { names: joinNames(winningSides(game).map(nameOf)) })}</span>
                 <time dateTime={game.completedAt} className="shrink-0 text-sm text-ink-soft">
                   {formatDate(game.completedAt)}
                 </time>

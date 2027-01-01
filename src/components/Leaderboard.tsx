@@ -1,5 +1,6 @@
 import type { Player } from '../domain/types'
 import { Avatar } from './Avatar'
+import { t, type Key } from '../i18n'
 
 export interface Sort<K extends string> {
   key: K
@@ -15,7 +16,7 @@ export function Leaderboard<K extends string>({
   hrefOf,
 }: {
   /** The first column holds the players. */
-  columns: { key: K; label: string }[]
+  columns: { key: K; label: Key }[]
   rows: { player: Player; cells: string[] }[]
   sort: Sort<K>
   onSort: (key: K) => void
@@ -24,7 +25,7 @@ export function Leaderboard<K extends string>({
   return (
     <div className="slab overflow-x-auto">
       <table className="w-full border-collapse text-right">
-        <caption className="sr-only">Leaderboard</caption>
+        <caption className="sr-only">{t('Leaderboard')}</caption>
         <thead>
           <tr className="border-b border-line">
             {columns.map(({ key, label }, index) => (
@@ -38,7 +39,7 @@ export function Leaderboard<K extends string>({
                   className={`min-h-12 whitespace-nowrap ${index === 0 ? 'pl-3' : 'px-2'} ${sort.key === key ? 'font-bold' : 'font-normal text-ink-soft'}`}
                   onClick={() => onSort(key)}
                 >
-                  {label}
+                  {t(label)}
                   <span aria-hidden="true">{sort.key === key ? (sort.descending ? ' ▾' : ' ▴') : ''}</span>
                 </button>
               </th>

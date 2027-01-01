@@ -6,6 +6,7 @@ import type { Lineup } from '../domain/teams'
 import { MIN_PLAYERS, type HotMode, type PointsRules, type ScoredGame } from '../domain/types'
 import { useApp } from './context'
 import { navigate } from './router'
+import { t } from '../i18n'
 
 /** Checks the players, and asks before discarding an unfinished game of the same kind. */
 function useCanStart(): (playerIds: string[], unfinished: boolean) => Promise<boolean> {
@@ -14,16 +15,16 @@ function useCanStart(): (playerIds: string[], unfinished: boolean) => Promise<bo
     async (playerIds, unfinished) => {
       const active = playerIds.filter((id) => !playerById(id).archived)
       if (active.length !== playerIds.length || active.length < MIN_PLAYERS) {
-        notify('Some of these players were removed. Choose who is playing.')
+        notify(t('Some of these players were removed. Choose who is playing.'))
         navigate('/new')
         return false
       }
       return (
         !unfinished ||
         confirm({
-          title: 'Discard the unfinished game?',
-          body: 'You have a game in progress. Starting a new one deletes it.',
-          action: 'Discard and start new',
+          title: t('Discard the unfinished game?'),
+          body: t('You have a game in progress. Starting a new one deletes it.'),
+          action: t('Discard and start new'),
           danger: true,
         })
       )

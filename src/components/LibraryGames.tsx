@@ -8,13 +8,14 @@ import { gamePath } from '../state/router'
 import { sideNamer } from '../state/TeamScope'
 import { colorOf, Cover } from './Cover'
 import { Icon } from './icons'
+import { t } from '../i18n'
 
 const lastPlayed = ({ games }: LibraryItem) =>
-  games.length > 0 ? `Last played ${formatDate(games[0].completedAt)}` : 'Not played yet'
+  games.length > 0 ? t('Last played {date}', { date: formatDate(games[0].completedAt) }) : t('Not played yet')
 
 function useWinners() {
   const { playerById } = useApp()
-  return (game: ScoredGame) => `${joinFewNames(winningSides(game).map(sideNamer(playerById, teamsOf(game))))} won`
+  return (game: ScoredGame) => t('{names} won', { names: joinFewNames(winningSides(game).map(sideNamer(playerById, teamsOf(game)))) })
 }
 
 /** Adds a game to the favorites or takes it out. */
@@ -23,7 +24,7 @@ export function StarButton({ item, className, children }: { item: LibraryItem; c
   const on = data.favorites.includes(item.key)
   return (
     <button
-      aria-label={on ? `Remove ${item.title} from favorites` : `Add ${item.title} to favorites`}
+      aria-label={on ? t('Remove {title} from favorites', { title: item.title }) : t('Add {title} to favorites', { title: item.title })}
       aria-pressed={on}
       className={`${className} ${on ? 'text-star' : ''}`}
       onClick={() => dispatch({ type: 'toggleFavorite', key: item.key })}

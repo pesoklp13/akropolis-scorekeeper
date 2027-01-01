@@ -1,7 +1,8 @@
-import { plural } from '../domain/format'
+import { pointsWon } from '../domain/format'
 import { winnersOf } from '../domain/scoring'
 import type { PointsGame } from '../domain/types'
 import { Ranking, Winner } from './Results'
+import { t } from '../i18n'
 
 export function PointsResults({
   results,
@@ -10,12 +11,14 @@ export function PointsResults({
   parts,
 }: Pick<PointsGame, 'results' | 'best' | 'rounds' | 'parts'>) {
   const winners = winnersOf(results)
-  const points = `${plural(results[0].total, 'point')}${winners.length > 1 ? ' each' : ''}`
+  const points = pointsWon(results[0].total, winners.length)
   return (
     <div className="space-y-4">
       <Winner
         winnerIds={winners}
-        detail={`${points}${parts ? '' : ` after ${plural(rounds.length, 'round')}`}. ${best === 'high' ? 'Highest' : 'Lowest'} total wins.`}
+        detail={`${parts ? `${points}.` : t('{points} after {n:round}.', { points, n: rounds.length })} ${
+          best === 'high' ? t('Highest total wins.') : t('Lowest total wins.')
+        }`}
       />
       <Ranking results={results} />
     </div>

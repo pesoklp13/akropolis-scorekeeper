@@ -2,6 +2,7 @@ import { GOAL_PEARLS, GOAL_POINTS, PEARL_NAMES, scoreRivers, type RiversState } 
 import { PEARLS, type Pearl } from '../domain/types'
 import { useApp } from '../state/context'
 import { PearlToken } from './RiversTiles'
+import { plural, t } from '../i18n'
 
 /** Gives each of the five goal cards to one player or nobody, with everyone's running total on top. */
 export function RiversGoals({ state, onChange }: { state: RiversState; onChange: (goals: RiversState['goals']) => void }) {
@@ -17,7 +18,7 @@ export function RiversGoals({ state, onChange }: { state: RiversState; onChange:
           return (
             <div key={id} className="slab min-w-0 p-2 text-center">
               <p className="leading-tight font-semibold">{playerById(id).name}</p>
-              <output className="num block text-4xl leading-tight" aria-label={`${playerById(id).name} overall`}>
+              <output className="num block text-4xl leading-tight" aria-label={t('{name} overall', { name: playerById(id).name })}>
                 {score.total}
               </output>
               <p className="text-sm text-ink-soft">
@@ -27,17 +28,17 @@ export function RiversGoals({ state, onChange }: { state: RiversState; onChange:
           )
         })}
       </div>
-      <p className="text-sm text-ink-soft">Villagers + goal cards. Skip a card that nobody won.</p>
+      <p className="text-sm text-ink-soft">{t('Villagers + goal cards. Skip a card that nobody won.')}</p>
       <div className="grid gap-2 sm:grid-cols-2">
         {PEARLS.toReversed().map((color) => (
-          <section key={color} className="slab space-y-2 p-3" aria-label={`${PEARL_NAMES[color]} goal`}>
+          <section key={color} className="slab space-y-2 p-3" aria-label={t('{color} goal', { color: PEARL_NAMES[color] })}>
             <div className="flex items-center gap-2.5">
               <PearlToken color={color} plain className="size-8" />
               <h2 className="min-w-0 flex-1 font-sans text-base leading-snug">
-                {PEARL_NAMES[color]} goal
-                <span className="block text-sm font-normal text-ink-soft">First to {GOAL_PEARLS[color]} pearls</span>
+                {t('{color} goal', { color: PEARL_NAMES[color] })}
+                <span className="block text-sm font-normal text-ink-soft">{t('First to {n} pearls', { n: GOAL_PEARLS[color] })}</span>
               </h2>
-              <span className="font-semibold text-rivers">{GOAL_POINTS} points</span>
+              <span className="font-semibold text-rivers">{plural(GOAL_POINTS, 'point')}</span>
             </div>
             <div className={`grid gap-2 ${playerIds.length > 3 ? 'grid-cols-2' : 'auto-cols-fr grid-flow-col'}`}>
               {playerIds.map((id) => {

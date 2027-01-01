@@ -19,12 +19,13 @@ import { navigate } from '../state/router'
 import { shareNamer, TeamScope } from '../state/TeamScope'
 import { useRematch } from '../state/useStartGame'
 import { NotFound } from './NotFound'
+import { t } from '../i18n'
 
 export function GameDetailScreen({ id }: { id: string }) {
   const { data, dispatch, playerById, confirm, notify } = useApp()
   const rematch = useRematch()
   const game = allGames(data).find((g) => g.id === id)
-  if (!game) return <NotFound title="Game not found" back="/history" label="Game history" />
+  if (!game) return <NotFound title={t('Game not found')} back="/history" label={t('Game history')} />
 
   const bere = isBereGame(game) ? game : null
   const hot = isHotGame(game) ? game : null
@@ -38,15 +39,15 @@ export function GameDetailScreen({ id }: { id: string }) {
 
   const remove = async () => {
     const yes = await confirm({
-      title: 'Delete this game?',
-      body: 'It is removed from the history and from all statistics. This cannot be undone.',
-      action: 'Delete game',
+      title: t('Delete this game?'),
+      body: t('It is removed from the history and from all statistics. This cannot be undone.'),
+      action: t('Delete game'),
       danger: true,
     })
     if (!yes) return
     navigate('/history', { replace: true })
     dispatch({ type: 'deleteGame', id })
-    notify('Game deleted')
+    notify(t('Game deleted'))
   }
 
   return (
@@ -63,7 +64,7 @@ export function GameDetailScreen({ id }: { id: string }) {
         {bere && (
           <>
             <BereResults results={bere.results} limit={bere.limit} />
-            <RoundTable title="Rounds" playerIds={bere.playerIds} rounds={bere.rounds} />
+            <RoundTable title={t('Rounds')} playerIds={bere.playerIds} rounds={bere.rounds} />
           </>
         )}
         {hot && <HotResults mode={hot.mode} races={hot.races} results={hot.results} />}
@@ -73,7 +74,7 @@ export function GameDetailScreen({ id }: { id: string }) {
           <>
             <PointsResults results={sideResults(points)} best={points.best} rounds={points.rounds} parts={points.parts} />
             <RoundTable
-              title={points.parts ? 'Parts' : 'Rounds'}
+              title={points.parts ? t('Parts') : t('Rounds')}
               playerIds={sidesOf(points)}
               rounds={points.rounds}
               parts={points.parts}
@@ -83,19 +84,17 @@ export function GameDetailScreen({ id }: { id: string }) {
         {winner && (
           <Winner
             winnerIds={winningSides(winner)}
-            detail={teams ? `Teams: ${joinNames(teams.map((_, index) => teamName(teams, index)))}` : `Players: ${joinNames(winner.playerIds.map(nameOf))}`}
+            detail={teams ? t('Teams: {names}', { names: joinNames(teams.map((_, index) => teamName(teams, index))) }) : t('Players: {names}', { names: joinNames(winner.playerIds.map(nameOf)) })}
           />
         )}
         {akropolis?.notes && (
           <section className="slab p-3">
-            <h2>Notes</h2>
+            <h2>{t('Notes')}</h2>
             <p className="whitespace-pre-wrap">{akropolis.notes}</p>
           </section>
         )}
         <div className="grid gap-2 sm:grid-cols-2">
-          <button className="btn btn-primary" onClick={() => rematch(game)}>
-            Rematch
-          </button>
+          <button className="btn btn-primary" onClick={() => rematch(game)}>{t('Rematch')}</button>
           <ShareButton
             text={
               akropolis
@@ -113,14 +112,10 @@ export function GameDetailScreen({ id }: { id: string }) {
             }
           />
           <a className="btn" href={`#/history/${id}/edit`}>
-            {winner ? 'Edit game' : 'Edit scores'}
+            {winner ? t('Edit game') : t('Edit scores')}
           </a>
-          <a className="btn" href="#/">
-            Home
-          </a>
-          <button className="btn btn-danger sm:col-span-2" onClick={remove}>
-            Delete game
-          </button>
+          <a className="btn" href="#/">{t('Home')}</a>
+          <button className="btn btn-danger sm:col-span-2" onClick={remove}>{t('Delete game')}</button>
         </div>
       </div>
     </TeamScope>

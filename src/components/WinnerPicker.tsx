@@ -2,6 +2,7 @@ import { useApp } from '../state/context'
 import { Avatar } from './Avatar'
 import { Icon } from './icons'
 import { Members } from './Members'
+import { t } from '../i18n'
 
 /** Tap whoever won. Several players can share the win. */
 export function WinnerPicker({
@@ -15,7 +16,7 @@ export function WinnerPicker({
 }) {
   const { playerById } = useApp()
   return (
-    <ul className="grid gap-2 sm:grid-cols-2" aria-label="Winner">
+    <ul className="grid gap-2 sm:grid-cols-2" aria-label={t('Winner')}>
       {playerIds.map((id) => {
         const player = playerById(id)
         const won = winnerIds.includes(id)

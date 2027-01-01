@@ -83,9 +83,9 @@ test('adds a game from the search, plays it and repeats it', async ({ page }) =>
 
 test('chooses what the top shows, and removes a star', async ({ page }) => {
   await page.goto('./#/')
-  await star(page, 'Gaudi')
+  await star(page, 'Gaudí')
   await star(page, 'Hot Streak')
-  await expect(page.getByRole('list', { name: 'Favorites' }).getByRole('listitem')).toHaveText([/Hot Streak/, /Gaudi/])
+  await expect(page.getByRole('list', { name: 'Favorites' }).getByRole('listitem')).toHaveText([/Hot Streak/, /Gaudí/])
   await page.getByRole('button', { name: 'Recent' }).click()
   await expect(page.getByText('Games you finish appear here.')).toBeVisible()
   await page.getByRole('link', { name: 'Change what the top shows' }).click()
@@ -95,7 +95,7 @@ test('chooses what the top shows, and removes a star', async ({ page }) => {
   await page.reload()
   await expect(page.getByRole('button', { name: 'Recent' })).toHaveCount(0)
   const favorites = page.getByRole('list', { name: 'Favorites' })
-  await favorites.getByRole('button', { name: 'Remove Gaudi from favorites' }).click()
+  await favorites.getByRole('button', { name: 'Remove Gaudí from favorites' }).click()
   await expect(favorites.getByRole('listitem')).toHaveCount(1)
 })
 
@@ -127,13 +127,13 @@ test('removes an added game and offers a discard on the library', async ({ page 
   }
   await page.getByRole('button', { name: 'Start game' }).click()
   await page.getByRole('link', { name: 'Back to Games' }).click()
-  await page.getByRole('button', { name: 'Discard Gaudi' }).click()
-  await expect(page.getByRole('heading', { name: 'Discard this Gaudi game?' })).toBeVisible()
+  await page.getByRole('button', { name: 'Discard Gaudí' }).click()
+  await expect(page.getByRole('heading', { name: 'Discard this Gaudí game?' })).toBeVisible()
   await page.getByRole('button', { name: 'Keep it' }).click()
-  await expect(page.getByRole('link', { name: 'Resume Gaudi' })).toBeVisible()
-  await page.getByRole('button', { name: 'Discard Gaudi' }).click()
+  await expect(page.getByRole('link', { name: 'Resume Gaudí' })).toBeVisible()
+  await page.getByRole('button', { name: 'Discard Gaudí' }).click()
   await page.getByRole('button', { name: 'Discard game' }).click()
-  await expect(page.getByRole('link', { name: 'Resume Gaudi' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Resume Gaudí' })).toHaveCount(0)
 })
 
 test('has privacy, terms, credits and licenses, also in the light theme', async ({ page }) => {

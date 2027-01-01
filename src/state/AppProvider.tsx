@@ -13,6 +13,7 @@ import {
 } from '../storage/store'
 import { AppContext, type ConfirmOptions } from './context'
 import { reducer } from './reducer'
+import { deviceLanguage, setLanguage, t } from '../i18n'
 
 const storage = browserStorage()
 const initial = loadData(storage)
@@ -21,7 +22,7 @@ const isLocked = (status: StorageStatus) => status === 'newer' || status === 'qu
 
 const unknownPlayer = (id: string): Player => ({
   id,
-  name: 'Unknown player',
+  name: t('Unknown player'),
   color: '#55606a',
   symbol: null,
   archived: true,
@@ -62,6 +63,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const { theme } = data.preferences
+  const spoken = data.preferences.language ?? deviceLanguage()
+  // Before the screens below are rendered, because they read their texts from it.
+  setLanguage(spoken)
+  useEffect(() => {
+    document.documentElement.lang = spoken
+  }, [spoken])
   useEffect(() => {
     if (theme === 'system') delete document.documentElement.dataset.theme
     else document.documentElement.dataset.theme = theme
@@ -141,7 +148,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
               {question.action}
             </button>
             <button className="btn" onClick={() => answer(false)}>
-              {question.cancel ?? 'Cancel'}
+              {question.cancel ?? t('Cancel')}
             </button>
           </div>
         </Dialog>

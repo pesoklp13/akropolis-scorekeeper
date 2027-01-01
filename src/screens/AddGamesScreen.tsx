@@ -1,20 +1,20 @@
 import { useState, type ChangeEvent } from 'react'
 import { Segments } from '../components/Segments'
-import { plural } from '../domain/format'
 import { newTitles, ownKindOf, titleKey, titlesInCsv, titlesInText } from '../domain/library'
 import { MAX_TITLE_LENGTH, type LibraryEntry } from '../domain/types'
 import { useApp } from '../state/context'
 import { gamePath, navigate } from '../state/router'
+import { choices, t } from '../i18n'
 
-const AMOUNTS = [
+const AMOUNTS = choices([
   ['one', 'One game'],
   ['many', 'Many games'],
-] as const
+])
 
-export const HOW = [
+export const HOW = choices([
   ['points', 'Points'],
   ['winner', 'Only who won'],
-] as const satisfies readonly (readonly [LibraryEntry['how'], string])[]
+])
 
 /** Adds games to the library. `title` is what someone searched for. */
 export function AddGamesScreen({ title: searched }: { title: string }) {
@@ -38,15 +38,15 @@ export function AddGamesScreen({ title: searched }: { title: string }) {
     try {
       const found = titlesInCsv(await file.text())
       setList(found.join('\n'))
-      setError(found.length === 0 ? 'There are no games in this file.' : null)
+      setError(found.length === 0 ? t('There are no games in this file.') : null)
     } catch {
-      setError('The file could not be read.')
+      setError(t('The file could not be read.'))
     }
     input.value = ''
   }
   const add = () => {
     dispatch({ type: 'addToLibrary', titles: added, how, now: new Date().toISOString() })
-    notify(added.length === 1 ? `${added[0]} added` : `${added.length} games added`)
+    notify(added.length === 1 ? t('{title} added', { title: added[0] }) : t('{n} games added', { n: added.length }))
     navigate(amount === 'one' ? gamePath(titleKey(added[0])) : '/games', { replace: true })
   }
 
@@ -58,11 +58,11 @@ export function AddGamesScreen({ title: searched }: { title: string }) {
         if (added.length > 0) add()
       }}
     >
-      <h1>Add games</h1>
-      <Segments label="How many" options={AMOUNTS} value={amount} onChange={setAmount} />
+      <h1>{t('Add games')}</h1>
+      <Segments label={t('How many')} options={AMOUNTS} value={amount} onChange={setAmount} />
       {amount === 'one' ? (
         <label className="block">
-          <span className="text-lg font-semibold">Name of the game</span>
+          <span className="text-lg font-semibold">{t('Name of the game')}</span>
           <input
             type="text"
             className="field mt-2"
@@ -75,7 +75,7 @@ export function AddGamesScreen({ title: searched }: { title: string }) {
       ) : (
         <div className="space-y-3">
           <label className="block">
-            <span className="text-lg font-semibold">Paste your list, one game per line</span>
+            <span className="text-lg font-semibold">{t('Paste your list, one game per line')}</span>
             <textarea
               className="field mt-2 py-2 leading-relaxed"
               rows={9}
@@ -84,13 +84,9 @@ export function AddGamesScreen({ title: searched }: { title: string }) {
               onChange={(event) => setList(event.target.value)}
             />
           </label>
-          <label className="btn w-full focus-within:outline-3 focus-within:outline-ink">
-            Choose a CSV file
-            <input type="file" accept=".csv,.txt,text/csv,text/plain" className="sr-only" onChange={chooseFile} />
+          <label className="btn w-full focus-within:outline-3 focus-within:outline-ink">{t('Choose a CSV file')}<input type="file" accept=".csv,.txt,text/csv,text/plain" className="sr-only" onChange={chooseFile} />
           </label>
-          <p className="text-sm text-ink-soft">
-            From a spreadsheet, or your collection exported from BoardGameGeek. The file is read on this device only.
-          </p>
+          <p className="text-sm text-ink-soft">{t('From a spreadsheet, or your collection exported from BoardGameGeek. The file is read on this device only.')}</p>
           {error && (
             <p role="alert" className="text-danger">
               {error}
@@ -99,22 +95,22 @@ export function AddGamesScreen({ title: searched }: { title: string }) {
         </div>
       )}
       <section className="space-y-2">
-        <h2>{amount === 'one' ? 'Score it by' : 'Score them by'}</h2>
-        <Segments label="Score by" options={HOW} value={how} onChange={setHow} />
-        <p className="text-sm text-ink-soft">You can change this for each game later.</p>
+        <h2>{amount === 'one' ? t('Score it by') : t('Score them by')}</h2>
+        <Segments label={t('Score by')} options={HOW} value={how} onChange={setHow} />
+        <p className="text-sm text-ink-soft">{t('You can change this for each game later.')}</p>
       </section>
       {there ? (
-        <a href={`#${gamePath(there)}`} className="btn btn-primary min-h-14 w-full text-lg">
-          Already in your library, open it
-        </a>
+        <a href={`#${gamePath(there)}`} className="btn btn-primary min-h-14 w-full text-lg">{t('Already in your library, open it')}</a>
       ) : (
         <button className="btn btn-primary min-h-14 w-full text-lg" disabled={added.length === 0}>
-          {added.length > 0 ? `Add ${plural(added.length, 'game')}` : 'Add games'}
+          {added.length > 0 ? t('Add {n:game}', { n: added.length }) : t('Add games')}
         </button>
       )}
       {amount === 'many' && skipped > 0 && (
         <p className="text-center text-sm text-ink-soft">
-          {plural(skipped, 'line')} skipped, because {skipped === 1 ? 'that game is' : 'those games are'} already in the library or in the list twice.
+          {skipped === 1
+            ? t('1 line skipped, because that game is already in the library or in the list twice.')
+            : t('{n:line} skipped, because those games are already in the library or in the list twice.', { n: skipped })}
         </p>
       )}
     </form>

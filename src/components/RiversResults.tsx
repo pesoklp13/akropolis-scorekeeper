@@ -1,4 +1,4 @@
-import { plural } from '../domain/format'
+import { plural, pointsWon } from '../domain/format'
 import { inputOf, scoreRivers } from '../domain/rivers'
 import { winnersOf } from '../domain/scoring'
 import type { RiversGame } from '../domain/types'
@@ -6,6 +6,7 @@ import { useApp } from '../state/context'
 import { Avatar } from './Avatar'
 import { Ranking, Winner } from './Results'
 import { VillagerSummary } from './RiversTiles'
+import { t } from '../i18n'
 
 export function RiversResults({ playerIds, tribes, goals, results }: Pick<RiversGame, 'playerIds' | 'tribes' | 'goals' | 'results'>) {
   const { playerById } = useApp()
@@ -15,11 +16,11 @@ export function RiversResults({ playerIds, tribes, goals, results }: Pick<Rivers
   const head = 'sticky left-0 bg-slab p-2 pl-3 text-left whitespace-nowrap'
   return (
     <div className="space-y-4">
-      <Winner winnerIds={winners} detail={`${plural(results[0].total, 'point')}${winners.length > 1 ? ' each' : ''}.`} />
+      <Winner winnerIds={winners} detail={`${pointsWon(results[0].total, winners.length)}.`} />
       <Ranking results={results} />
       <section className="slab overflow-x-auto">
         <table className="w-full border-collapse text-right">
-          <caption className="p-3 pb-1 text-left font-display text-xl font-bold">Score breakdown</caption>
+          <caption className="p-3 pb-1 text-left font-display text-xl font-bold">{t('Score breakdown')}</caption>
           <thead>
             <tr className="border-b border-line align-bottom text-sm">
               <td className={head} />
@@ -33,9 +34,9 @@ export function RiversResults({ playerIds, tribes, goals, results }: Pick<Rivers
           <tbody>
             {(
               [
-                ['Pearls', 'pearls'],
-                ['Villager rewards', 'rewards'],
-                ['Goal cards', 'goals'],
+                [t('Pearls'), 'pearls'],
+                [t('Villager rewards'), 'rewards'],
+                [t('Goal cards'), 'goals'],
               ] as const
             ).map(([name, part]) => (
               <tr key={part} className="border-b border-line">
@@ -52,9 +53,7 @@ export function RiversResults({ playerIds, tribes, goals, results }: Pick<Rivers
           </tbody>
           <tfoot>
             <tr>
-              <th scope="row" className={head}>
-                Total
-              </th>
+              <th scope="row" className={head}>{t('Total')}</th>
               {scores.map(({ total }, index) => (
                 <td key={index} className="num p-2 text-2xl">
                   {total}
@@ -65,7 +64,7 @@ export function RiversResults({ playerIds, tribes, goals, results }: Pick<Rivers
         </table>
       </section>
       <section className="space-y-2">
-        <h2>Villagers</h2>
+        <h2>{t('Villagers')}</h2>
         <div className="grid items-start gap-2 sm:grid-cols-2">
           {playerIds.map((id, index) => (
             <details key={id} className="slab">

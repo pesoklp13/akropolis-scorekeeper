@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react'
 import { GameRows } from '../components/LibraryGames'
 import { isOwnKind, letterOf, LETTERS, libraryOf, type LibraryItem } from '../domain/library'
 import { useApp } from '../state/context'
+import { t, type Key } from '../i18n'
 
-const FILTERS: [name: string, test: (item: LibraryItem) => boolean][] = [
+const FILTERS: [name: Key, test: (item: LibraryItem) => boolean][] = [
   ['All', () => true],
   ['Own scorecard', (item) => isOwnKind(item.key)],
   ['Played', (item) => item.games.length > 0],
@@ -37,8 +38,8 @@ export function AllGamesScreen({ letter }: { letter?: string }) {
 
   return (
     <div>
-      <h1>All games</h1>
-      <div className="shelf -mx-4 flex gap-2 overflow-x-auto px-4 py-3" role="group" aria-label="Show">
+      <h1>{t('All games')}</h1>
+      <div className="shelf -mx-4 flex gap-2 overflow-x-auto px-4 py-3" role="group" aria-label={t('Show')}>
         {FILTERS.map(([name], index) => (
           <button
             key={name}
@@ -49,11 +50,11 @@ export function AllGamesScreen({ letter }: { letter?: string }) {
               window.scrollTo(0, 0)
             }}
           >
-            {index === 0 ? `All ${libraryOf(data).length}` : name}
+            {index === 0 ? t('All {n}', { n: libraryOf(data).length }) : t(name)}
           </button>
         ))}
       </div>
-      {groups.length === 0 && <p className="text-ink-soft">No games here.</p>}
+      {groups.length === 0 && <p className="text-ink-soft">{t('No games here.')}</p>}
       <div
         className="space-y-5 pr-7"
         onClickCapture={(event) => {
@@ -69,7 +70,7 @@ export function AllGamesScreen({ letter }: { letter?: string }) {
       </div>
       {groups.length > 3 && (
         <nav
-          aria-label="Jump to a letter"
+          aria-label={t('Jump to a letter')}
           className="fixed top-38 right-0 bottom-24 z-10 flex w-9 flex-col justify-between py-1 text-center text-sm leading-none font-semibold md:right-[max(0px,calc(50vw-33rem))]"
         >
           {groups.map(({ letter: l }) => (

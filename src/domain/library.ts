@@ -7,8 +7,10 @@ export type OwnKind = (typeof OWN_KINDS)[number]
 
 export const isOwnKind = (key: string): key is OwnKind => OWN_KINDS.some((kind) => kind === key)
 
-/** Other names of games with their own scorecard, as they appear in collections. */
-const OTHER_NAMES: Record<string, OwnKind> = { '6 nimmt': 'bere', 'take 5': 'bere' }
+/** Every name of the games with their own scorecard, whatever the language, as `normalize` leaves them. */
+const NAMES: Record<string, OwnKind> = {
+  akropolis: 'akropolis', 'take 5': 'bere', '6 bere': 'bere', '6 nimmt': 'bere', 'hot streak': 'hot', gaudi: 'gaudi', '12 rivers': 'rivers',
+}
 
 /** Lower case without accents and punctuation, so that "Gaudí" and "gaudi" are the same. */
 export const normalize = (text: string): string =>
@@ -32,7 +34,7 @@ export const isLibraryKey = (key: string): boolean => isOwnKind(key) || (key.sta
 /** The game with its own scorecard that this title means, if any. */
 export const ownKindOf = (title: string): OwnKind | undefined => {
   const name = normalize(title)
-  return OWN_KINDS.find((kind) => normalize(GAME_NAMES[kind]) === name) ?? OTHER_NAMES[name]
+  return Object.hasOwn(NAMES, name) ? NAMES[name] : undefined
 }
 
 /** The titles worth adding: not empty, not repeated, not in `known`, and without a scorecard of their own. */
@@ -95,7 +97,7 @@ export function searchLibrary(items: readonly LibraryItem[], query: string): Lib
   if (!wanted) return []
   return items
     .flatMap((item) => {
-      const names = [item.title, ...Object.keys(OTHER_NAMES).filter((name) => OTHER_NAMES[name] === item.key)]
+      const names = [item.title, ...Object.keys(NAMES).filter((name) => NAMES[name] === item.key)]
       const at = Math.min(
         ...names.map((name) => ` ${normalize(name)}`.indexOf(` ${wanted}`)).map((i) => (i < 0 ? Infinity : i)),
       )

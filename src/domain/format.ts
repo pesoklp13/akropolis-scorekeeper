@@ -2,19 +2,29 @@ import { CATEGORIES } from './categories'
 import { formatTotal, gameName, GAME_NAMES } from './kinds'
 import { setName, type Standing } from './sets'
 import { CATEGORY_IDS, type GameSet, type PlayerResult, type ScoredGame, type WinnerGame } from './types'
+import { language, plural, t } from '../i18n'
 
-const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' })
-const dateTimeFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
+export { plural }
 
-export const formatDate = (iso: string) => dateFormat.format(new Date(iso))
-export const formatDateTime = (iso: string) => dateTimeFormat.format(new Date(iso))
-export const formatAverage = (n: number) => n.toFixed(1)
-export const formatPercent = (rate: number) => `${Math.round(rate * 100)}%`
-export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+const inEveryLanguage = (options: Intl.DateTimeFormatOptions) => ({
+  en: new Intl.DateTimeFormat('en-GB', options),
+  // "1. 1. 2027". The names of the months would be long.
+  sk: new Intl.DateTimeFormat('sk-SK', options),
+})
+const dateFormat = inEveryLanguage({ dateStyle: 'medium' })
+const dateTimeFormat = inEveryLanguage({ dateStyle: 'medium', timeStyle: 'short' })
+
+export const formatDate = (iso: string) => dateFormat[language()].format(new Date(iso))
+export const formatDateTime = (iso: string) => dateTimeFormat[language()].format(new Date(iso))
+export const formatAverage = (n: number) => (language() === 'sk' ? n.toFixed(1).replace('.', ',') : n.toFixed(1))
+export const formatPercent = (rate: number) => (language() === 'sk' ? `${Math.round(rate * 100)}\u00a0%` : `${Math.round(rate * 100)}%`)
+/** What the winners have. Together they have it each. */
+export const pointsWon = (n: number, winners: number): string =>
+  winners > 1 ? t('{n:point} each', { n }) : plural(n, 'point')
 
 export function joinNames(names: readonly string[]): string {
   if (names.length < 2) return names[0] ?? ''
-  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+  return t('{names} and {last}', { names: names.slice(0, -1).join(', '), last: names[names.length - 1] })
 }
 
 /** Names while they fit on a button, otherwise only how many players there are. */
@@ -30,7 +40,7 @@ const shareHeader = (
   const winners = results.filter((r) => r.rank === 1).map((r) => nameOf(r.playerId))
   return [
     `${game}, ${formatDate(date)}`,
-    `${winners.length > 1 ? 'Shared win' : 'Winner'}: ${joinNames(winners)}`,
+    `${winners.length > 1 ? t('Shared win') : t('Winner')}: ${joinNames(winners)}`,
   ]
 }
 
@@ -64,8 +74,8 @@ export const shareWinnerText = (
   date: string,
 ): string =>
   [
-    ...shareHeader(title || 'Game', results, nameOf, date),
-    `${teams ? 'Teams' : 'Players'}: ${joinNames(sideIds.map(nameOf))}`,
+    ...shareHeader(title || t('Game'), results, nameOf, date),
+    `${teams ? t('Teams') : t('Players')}: ${joinNames(sideIds.map(nameOf))}`,
   ].join('\n')
 
 /** The standings of a set, and who won each game. */
@@ -79,9 +89,9 @@ export const shareSetText = (
   [
     `${setName(set)}, ${formatDate(set.completedAt ?? set.startedAt)}`,
     '',
-    ...standings.map((s) => `${s.rank}. ${nameOf(s.playerId)}: ${plural(s.wins, 'game')} won`),
+    ...standings.map((s) => t('{rank}. {name}: {n:game} won', { rank: s.rank, name: nameOf(s.playerId), n: s.wins })),
     '',
-    ...games.map((game, index) => `Game ${index + 1}, ${gameName(game)}: ${winnersOfGame(game)}`),
+    ...games.map((game, index) => t('Game {n}, {name}: {winners}', { n: index + 1, name: gameName(game), winners: winnersOfGame(game) })),
   ].join('\n')
 
 /** Plain-text summary for the share sheet or clipboard. */
@@ -91,11 +101,11 @@ export function shareText(
   date: string,
   notes = '',
 ): string {
-  const lines = shareHeader('Akropolis', results, nameOf, date)
+  const lines = shareHeader(GAME_NAMES.akropolis, results, nameOf, date)
   for (const r of results) {
     const parts = CATEGORY_IDS.map((id) => `${CATEGORIES[id].name} ${r.categories[id]}`)
     lines.push('', shareLine(r, nameOf))
-    lines.push(`   ${[...parts, `Stones ${r.stones}`].join(', ')}`)
+    lines.push(`   ${[...parts, t('Stones {stones}', { stones: r.stones })].join(', ')}`)
   }
   if (notes.trim()) lines.push('', notes.trim())
   return lines.join('\n')

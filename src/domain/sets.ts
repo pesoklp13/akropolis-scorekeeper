@@ -1,5 +1,6 @@
 import { sameTeams } from './teams'
 import type { AppData, GameSet, PointsGame, Team, WinnerGame } from './types'
+import { t } from '../i18n'
 
 export interface Standing {
   playerId: string
@@ -7,7 +8,7 @@ export interface Standing {
   rank: number
 }
 
-export const setName = (set: Pick<GameSet, 'title'>): string => set.title.trim() || 'Set of games'
+export const setName = (set: Pick<GameSet, 'title'>): string => set.title.trim() || t('Set of games')
 
 /** The saved games of a set, in the order they were played. */
 export const gamesInSet = (

@@ -11,6 +11,7 @@ import { TeamScope } from '../state/TeamScope'
 import { navigate } from '../state/router'
 import { Footer } from './GameScreen'
 import { NoGame } from './NotFound'
+import { t } from '../i18n'
 
 /** Marks who won. There are no scores. */
 export function WinnerScreen() {
@@ -24,14 +25,14 @@ export function WinnerScreen() {
   const save = () => {
     dispatch({ type: 'saveWinner', now: new Date().toISOString() })
     navigate(setId ? `/set/${setId}` : `/history/${id}`, { replace: true })
-    notify('Game saved')
+    notify(t('Game saved'))
   }
   const saveAndReplay = () => {
     const now = new Date().toISOString()
     dispatch({ type: 'saveWinner', now })
     dispatch({ type: 'startWinner', id: newId(), playerIds, teams, title, setId, now })
     window.scrollTo(0, 0)
-    notify('Game saved. New game started.')
+    notify(t('Game saved. New game started.'))
   }
 
   return (
@@ -39,16 +40,16 @@ export function WinnerScreen() {
       <header className="cat-winner flex items-center gap-3 rounded-md bg-(--cat) p-3 text-(--on-cat)">
         <Icon name="winner" className="size-10" />
         <div className="min-w-0 flex-1">
-          <h1 className="leading-none">Who won?</h1>
-          <p className="mt-1 leading-snug">{title && `${title}. `}Tap more than one for a shared win.</p>
+          <h1 className="leading-none">{t('Who won?')}</h1>
+          <p className="mt-1 leading-snug">{title && `${title}. `}{t('Tap more than one for a shared win.')}</p>
         </div>
         <button
           className="min-h-11 px-1 text-sm font-semibold underline underline-offset-4"
-          aria-label={changing ? 'Done changing the game' : 'Change the name or players'}
+          aria-label={changing ? t('Done changing the game') : t('Change the name or players')}
           aria-expanded={changing}
           onClick={() => setChanging(!changing)}
         >
-          {changing ? 'Done' : 'Change'}
+          {changing ? t('Done') : t('Change')}
         </button>
       </header>
       {setId && <SetLink id={setId} />}
@@ -59,8 +60,8 @@ export function WinnerScreen() {
             onChange={(next) => dispatch({ type: 'setWinnerDraft', draft: { ...draft, title: next } })}
           />
           <div>
-            <h2>Players</h2>
-            <p className="mb-2 text-ink-soft">Tap a player to take them out of this game.</p>
+            <h2>{t('Players')}</h2>
+            <p className="mb-2 text-ink-soft">{t('Tap a player to take them out of this game.')}</p>
             <LineupPicker
               lineup={draft}
               onChange={(lineup) => dispatch({ type: 'setWinnerDraft', draft: { ...draft, ...lineup } })}
@@ -79,11 +80,9 @@ export function WinnerScreen() {
       )}
       <Footer>
         <button className="btn flex-1" disabled={winnerIds.length === 0} onClick={saveAndReplay}>
-          {setId ? 'Save, next game' : 'Save and play again'}
+          {setId ? t('Save, next game') : t('Save and play again')}
         </button>
-        <button className="btn btn-primary flex-1" disabled={winnerIds.length === 0} onClick={save}>
-          Save game
-        </button>
+        <button className="btn btn-primary flex-1" disabled={winnerIds.length === 0} onClick={save}>{t('Save game')}</button>
       </Footer>
     </div>
   )

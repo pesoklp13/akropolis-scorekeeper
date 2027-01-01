@@ -3,6 +3,7 @@ import { CARDS, inputOf, cardOf, newVillager, ownersOf, rewardText, TYPE_HINTS, 
 import { useApp } from '../state/context'
 import { Dialog } from './Dialog'
 import { Spaces, spacesText } from './RiversTiles'
+import { t } from '../i18n'
 
 /** Chooses one of the tiles: first its type, then the exact one. Tiles someone has can't be chosen. */
 export function RiversPicker({
@@ -23,20 +24,18 @@ export function RiversPicker({
   const [type, setType] = useState<VillagerType>(started ? 'all' : 'start')
   const owners = ownersOf(playerIds, tribes)
   return (
-    <Dialog title={`${playerById(playerId).name}'s new villager`} roomForAction onClose={onClose}>
-      <button className="btn btn-quiet absolute top-2 right-1" onClick={onClose}>
-        Cancel
-      </button>
+    <Dialog title={t('{name}\'s new villager', { name: playerById(playerId).name })} roomForAction onClose={onClose}>
+      <button className="btn btn-quiet absolute top-2 right-1" onClick={onClose}>{t('Cancel')}</button>
       <div className="min-h-[min(46rem,78dvh)]">
-        <div className="grid grid-cols-3 gap-2" role="group" aria-label="Type of villager">
-          {VILLAGER_TYPES.map((t) => (
+        <div className="grid grid-cols-3 gap-2" role="group" aria-label={t('Type of villager')}>
+          {VILLAGER_TYPES.map((option) => (
             <button
-              key={t}
-              aria-pressed={t === type}
-              className={`btn min-w-0 px-1 text-sm leading-tight ${t === type ? 'btn-primary' : ''}`}
-              onClick={() => setType(t)}
+              key={option}
+              aria-pressed={option === type}
+              className={`btn min-w-0 px-1 text-sm leading-tight ${option === type ? 'btn-primary' : ''}`}
+              onClick={() => setType(option)}
             >
-              {TYPE_NAMES[t]}
+              {TYPE_NAMES[option]}
             </button>
           ))}
         </div>
@@ -57,14 +56,14 @@ export function RiversPicker({
                   <span className="min-w-0 flex-1 space-y-1">
                     <span className="block leading-snug">
                       {rewardText(card)}
-                      {card.number && <span className="font-normal text-ink-soft"> (number {card.number})</span>}
+                      {card.number && <span className="font-normal text-ink-soft">{' '}{t('(number {number})', { number: card.number })}</span>}
                     </span>
                     <span className="sr-only">{spacesText(card.spaces)}</span>
                     <span className="flex flex-wrap items-center justify-between gap-x-3">
                       <span aria-hidden="true">
                         <Spaces villager={newVillager(card.id)} className="size-6" />
                       </span>
-                      {owner && <span className="text-sm font-normal">{playerById(owner).name} has it</span>}
+                      {owner && <span className="text-sm font-normal">{t('{name} has it', { name: playerById(owner).name })}</span>}
                     </span>
                   </span>
                 </button>

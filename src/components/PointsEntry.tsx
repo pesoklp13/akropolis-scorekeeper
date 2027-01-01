@@ -4,6 +4,7 @@ import { MAX_POINTS, type BereRound, type Entry } from '../domain/types'
 import { useApp } from '../state/context'
 import { Avatar } from './Avatar'
 import { Members } from './Members'
+import { t } from '../i18n'
 
 /** Everyone's points for one round of any game, with totals that include it. */
 export function PointsEntry({
@@ -24,7 +25,7 @@ export function PointsEntry({
 }) {
   const { playerById } = useApp()
   return (
-    <section className="slab divide-y divide-line px-3" aria-label={part ? `${part} points` : `Round ${number} points`}>
+    <section className="slab divide-y divide-line px-3" aria-label={part ? t('{part} points', { part }) : t('Round {number} points', { number })}>
       {playerIds.map((id) => {
         const player = playerById(id)
         return (
@@ -35,15 +36,13 @@ export function PointsEntry({
                 {player.name}
                 <Members id={id} />
               </div>
-              <div className="text-ink-soft">
-                Total{' '}
-                <output className="num text-xl text-ink" aria-label={`${player.name} total`}>
+              <div className="text-ink-soft">{t('Total')}{' '}<output className="num text-xl text-ink" aria-label={t('{name} total', { name: player.name })}>
                   {bereTotal(id, [...otherRounds, round])}
                 </output>
               </div>
             </div>
             <SignedField
-              label={part ? `${player.name} points for ${part}` : `${player.name} points in round ${number}`}
+              label={part ? t('{name} points for {part}', { name: player.name, part }) : t('{name} points in round {number}', { name: player.name, number })}
               value={round[id] ?? null}
               onChange={(points) => onChange(id, points)}
             />
@@ -71,7 +70,7 @@ function SignedField({ label, value, onChange }: { label: string; value: Entry; 
         className={`h-12 w-9 rounded-l-md border border-r-0 border-field-line text-xl leading-none ${
           negative ? 'bg-action text-on-action' : 'bg-slab'
         }`}
-        aria-label={`${label}: below zero`}
+        aria-label={t('{label}: below zero', { label })}
         aria-pressed={negative}
         onClick={() => {
           setMinus(!negative)

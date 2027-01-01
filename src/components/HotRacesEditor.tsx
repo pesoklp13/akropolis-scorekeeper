@@ -5,11 +5,12 @@ import { Footer } from '../screens/GameScreen'
 import { Choice } from './Choice'
 import { HotBets } from './HotBets'
 import { HotFinish } from './HotFinish'
+import { choices, t } from '../i18n'
 
-const PARTS = [
+const PARTS = choices([
   ['bets', 'Bets'],
   ['result', 'Result'],
-] as const
+])
 
 /** Corrects finished races. Nothing changes until it is saved. */
 export function HotRacesEditor({
@@ -40,24 +41,20 @@ export function HotRacesEditor({
     <>
       {races.length > 1 && (
         <Choice
-          label="Race"
-          options={races.map((_, i) => [String(i), `Race ${i + 1}`] as const)}
+          label={t('Race')}
+          options={races.map((_, i) => [String(i), t('Race {n}', { n: i + 1 })] as const)}
           value={String(index)}
           onChange={(value) => setIndex(Number(value))}
         />
       )}
-      <Choice label="Part of the race" options={PARTS} value={part} onChange={setPart} />
+      <Choice label={t('Part of the race')} options={PARTS} value={part} onChange={setPart} />
       {part === 'bets' ? <HotBets key={index} {...props} /> : <HotFinish {...props} />}
       {unfinished >= 0 && (
-        <p role="status">Race {unfinished + 1} is missing a bet or a result.</p>
+        <p role="status">{t('Race {n} is missing a bet or a result.', { n: unfinished + 1 })}</p>
       )}
       <Footer>
-        <button className="btn flex-1" onClick={onCancel}>
-          Cancel
-        </button>
-        <button className="btn btn-primary flex-1" disabled={unfinished >= 0} onClick={() => onSave(races)}>
-          Save changes
-        </button>
+        <button className="btn flex-1" onClick={onCancel}>{t('Cancel')}</button>
+        <button className="btn btn-primary flex-1" disabled={unfinished >= 0} onClick={() => onSave(races)}>{t('Save changes')}</button>
       </Footer>
     </>
   )

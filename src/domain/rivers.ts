@@ -1,9 +1,10 @@
 import { winnersOf } from './scoring'
 import { PEARLS, type Entry, type Pearl, type RiversGame, type RiversInput, type ScoredGame, type Villager } from './types'
+import { lazy, t } from '../i18n'
 
 /** What a pearl is worth on a villager. Pearls left on the alpaca score nothing, so they are never entered. */
 export const PEARL_POINTS: Record<Pearl, number> = { green: 1, blue: 2, pink: 3, purple: 4, white: 5 }
-export const PEARL_NAMES: Record<Pearl, string> = { green: 'Green', blue: 'Blue', pink: 'Pink', purple: 'Purple', white: 'White' }
+export const PEARL_NAMES = lazy({ green: 'Green', blue: 'Blue', pink: 'Pink', purple: 'Purple', white: 'White' })
 export const GOAL_POINTS = 4
 /** How many pearls of its color the first player needed on their alpaca to win a goal card. */
 export const GOAL_PEARLS: Record<Pearl, number> = { green: 4, blue: 4, pink: 4, purple: 3, white: 3 }
@@ -15,17 +16,17 @@ export type Space = Pearl | 'any'
 export type Counted = Pearl | 'fairies' | 'camps' | 'full'
 export const VILLAGER_TYPES = ['all', 'same', 'this', 'each', 'most', 'start'] as const
 export type VillagerType = (typeof VILLAGER_TYPES)[number]
-export const TYPE_NAMES: Record<VillagerType, string> = {
+export const TYPE_NAMES = lazy({
   all: 'All 5 colors', same: '4 the same', this: 'This full', each: 'For each', most: 'Most', start: 'Starting',
-}
-export const TYPE_HINTS: Record<VillagerType, string> = {
+})
+export const TYPE_HINTS = lazy({
   all: 'Counts with one pearl of every color on this villager.',
   same: 'Counts with 4 pearls of one color on this villager.',
   this: 'Counts when every space of this villager has a pearl.',
   each: 'Counts everything the player has, even when this villager is not full.',
   most: 'Counts for having more than every other player. A tie gives nobody the points.',
   start: 'The villager a player began the game with.',
-}
+})
 
 export interface VillagerCard {
   id: string
@@ -63,28 +64,42 @@ const BY_ID = new Map([...CARDS, OTHER_CARD].map((c) => [c.id, c]))
 export const findCard = (id: unknown): VillagerCard | undefined => (typeof id === 'string' ? BY_ID.get(id) : undefined)
 export const cardOf = (villager: Villager): VillagerCard => BY_ID.get(villager.card) ?? OTHER_CARD
 
-const COUNTED: Record<Exclude<Counted, 'full' | Pearl>, [one: string, many: string]> = {
-  fairies: ['unused fairy', 'unused fairies'], camps: ['camp card in hand', 'camp cards in hand'],
-}
+const EACH_TEXTS = lazy({
+  white: 'for each white pearl',
+  purple: 'for each purple pearl',
+  pink: 'for each pink pearl',
+  blue: 'for each blue pearl',
+  green: 'for each green pearl',
+  fairies: 'for each unused fairy',
+  camps: 'for each camp card in hand',
+  full: 'for each full villager',
+})
+const MOST_TEXTS = lazy({
+  white: 'for the most white pearls',
+  purple: 'for the most purple pearls',
+  pink: 'for the most pink pearls',
+  blue: 'for the most blue pearls',
+  green: 'for the most green pearls',
+  fairies: 'for the most unused fairies',
+  camps: 'for the most camp cards in hand',
+  full: 'for the most full villagers',
+})
 /** The reward in words, without its points. */
 export function rewardText({ type, counts }: VillagerCard): string {
-  const named = (many: 0 | 1) =>
-    counts === 'fairies' || counts === 'camps' ? COUNTED[counts][many] : `${counts} ${many ? 'pearls' : 'pearl'}`
   switch (type) {
     case 'all':
-      return 'for all 5 colors'
+      return t('for all 5 colors')
     case 'same':
-      return 'for 4 of the same color'
+      return t('for 4 of the same color')
     case 'this':
-      return 'if this villager is full'
+      return t('if this villager is full')
     case 'start':
-      return 'for each full villager'
     case 'each':
-      return `for each ${named(0)}`
+      return EACH_TEXTS[counts!]
     case 'most':
-      return `for the most ${named(1)}`
+      return MOST_TEXTS[counts!]
     case 'other':
-      return 'points typed in'
+      return t('points typed in')
   }
 }
 
@@ -242,5 +257,5 @@ export const riversDetail =
   (state: RiversState) =>
   (playerId: string): string => {
     const { pearls, rewards, goals } = scoreRivers(playerId, state)
-    return `Pearls ${pearls}, villager rewards ${rewards}, goal cards ${goals}`
+    return t('Pearls {pearls}, villager rewards {rewards}, goal cards {goals}', { pearls, rewards, goals })
   }

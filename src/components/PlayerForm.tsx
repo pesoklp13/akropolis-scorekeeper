@@ -4,6 +4,7 @@ import { MAX_NAME_LENGTH, type Player } from '../domain/types'
 import { useApp } from '../state/context'
 import { Avatar } from './Avatar'
 import { Dialog } from './Dialog'
+import { t } from '../i18n'
 
 export type PlayerDetails = Pick<Player, 'name' | 'color' | 'symbol'>
 
@@ -31,11 +32,9 @@ export function PlayerForm({ player, onSave, onClose, onRemove }: Props) {
 
   const ring = (selected: boolean) => (selected ? 'outline-3 outline-offset-2 outline-ink' : '')
   return (
-    <Dialog title={player ? 'Edit player' : 'New player'} onClose={onClose}>
+    <Dialog title={player ? t('Edit player') : t('New player')} onClose={onClose}>
       <form onSubmit={submit} noValidate>
-        <label className="block font-semibold" htmlFor="player-name">
-          Name
-        </label>
+        <label className="block font-semibold" htmlFor="player-name">{t('Name')}</label>
         <div className="mt-1 flex items-center gap-3">
           <Avatar player={{ name, color, symbol }} className="size-12 text-2xl" />
           <input
@@ -59,7 +58,7 @@ export function PlayerForm({ player, onSave, onClose, onRemove }: Props) {
           </p>
         )}
         <fieldset className="mt-4">
-          <legend className="mb-2 font-semibold">Color</legend>
+          <legend className="mb-2 font-semibold">{t('Color')}</legend>
           <div className="grid grid-cols-6 gap-2">
             {PLAYER_COLORS.map((option) => (
               <button
@@ -75,13 +74,13 @@ export function PlayerForm({ player, onSave, onClose, onRemove }: Props) {
           </div>
         </fieldset>
         <fieldset className="mt-4">
-          <legend className="mb-2 font-semibold">Symbol</legend>
+          <legend className="mb-2 font-semibold">{t('Symbol')}</legend>
           <div className="grid grid-cols-6 gap-2">
             {[null, ...PLAYER_SYMBOLS].map((option) => (
               <button
                 key={option ?? 'initial'}
                 type="button"
-                aria-label={option ? `Symbol ${option}` : 'Use initial'}
+                aria-label={option ? t('Symbol {option}', { option }) : t('Use initial')}
                 aria-pressed={option === symbol}
                 className={`h-11 rounded-md border border-field-line font-display text-lg font-bold ${ring(option === symbol)}`}
                 onClick={() => setSymbol(option)}
@@ -92,15 +91,11 @@ export function PlayerForm({ player, onSave, onClose, onRemove }: Props) {
           </div>
         </fieldset>
         <div className="mt-5 flex flex-col gap-2 sm:flex-row-reverse">
-          <button className="btn btn-primary">{player ? 'Save player' : 'Add player'}</button>
-          <button type="button" className="btn" onClick={onClose}>
-            Cancel
-          </button>
+          <button className="btn btn-primary">{player ? t('Save player') : t('Add player')}</button>
+          <button type="button" className="btn" onClick={onClose}>{t('Cancel')}</button>
         </div>
         {onRemove && (
-          <button type="button" className="btn btn-danger mt-2 w-full" onClick={onRemove}>
-            Remove player
-          </button>
+          <button type="button" className="btn btn-danger mt-2 w-full" onClick={onRemove}>{t('Remove player')}</button>
         )}
       </form>
     </Dialog>

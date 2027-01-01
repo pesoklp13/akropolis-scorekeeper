@@ -253,7 +253,7 @@ test('removes players and keeps the results of those who played', async ({ page 
 
 async function startBere(page: Page, names = ['Anna', 'Ben']) {
   await page.goto('./#/new')
-  await page.getByRole('button', { name: '6 bere' }).click()
+  await page.getByRole('button', { name: 'Take 5' }).click()
   for (const name of names) await addPlayer(page, name)
   await expect(page.getByLabel('Points that end the game', { exact: true })).toHaveValue('60')
 }
@@ -265,7 +265,7 @@ async function playRound(page: Page, number: number, points: Record<string, stri
   await page.getByRole('button', { name: `Save round ${number}` }).click()
 }
 
-test('plays 6 bere until someone reaches 60, and the lowest total wins', async ({ page }) => {
+test('plays Take 5 until someone reaches 60, and the lowest total wins', async ({ page }) => {
   await startBere(page)
   await page.getByRole('button', { name: 'Start game' }).click()
   await playRound(page, 1, { Anna: '5', Ben: '40' })
@@ -274,7 +274,7 @@ test('plays 6 bere until someone reaches 60, and the lowest total wins', async (
   await expect(page.getByLabel('Ben total')).toHaveText('60')
   await page.goto('./#/')
   await page.reload()
-  await page.getByRole('link', { name: 'Resume 6 bere' }).click()
+  await page.getByRole('link', { name: 'Resume Take 5' }).click()
   await page.getByRole('button', { name: 'Save round 3' }).click()
   await expect(page.getByTestId('winner')).toHaveText('Anna wins')
   await expect(page.getByText('5 points. Ben reached 60.')).toBeVisible()
@@ -296,7 +296,7 @@ test('plays 6 bere until someone reaches 60, and the lowest total wins', async (
   await page.goto('./#/history')
   await page.reload()
   await expect(page.getByText('Ben 60, Anna 75')).toBeVisible()
-  await chooseGame(page, '6 bere')
+  await chooseGame(page, 'Take 5')
   await expect(page.getByText('1 game', { exact: true })).toBeVisible()
   await page.goto('./#/stats/game/bere')
   await expect(page.getByRole('row', { name: /Ben/ })).toContainText('100%')
@@ -305,7 +305,7 @@ test('plays 6 bere until someone reaches 60, and the lowest total wins', async (
   await expect(page.getByText('Average points by district')).toHaveCount(0)
 })
 
-test('changes the 6 bere limit before and during a game', async ({ page }) => {
+test('changes the Take 5 limit before and during a game', async ({ page }) => {
   await startBere(page)
   await page.getByLabel('Points that end the game', { exact: true }).fill('30')
   await page.getByRole('button', { name: 'Start game' }).click()
@@ -330,10 +330,10 @@ test('changes the 6 bere limit before and during a game', async ({ page }) => {
   await page.getByRole('button', { name: 'Discard game' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Discard game' }).click()
   await expect(page.getByRole('heading', { name: 'What are we playing?' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Resume 6 bere' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Resume Take 5' })).toHaveCount(0)
 })
 
-test('ten players fit on every 6 bere screen', async ({ page }) => {
+test('ten players fit on every Take 5 screen', async ({ page }) => {
   const names = ['Maximiliana Konstantinou', 'Bartholomew the Builder', 'Cy', 'Dana', 'Emil', 'Filip', 'Gita', 'Hana', 'Ivo', 'Jana']
   await startBere(page, names)
   await expectNoSidewaysScroll(page)
@@ -366,7 +366,7 @@ test('removes a player while choosing who plays', async ({ page }) => {
   await expect(page.getByLabel('Cleo points in round 1')).toHaveCount(0)
 })
 
-test('takes a player out of a 6 bere game and back in', async ({ page }) => {
+test('takes a player out of a Take 5 game and back in', async ({ page }) => {
   await startBere(page, ['Anna', 'Ben', 'Cleo'])
   await page.getByRole('button', { name: 'Start game' }).click()
   await playRound(page, 1, { Anna: '5', Cleo: '12' })
@@ -494,9 +494,9 @@ test('counts named parts of the score', async ({ page }) => {
   await expect(page.getByLabel('Name of part 3')).toHaveValue('Bonus')
 })
 
-test('scores Gaudi, picks what counts and breaks ties', async ({ page }) => {
+test('scores Gaudí, picks what counts and breaks ties', async ({ page }) => {
   await page.goto('./#/new')
-  await page.getByRole('button', { name: 'Gaudi', exact: true }).click()
+  await page.getByRole('button', { name: 'Gaudí', exact: true }).click()
   for (const name of ['Anna', 'Ben', 'Cleo', 'Dana']) await addPlayer(page, name)
   await expect(page.getByText('Choose 2 to 4 players. 4 chosen.')).toBeVisible()
   await page.getByRole('button', { name: 'Start game' }).click()
@@ -518,7 +518,7 @@ test('scores Gaudi, picks what counts and breaks ties', async ({ page }) => {
 
   await page.goto('./#/')
   await page.reload()
-  await page.getByRole('link', { name: 'Resume Gaudi' }).click()
+  await page.getByRole('link', { name: 'Resume Gaudí' }).click()
   await page.getByRole('button', { name: 'Change the rules or players' }).click()
   await page.getByRole('button', { name: 'Dana', exact: true }).click()
   await page.getByRole('button', { name: 'Done changing the game' }).click()
@@ -539,13 +539,13 @@ test('scores Gaudi, picks what counts and breaks ties', async ({ page }) => {
 
   await page.goto('./#/history')
   await page.reload()
-  await chooseGame(page, 'Gaudi')
+  await chooseGame(page, 'Gaudí')
   await expect(page.getByText('1 game', { exact: true })).toBeVisible()
   await page.goto('./#/stats/game/gaudi')
   await expect(page.getByRole('list', { name: 'Records' })).toContainText('Anna, 109 points')
   await page.goto('./#/settings')
   const download = page.waitForEvent('download')
-  await exportTable(page, 'Gaudi')
+  await exportTable(page, 'Gaudí')
   expect(await readFile((await (await download).path())!, 'utf8')).toContain('3,expert,Anna,1,yes,109,31,50,33,6,6,4')
 })
 

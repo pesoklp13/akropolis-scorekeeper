@@ -70,8 +70,9 @@ import {
 } from '../domain/types'
 import { heightWeightedValue } from '../domain/scoring'
 import { upgradeRivers } from './riversV9'
+import { t, type Key } from '../i18n'
 
-export const SCHEMA_VERSION = 11
+export const SCHEMA_VERSION = 12
 
 type Json = Record<string, unknown>
 export type Migrations = Record<number, (data: Json) => Json>
@@ -169,6 +170,11 @@ export const MIGRATIONS: Migrations = {
     favorites: [],
     preferences: isObject(data.preferences) ? { ...data.preferences, top: DEFAULT_TOP } : data.preferences,
   }),
+  // 12 added the choice of a language.
+  11: (data) => ({
+    ...data,
+    preferences: isObject(data.preferences) ? { ...data.preferences, language: null } : data.preferences,
+  }),
 }
 
 export class SchemaError extends Error {}
@@ -176,18 +182,18 @@ export class SchemaError extends Error {}
 export class NewerSchemaError extends SchemaError {}
 
 export function migrate(raw: unknown, migrations = MIGRATIONS, target = SCHEMA_VERSION): Json {
-  if (!isObject(raw)) throw new SchemaError('The data is not in the expected format.')
+  if (!isObject(raw)) throw new SchemaError(t('The data is not in the expected format.'))
   let version = raw.schemaVersion
   if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) {
-    throw new SchemaError('The data has no valid schema version.')
+    throw new SchemaError(t('The data has no valid schema version.'))
   }
   if (version > target) {
-    throw new NewerSchemaError('The data comes from a newer version of this app.')
+    throw new NewerSchemaError(t('The data comes from a newer version of this app.'))
   }
   let data = raw
   while (version < target) {
     const step = migrations[version]
-    if (!step) throw new SchemaError(`Data version ${version} can't be upgraded.`)
+    if (!step) throw new SchemaError(t('Data version {version} can\'t be upgraded.', { version }))
     data = step(data)
     version += 1
   }
@@ -218,6 +224,7 @@ export const emptyData = (): AppData => ({
   favorites: [],
   preferences: {
     theme: 'system',
+    language: null,
     lastPlayerIds: [],
     lastBerePlayerIds: [],
     lastHotPlayerIds: [],
@@ -622,6 +629,7 @@ function parsePreferences(x: unknown, known: ReadonlySet<string>): Preferences |
   const isKnown = (id: unknown): id is string => isId(id) && known.has(id)
   return {
     theme: x.theme,
+    language: x.language === 'en' || x.language === 'sk' ? x.language : null,
     lastPlayerIds: x.lastPlayerIds.filter(isKnown).slice(0, MAX_PLAYERS),
     lastBerePlayerIds: x.lastBerePlayerIds.filter(isKnown).slice(0, MAX_BERE_PLAYERS),
     lastHotPlayerIds: x.lastHotPlayerIds.filter(isKnown).slice(0, MAX_HOT_PLAYERS),
@@ -648,19 +656,19 @@ function parseLibraryEntry(x: unknown): LibraryEntry | null {
 
 function parseList<T extends { id: string }>(
   raw: unknown,
-  label: string,
+  label: Key,
   parse: (x: unknown) => T | null,
   problems: string[],
 ): T[] {
   if (!Array.isArray(raw)) {
-    problems.push(`The list of ${label}s is missing.`)
+    problems.push(t('The list of {label}s is missing.', { label: t(label) }))
     return []
   }
   const seen = new Set<string>()
   return raw.flatMap((item, index) => {
     const parsed = parse(item)
-    if (!parsed) problems.push(`Entry ${index + 1} in the ${label} list is not valid.`)
-    else if (seen.has(parsed.id)) problems.push(`Entry ${index + 1} in the ${label} list is a duplicate.`)
+    if (!parsed) problems.push(t('Entry {n} in the {label} list is not valid.', { n: index + 1, label: t(label) }))
+    else if (seen.has(parsed.id)) problems.push(t('Entry {n} in the {label} list is a duplicate.', { n: index + 1, label: t(label) }))
     else {
       seen.add(parsed.id)
       return [parsed]
@@ -683,35 +691,35 @@ export function parseData(raw: unknown): { data: AppData; problems: string[] } {
   let draft: GameDraft | null = null
   if (source.draft !== null && source.draft !== undefined) {
     draft = parseDraft(source.draft, known)
-    if (!draft) problems.push('The unfinished game is not valid.')
+    if (!draft) problems.push(t('The unfinished game is not valid.'))
     else if (games.some((g) => g.id === draft?.id)) draft = null
   }
-  const bereGames = parseList(source.bereGames, '6 bere game', (x) => parseBereGame(x, known), problems)
+  const bereGames = parseList(source.bereGames, 'Take 5 game', (x) => parseBereGame(x, known), problems)
   let bereDraft: BereDraft | null = null
   if (source.bereDraft !== null && source.bereDraft !== undefined) {
     bereDraft = parseBereDraft(source.bereDraft, known)
-    if (!bereDraft) problems.push('The unfinished 6 bere game is not valid.')
+    if (!bereDraft) problems.push(t('The unfinished Take 5 game is not valid.'))
     else if (bereGames.some((g) => g.id === bereDraft?.id)) bereDraft = null
   }
   const hotGames = parseList(source.hotGames, 'Hot Streak game', (x) => parseHotGame(x, known), problems)
   let hotDraft: HotDraft | null = null
   if (source.hotDraft !== null && source.hotDraft !== undefined) {
     hotDraft = parseHotDraft(source.hotDraft, known)
-    if (!hotDraft) problems.push('The unfinished Hot Streak game is not valid.')
+    if (!hotDraft) problems.push(t('The unfinished Hot Streak game is not valid.'))
     else if (hotGames.some((g) => g.id === hotDraft?.id)) hotDraft = null
   }
-  const gaudiGames = parseList(source.gaudiGames, 'Gaudi game', (x) => parseGaudiGame(x, known), problems)
+  const gaudiGames = parseList(source.gaudiGames, 'Gaudí game', (x) => parseGaudiGame(x, known), problems)
   let gaudiDraft: GaudiDraft | null = null
   if (source.gaudiDraft !== null && source.gaudiDraft !== undefined) {
     gaudiDraft = parseGaudiDraft(source.gaudiDraft, known)
-    if (!gaudiDraft) problems.push('The unfinished Gaudi game is not valid.')
+    if (!gaudiDraft) problems.push(t('The unfinished Gaudí game is not valid.'))
     else if (gaudiGames.some((g) => g.id === gaudiDraft?.id)) gaudiDraft = null
   }
   const riversGames = parseList(source.riversGames, '12 Rivers game', (x) => parseRiversGame(x, known), problems)
   let riversDraft: RiversDraft | null = null
   if (source.riversDraft !== null && source.riversDraft !== undefined) {
     riversDraft = parseRiversDraft(source.riversDraft, known)
-    if (!riversDraft) problems.push('The unfinished 12 Rivers game is not valid.')
+    if (!riversDraft) problems.push(t('The unfinished 12 Rivers game is not valid.'))
     else if (riversGames.some((g) => g.id === riversDraft?.id)) riversDraft = null
   }
   const sets = parseList(source.sets, 'set', (x) => parseSet(x, known), problems)
@@ -722,7 +730,7 @@ export function parseData(raw: unknown): { data: AppData; problems: string[] } {
   let pointsDraft: PointsDraft | null = null
   if (source.pointsDraft !== null && source.pointsDraft !== undefined) {
     pointsDraft = parsePointsDraft(source.pointsDraft, known, setIds)
-    if (!pointsDraft) problems.push('The unfinished points game is not valid.')
+    if (!pointsDraft) problems.push(t('The unfinished points game is not valid.'))
     else if (pointsGames.some((g) => g.id === pointsDraft?.id)) pointsDraft = null
   }
   const winnerGames = parseList(
@@ -731,17 +739,17 @@ export function parseData(raw: unknown): { data: AppData; problems: string[] } {
   let winnerDraft: WinnerDraft | null = null
   if (source.winnerDraft !== null && source.winnerDraft !== undefined) {
     winnerDraft = parseWinnerDraft(source.winnerDraft, known, setIds)
-    if (!winnerDraft) problems.push('The unfinished winner game is not valid.')
+    if (!winnerDraft) problems.push(t('The unfinished winner game is not valid.'))
     else if (winnerGames.some((g) => g.id === winnerDraft?.id)) winnerDraft = null
   }
   const library = parseList(source.library, 'library game', parseLibraryEntry, problems).slice(0, MAX_LIBRARY)
-  if (!Array.isArray(source.favorites)) problems.push('The favorites are missing.')
+  if (!Array.isArray(source.favorites)) problems.push(t('The favorites are missing.'))
   const favorites = Array.isArray(source.favorites)
     ? [...new Set(source.favorites.filter((key) => typeof key === 'string' && isLibraryKey(key)))]
     : []
   let preferences = parsePreferences(source.preferences, known)
   if (!preferences) {
-    problems.push('The preferences are not valid.')
+    problems.push(t('The preferences are not valid.'))
     preferences = emptyData().preferences
   }
   return {

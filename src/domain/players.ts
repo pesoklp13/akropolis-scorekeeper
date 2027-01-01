@@ -1,18 +1,19 @@
 import { allGames } from './kinds'
 import type { AppData, Player } from './types'
+import { t } from '../i18n'
 
 export const PLAYER_COLORS = [
-  { name: 'Blue', value: '#2563a8' },
-  { name: 'Red', value: '#b8342d' },
-  { name: 'Green', value: '#2c7a40' },
-  { name: 'Purple', value: '#73409a' },
-  { name: 'Yellow', value: '#f4bd1e' },
-  { name: 'Brown', value: '#a35c00' },
-  { name: 'Teal', value: '#0c7580' },
-  { name: 'Pink', value: '#b02e72' },
-  { name: 'Gray', value: '#55606a' },
-  { name: 'Olive', value: '#6b6a12' },
-  { name: 'Indigo', value: '#4a4fb5' },
+  { get name() { return t('Blue') }, value: '#2563a8' },
+  { get name() { return t('Red') }, value: '#b8342d' },
+  { get name() { return t('Green') }, value: '#2c7a40' },
+  { get name() { return t('Purple') }, value: '#73409a' },
+  { get name() { return t('Yellow') }, value: '#f4bd1e' },
+  { get name() { return t('Brown') }, value: '#a35c00' },
+  { get name() { return t('Teal') }, value: '#0c7580' },
+  { get name() { return t('Pink') }, value: '#b02e72' },
+  { get name() { return t('Gray') }, value: '#55606a' },
+  { get name() { return t('Olive') }, value: '#6b6a12' },
+  { get name() { return t('Indigo') }, value: '#4a4fb5' },
 ]
 
 /** The text color that reads best on a player color: white, or dark ink on light colors. */
@@ -67,14 +68,14 @@ export function nameProblem(
   players: readonly Player[],
   ownId: string | null = null,
 ): string | null {
-  if (!name.trim()) return 'Enter a name.'
+  if (!name.trim()) return t('Enter a name.')
   const clashes = players.filter((p) => p.id !== ownId && sameName(p.name, name))
   const clash = clashes.find((p) => !p.archived) ?? clashes[0]
   // A new player with the name of a removed one brings that player back.
   if (!clash || (clash.archived && ownId === null)) return null
   return clash.archived
-    ? `${clash.name} is the name of a removed player. Choose another name.`
-    : `There is already a player called ${clash.name}.`
+    ? t('{name} is the name of a removed player. Choose another name.', { name: clash.name })
+    : t('There is already a player called {name}.', { name: clash.name })
 }
 
 export const newId = (): string =>

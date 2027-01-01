@@ -1,11 +1,12 @@
 import { winnersOf } from './scoring'
 import type { Entry, GaudiGame, GaudiInput } from './types'
+import { lazy, t } from '../i18n'
 
 export const TRACKS = ['nature', 'catalonia', 'religion'] as const
 export type Track = (typeof TRACKS)[number]
-export const TRACK_NAMES: Record<Track, string> = { nature: 'Nature', catalonia: 'Catalonia', religion: 'Religion' }
+export const TRACK_NAMES = lazy({ nature: 'Nature', catalonia: 'Catalonia', religion: 'Religion' })
 /** By size, biggest first. The biggest one never counts. */
-export const GROUP_NAMES = ['Biggest group', 'Second group', 'Third group'] as const
+export const GROUP_NAMES = lazy(['Biggest group', 'Second group', 'Third group'])
 
 export const emptyGaudiInput = (): GaudiInput => ({
   tracks: { nature: null, catalonia: null, religion: null },
@@ -115,6 +116,6 @@ export const gaudiDetail =
     const { tracks, groups } = scoreGaudi(inputs[playerId] ?? emptyGaudiInput(), expert)
     return [
       ...TRACKS.map((track) => `${TRACK_NAMES[track]} ${tracks[track].value}`),
-      `color groups ${groups.map((g) => g.value).join('/')}`,
+      t('color groups {groups}', { groups: groups.map((g) => g.value).join('/') }),
     ].join(', ')
   }

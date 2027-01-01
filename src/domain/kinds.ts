@@ -14,17 +14,19 @@ import {
   type ScoredGame,
   type WinnerGame,
 } from './types'
+import { lazy } from '../i18n'
 
 export const GAME_KINDS = ['akropolis', 'bere', 'hot', 'gaudi', 'rivers', 'points', 'winner'] as const satisfies readonly GameKind[]
-export const GAME_NAMES = {
+/** The names on BoardGameGeek. Where it has no Slovak name, the game keeps its own. */
+export const GAME_NAMES = lazy({
   akropolis: 'Akropolis',
-  bere: '6 bere',
+  bere: 'Take 5',
   hot: 'Hot Streak',
-  gaudi: 'Gaudi',
+  gaudi: 'Gaudí',
   rivers: '12 Rivers',
   points: 'Points',
   winner: 'Winner',
-} as const
+})
 
 export const MOST_PLAYERS: Record<GameKind, number> = {
   akropolis: MAX_PLAYERS,

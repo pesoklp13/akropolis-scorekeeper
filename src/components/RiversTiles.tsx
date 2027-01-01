@@ -12,6 +12,7 @@ import {
 } from '../domain/rivers'
 import type { Pearl, Villager } from '../domain/types'
 import { useApp } from '../state/context'
+import { t } from '../i18n'
 
 /** A pearl with its points on it. Name it where it stands for something. */
 export function PearlToken({ color, className = 'size-9 text-lg', plain = false }: { color: Pearl; className?: string; plain?: boolean }) {
@@ -26,8 +27,8 @@ export const EmptySpace = ({ space, className = 'size-9' }: { space: Space; clas
   <span aria-hidden="true" className={`space space-${space} inline-block shrink-0 rounded-full ${className}`} />
 )
 
-const spaceText = (space: Space) => (space === 'any' ? 'any color' : space)
-export const spacesText = (spaces: readonly Space[]): string => `Spaces: ${spaces.map(spaceText).join(', ')}`
+const spaceText = (space: Space) => (space === 'any' ? t('any color') : PEARL_NAMES[space].toLowerCase())
+export const spacesText = (spaces: readonly Space[]): string => t('Spaces: {spaces}', { spaces: spaces.map(spaceText).join(', ') })
 
 /** The spaces of a villager in the order of the tile, with the pearls that are on them. */
 export function Spaces({ villager, className }: { villager: Villager; className?: string }) {
@@ -36,7 +37,7 @@ export function Spaces({ villager, className }: { villager: Villager; className?
   return (
     <span className="flex flex-wrap items-center gap-1.5">
       <span className="sr-only">
-        {villager.pearls.length === 0 ? 'No pearls' : `Pearls: ${villager.pearls.map((p) => PEARL_NAMES[p].toLowerCase()).join(', ')}`}
+        {villager.pearls.length === 0 ? t('No pearls') : t('Pearls: {pearls}', { pearls: villager.pearls.map((p) => PEARL_NAMES[p].toLowerCase()).join(', ') })}
       </span>
       {spaces.map((space, index) => {
         const pearl = placed[index]
@@ -48,7 +49,7 @@ export function Spaces({ villager, className }: { villager: Villager; className?
 
 export const villagerText = (villager: Villager): string => {
   const card = cardOf(villager)
-  return card.type === 'other' ? 'Points typed in' : `${card.points} ${rewardText(card)}`
+  return card.type === 'other' ? t('Points typed in') : `${card.points} ${rewardText(card)}`
 }
 
 /** Why a villager gives its reward, or what it still needs. */
@@ -61,10 +62,10 @@ export function RewardNote({ villager, playerId, state, score }: { villager: Vil
   if (type === 'each' || type === 'start') note = `${points} × ${own}`
   else if (type === 'most') {
     const counted = state.playerIds.map((id) => countOf(inputOf(state.tribes, id), counts!))
-    const verdict = score.reward > 0 ? 'Most' : own === Math.max(...counted) ? 'Tie' : 'Not the most'
+    const verdict = score.reward > 0 ? t('Most') : own === Math.max(...counted) ? t('Tie') : t('Not the most')
     note = `${verdict}: ${state.playerIds.map((id, i) => `${playerById(id).name} ${counted[i]}`).join(', ')}`
   } else if (type !== 'other') {
-    note = score.reward > 0 ? 'Reward earned' : left > 0 ? `${left} ${left === 1 ? 'space' : 'spaces'} empty` : 'Full, but without the right colors'
+    note = score.reward > 0 ? t('Reward earned') : left > 0 ? t('{n:space} empty', { n: left }) : t('Full, but without the right colors')
   }
   return note && <span className={`block text-sm ${score.reward > 0 ? 'text-rivers' : 'text-ink-soft'}`}>{note}</span>
 }
