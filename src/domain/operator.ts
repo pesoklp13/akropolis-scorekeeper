@@ -8,7 +8,7 @@ export const OPERATOR = {
   address: null as string | null,
   /** Without an email, people are sent to the public issue list. */
   email: null as string | null,
-  repository: 'https://github.com/pesoklp13/akropolis-scorekeeper',
+  repository: 'https://github.com/pesoklp13/scorecards',
 }
 
 /** When the legal pages last changed. */

@@ -2,7 +2,7 @@
 
 A mobile-first library and scorekeeper for board games, made to be passed around the table. It has scorecards for
 Akropolis, Take 5 (6 nimmt!), Hot Streak, Gaudí and 12 Rivers, plus two that work for any other game you own. It keeps
-your game history and statistics, and works offline. The repository still uses its first name, Akropolis Scorekeeper.
+your game history and statistics, and works offline.
 
 > **Unofficial.** This is a fan-made utility. It is not affiliated with or endorsed by Gigamic.
 > Akropolis was designed by Jules Messaud and is published by Gigamic. Take 5 (6 nimmt!) was

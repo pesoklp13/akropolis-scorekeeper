@@ -1,6 +1,7 @@
 import type { AppData } from '../domain/types'
 import { emptyData, NewerSchemaError, parseData } from './schema'
 
+/** Kept from the app's first name. Changing it would hide every game already saved. */
 export const STORAGE_KEY = 'akropolis-scorekeeper'
 export const RECOVERY_KEY = `${STORAGE_KEY}:recovery`
 
