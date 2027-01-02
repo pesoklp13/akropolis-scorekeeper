@@ -1,15 +1,14 @@
 import { useState } from 'react'
-import { GameSelect } from '../components/GameSelect'
 import { GameRecords } from '../components/GameRecords'
 import { Leaderboard } from '../components/Leaderboard'
 import { OverallStats } from '../components/OverallStats'
-import { PlayerCountFilter } from '../components/PlayerCountFilter'
+import { StatsPicker } from '../components/StatsPicker'
 import { TitleFilter, useTitleFilter } from '../components/TitleFilter'
-import { GAME_KINDS, GAME_NAMES, MOST_PLAYERS } from '../domain/kinds'
+import { GAME_KINDS, GAME_NAMES } from '../domain/kinds'
 import { findItem, gamesByKey, kindOfGames } from '../domain/library'
 import { formatAverage, formatPercent } from '../domain/format'
 import { leaderboard, type SortKey } from '../domain/stats'
-import { MIN_PLAYERS, type GameKind } from '../domain/types'
+import type { ScoredGame } from '../domain/types'
 import { useApp } from '../state/context'
 import { navigate } from '../state/router'
 import { t, type Key } from '../i18n'
@@ -37,37 +36,52 @@ const WIN_COLUMNS = COLUMNS.filter(({ key }) => ['name', 'winRate', 'gamesPlayed
 /** The best score depends on the game, so these are only called highest and lowest. */
 const POINTS_COLUMNS = COLUMNS.map((column) => (column.key === 'highest' ? { ...column, label: 'Highest' as const } : column))
 
-export const playerCounts = (kind: GameKind) =>
-  Array.from({ length: MOST_PLAYERS[kind] - MIN_PLAYERS + 1 }, (_, i) => i + MIN_PLAYERS)
-
 /** `game` is what follows /stats/game. Without it, all games are added up. */
 export function StatsScreen({ game }: { game?: string }) {
   const { data } = useApp()
   const known = game && (GAME_KINDS.some((k) => k === game) || findItem(data, game)) ? game : ''
+  const all = known ? gamesByKey(data, known) : []
+  const filter = useTitleFilter(all)
+  // Links change the game too, so the number of players is only for the game it was chosen for.
+  const [chosen, setChosen] = useState<{ game: string; count: number | null }>({ game: '', count: null })
+  const playerCount = chosen.game === known ? chosen.count : null
   return (
     <div className="space-y-4">
       <h1>{t('Statistics')}</h1>
-      <GameSelect
+      <StatsPicker
         value={known}
         // In the address, so that going back from a player or a game returns to the same choice.
-        onChange={(next) => navigate(next ? `/stats/game/${encodeURIComponent(next)}` : '/stats', { replace: true })}
+        onChange={(next) => {
+          filter.reset()
+          navigate(next ? `/stats/game/${encodeURIComponent(next)}` : '/stats', { replace: true })
+        }}
+        playerCount={playerCount}
+        onPlayerCount={(count) => setChosen({ game: known, count })}
+        games={filter.games}
       />
-      {known ? <KeyStats key={known} gameKey={known} /> : <OverallStats />}
+      {known ? <KeyStats key={known} gameKey={known} all={all} filter={filter} playerCount={playerCount} /> : <OverallStats />}
     </div>
   )
 }
 
-function KeyStats({ gameKey }: { gameKey: string }) {
+function KeyStats({
+  gameKey,
+  all,
+  filter,
+  playerCount,
+}: {
+  gameKey: string
+  all: ScoredGame[]
+  filter: ReturnType<typeof useTitleFilter>
+  playerCount: number | null
+}) {
   const { data } = useApp()
-  const all = gamesByKey(data, gameKey)
   const kind = GAME_KINDS.find((k) => k === gameKey) ?? kindOfGames(all)
   const name = findItem(data, gameKey)?.title ?? GAME_NAMES[kind]
   const { players } = data
   const bere = kind === 'bere'
-  const filter = useTitleFilter(all)
   const { games, comparable } = filter
   const columns = !comparable || kind === 'winner' ? WIN_COLUMNS : bere ? BERE_COLUMNS : kind === 'points' ? POINTS_COLUMNS : COLUMNS
-  const [playerCount, setPlayerCount] = useState<number | null>(null)
   const [sort, setSort] = useState<{ key: SortKey; descending: boolean }>({
     key: 'winRate',
     descending: true,
@@ -91,11 +105,6 @@ function KeyStats({ gameKey }: { gameKey: string }) {
       ) : (
         <>
           <TitleFilter {...filter} />
-          <PlayerCountFilter
-            value={playerCount}
-            onChange={setPlayerCount}
-            counts={playerCounts(kind)}
-          />
           {rows.length === 0 ? (
             <p className="text-ink-soft">{t('No saved games with {playerCount} players.', { playerCount })}</p>
           ) : (

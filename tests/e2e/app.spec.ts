@@ -35,6 +35,12 @@ async function exportTable(page: Page, name: string) {
 }
 
 const chooseGame = (page: Page, label: string) => page.getByLabel('Game', { exact: true }).selectOption({ label })
+/** In the statistics, games are chosen in a panel. */
+async function chooseStats(page: Page, label: string) {
+  await page.getByRole('button', { name: /^Game: / }).click()
+  await page.getByRole('dialog').getByRole('button', { name: label }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+}
 
 async function expectNoSidewaysScroll(page: Page) {
   const overflow = await page.evaluate(
@@ -117,7 +123,7 @@ test('editing a saved game updates the ranking and statistics', async ({ page })
   await page.getByRole('link', { name: 'Ben', exact: true }).click()
   await expect(page.getByText('Score over time')).toBeVisible()
   await expect(page.getByRole('row', { name: /Anna/ })).toHaveText(/Anna100$/)
-  await chooseGame(page, 'All games')
+  await chooseStats(page, 'All games')
   await expect(page.getByRole('list', { name: 'Highlights' })).toContainText('1 win in a row now')
   await expect(page.getByRole('list', { name: 'Highlights' })).toContainText('Plays mostAkropolis')
   await expect(page.getByText('Score over time')).toHaveCount(0)
@@ -818,12 +824,12 @@ test('plays a set of games with one overall winner', async ({ page }) => {
   await expect(page.getByRole('list', { name: 'Highlights' })).toContainText('Most winsBen2 wins')
   await expect(page.getByRole('list', { name: 'Highlights' })).toContainText('Played mostChess2 of 3 games')
   await expectNoSidewaysScroll(page)
-  await chooseGame(page, 'Chess')
+  await chooseStats(page, 'Chess')
   await page.getByRole('link', { name: 'Ben', exact: true }).click()
-  await expect(page.getByLabel('Game', { exact: true })).toHaveValue('~chess')
+  await expect(page.getByRole('button', { name: 'Game: Chess' })).toBeVisible()
   await page.goBack()
-  await expect(page.getByLabel('Game', { exact: true })).toHaveValue('~chess')
-  await chooseGame(page, 'All games')
+  await expect(page.getByRole('button', { name: 'Game: Chess' })).toBeVisible()
+  await chooseStats(page, 'All games')
   await page.getByRole('link', { name: 'Ben', exact: true }).click()
   await expect(page.getByRole('list', { name: 'Highlights' })).toContainText('Sets of games1 wonof 1 finished')
 
