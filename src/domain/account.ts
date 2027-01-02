@@ -1,4 +1,4 @@
-/** What the app and the sign-in server in `server/` tell each other. */
+/** Client-side types for the Soleware authentication API. */
 export interface Account {
   /** The provider and its own id of the person. Emails can change hands, so they never identify anyone. */
   id: string

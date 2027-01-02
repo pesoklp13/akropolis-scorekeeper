@@ -20,8 +20,6 @@
   "dependencies": {
     "@fontsource-variable/lexend": "^6.0.3",
     "@fontsource/gfs-neohellenic": "^6.0.1",
-    "jose": "^6.3.2",
-    "oauth4webapi": "^3.8.9",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
@@ -38,8 +36,7 @@
     "vite": "^8.4.6",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2",
-    "workbox-window": "^7.4.1",
-    "wrangler": "4.177.0"
+    "workbox-window": "^7.4.1"
   },
   "overrides": {
     "glob": "^15.0.20",

@@ -42,7 +42,7 @@ export default defineConfig({
       },
     }),
   ],
-  // `npx wrangler dev` runs the sign-in server here. See docs/sign-in.md.
+  // Optional local platform API. See docs/sign-in.md.
   server: { proxy: { '/api': 'http://localhost:8787' } },
   preview: { proxy: {} },
   test: { include: ['tests/unit/**/*.test.ts'], environment: 'jsdom' },
