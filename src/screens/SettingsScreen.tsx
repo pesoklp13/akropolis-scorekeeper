@@ -1,4 +1,5 @@
 import { useRef, useState, type ChangeEvent } from 'react'
+import { AccountSection } from '../components/AccountSection'
 import { Dialog } from '../components/Dialog'
 import { Row, RowGroup } from '../components/Rows'
 import { Segments } from '../components/Segments'
@@ -47,7 +48,7 @@ function readRecovery(): string | null {
   }
 }
 
-export function SettingsScreen() {
+export function SettingsScreen({ signInProblem }: { signInProblem?: string }) {
   const { data, dispatch, confirm, notify, reset, replaceData } = useApp()
   const [incoming, setIncoming] = useState<AppData | null>(null)
   const [importError, setImportError] = useState<string | null>(null)
@@ -109,6 +110,7 @@ export function SettingsScreen() {
   return (
     <div className="mx-auto max-w-xl space-y-6">
       <h1>{t('Settings')}</h1>
+      <AccountSection problem={signInProblem} />
       <section className="space-y-2">
         <h2>{t('Language')}</h2>
         <Segments

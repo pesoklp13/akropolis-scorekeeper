@@ -12,6 +12,6 @@ export const OPERATOR = {
 }
 
 /** When the legal pages last changed. */
-export const LEGAL_DATE = '2027-01-01'
+export const LEGAL_DATE = '2027-01-02'
 
 export const contactUrl = OPERATOR.email ? `mailto:${OPERATOR.email}` : `${OPERATOR.repository}/issues`

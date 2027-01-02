@@ -1,0 +1,15 @@
+// The sign-in server, a Cloudflare Worker. Setup: docs/sign-in.md
+{
+  "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
+  "name": "scorecards-api",
+  "main": "server/index.ts",
+  "compatibility_date": "2026-12-01",
+  // Only this path goes to the Worker. GitHub Pages keeps serving everything else.
+  "routes": [{ "pattern": "scorecards.soleware.eu/api/*", "zone_name": "soleware.eu" }],
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": { "APP_ORIGIN": "https://scorecards.soleware.eu" },
+  // Keeps the errors that the Worker writes, but not the addresses and headers of every request.
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } }
+  // Secrets, set in the Cloudflare dashboard: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, SESSION_SECRET
+}

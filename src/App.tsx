@@ -79,7 +79,7 @@ function Screen({ path }: { path: string }) {
       if (id === 'game') return <StatsScreen game={decodePart(action)} />
       return id ? <PlayerStatsScreen key={path} id={id} game={decodePart(action)} /> : <StatsScreen />
     case 'settings':
-      return id === 'top' ? <TopScreen /> : <SettingsScreen />
+      return id === 'top' ? <TopScreen /> : <SettingsScreen signInProblem={id === 'sign-in' ? action : undefined} />
     case 'privacy':
       return <PrivacyScreen />
     case 'terms':
@@ -101,7 +101,7 @@ function parentOf(path: string, data: LibraryData): { path: string; label: strin
     case 'add':
     case 'set':
     case 'settings':
-      return section === 'settings' && id ? { path: '/settings', label: t('Settings') } : games
+      return section === 'settings' && id === 'top' ? { path: '/settings', label: t('Settings') } : games
     case 'new': {
       const item = id && id !== 'set' ? findItem(data, decodePart(id)) : undefined
       return item ? { path: gamePath(item.key), label: item.title } : games

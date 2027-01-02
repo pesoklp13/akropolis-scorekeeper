@@ -90,6 +90,11 @@ One-time setup: in **Settings > Pages**, set **Source** to **GitHub Actions**, s
 **Enforce HTTPS**. Without a custom domain, build with `BASE_PATH=/<repository>/`. On the GitHub Free
 plan, Pages needs a public repository.
 
+## Sign-in
+
+Signing in with Google is optional and needs a small server next to the app, a Cloudflare Worker. Without it, the app
+works the same and offers no sign-in. See [docs/sign-in.md](docs/sign-in.md).
+
 ## Project structure
 
 | Folder | Contents |
@@ -99,6 +104,7 @@ plan, Pages needs a public repository.
 | `src/state` | Reducer, app provider and hash router |
 | `src/components` | Reusable interface parts |
 | `src/screens` | One component per page |
+| `server` | The sign-in server, a Cloudflare Worker |
 | `tests` | Unit and end-to-end tests |
 
 To change the stored data format, raise `SCHEMA_VERSION` in `src/storage/schema.ts` and add a step
