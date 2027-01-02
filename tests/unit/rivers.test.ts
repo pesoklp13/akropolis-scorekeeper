@@ -4,7 +4,7 @@ import { gameSummary } from '../../src/domain/insights'
 import { allGames, kindOf } from '../../src/domain/kinds'
 import { isInAnyGame } from '../../src/domain/players'
 import {
-  canAdd, CARDS, countOf, layPearls, missingRivers, noGoals, rankRivers, rewardText, riversDetail, scoreRivers, setMushroom, withoutDoubles,
+  canAdd, CARDS, countOf, layPearls, missingRivers, noGoals, rankRivers, rewardText, riversDetail, scoreRivers, setMushrooms, withoutDoubles,
 } from '../../src/domain/rivers'
 import type { AppData, Pearl, RiversDraft, RiversInput, Villager } from '../../src/domain/types'
 import type { Action } from '../../src/state/reducer'
@@ -15,7 +15,7 @@ import { play, run, withPlayers } from './helpers'
 const NOW = '2026-03-01T18:00:00.000Z'
 const COLORS: Record<string, Pearl> = { G: 'green', B: 'blue', K: 'pink', P: 'purple', W: 'white' }
 const v = (card: string, pearls = '', more: Partial<Villager> = {}): Villager => ({
-  card, pearls: [...pearls].map((c) => COLORS[c]), mushroom: false, points: null, ...more,
+  card, pearls: [...pearls].map((c) => COLORS[c]), mushrooms: 0, points: null, ...more,
 })
 const has = (villagers: Villager[], rest: Partial<RiversInput> = {}): RiversInput => ({ villagers, fairies: null, camps: null, ...rest })
 const game = (tribes: Record<string, RiversInput>, goals = {}) => ({ playerIds: Object.keys(tribes), tribes, goals: { ...noGoals(), ...goals } })
@@ -56,17 +56,26 @@ describe('12 Rivers tiles', () => {
     expect(open(v(card, pearls))).toBe(offered)
   })
   it('lets the Mushroom fairy put one pearl anywhere, and takes it off again', () => {
-    const mushroom = { mushroom: true }
+    const mushroom = { mushrooms: 1 }
     expect(open(v('start-1', 'W', mushroom))).toBe('GBKPW')
     expect(open(v('start-1', 'WB', mushroom))).toBe('GP')
     expect(open(v('start-1', 'BGG', mushroom))).toBe('PW')
     expect(open(v('start-1', 'BGGP', mushroom))).toBe('')
-    expect(setMushroom(v('start-1', 'BGW', mushroom), false)).toEqual(v('start-1', 'GW'))
-    expect(setMushroom(v('start-1', 'GW', mushroom), false)).toEqual(v('start-1', 'GW'))
+    expect(setMushrooms(v('start-1', 'BGW', mushroom), 0)).toEqual(v('start-1', 'GW'))
+    expect(setMushrooms(v('start-1', 'GW', mushroom), 0)).toEqual(v('start-1', 'GW'))
+  })
+  it('lets several Mushroom fairies help one villager', () => {
+    const wild = v('start-1', 'BBKK', { mushrooms: 4 })
+    expect(open(v('start-1', 'BB', { mushrooms: 2 }))).toBe('GPW')
+    expect(open(v('start-1', 'BB', { mushrooms: 3 }))).toBe('GBKPW')
+    expect(setMushrooms(wild, 2)).toEqual(v('start-1', 'BB', { mushrooms: 2 }))
+    expect(setMushrooms(wild, 0)).toEqual(v('start-1'))
+    // A wild pearl scores as its own color and fills the villager.
+    expect(scoreRivers('a', game({ a: has([wild]), b: has([]) }))).toMatchObject({ pearls: 10, rewards: 3 })
   })
   it('puts pearls on their own color before a rainbow space', () => {
-    expect(layPearls(['blue', 'green', 'any'], ['green', 'green', 'blue'], false)).toEqual(['blue', 'green', 'green'])
-    expect(layPearls(['blue', 'green', 'any'], ['pink', 'pink'], false)).toBeNull()
+    expect(layPearls(['blue', 'green', 'any'], ['green', 'green', 'blue'], 0)).toEqual(['blue', 'green', 'green'])
+    expect(layPearls(['blue', 'green', 'any'], ['pink', 'pink'], 0)).toBeNull()
   })
 })
 
@@ -126,7 +135,7 @@ describe('12 Rivers games', () => {
 
 describe('12 Rivers data', () => {
   it('round-trips, merges, exports and shares', () => {
-    const open = enter(run(saved(), { ...start, id: 'r2' } as Action), { tribes: { a: has([v('start-3', 'WB', { mushroom: true })]) } })
+    const open = enter(run(saved(), { ...start, id: 'r2' } as Action), { tribes: { a: has([v('start-3', 'WB', { mushrooms: 1 })]) } })
     expect(parseData(copy(open))).toEqual({ data: open, problems: [] })
     expect(mergeData(emptyData(), open).data).toMatchObject({ riversGames: open.riversGames, riversDraft: open.riversDraft })
     const [done] = open.riversGames
@@ -141,6 +150,15 @@ describe('12 Rivers data', () => {
     const { data, problems } = parseData({ ...old, schemaVersion: 8, preferences })
     expect(problems).toEqual([])
     expect(data).toEqual({ ...old, riversGames, riversDraft, preferences: { ...preferences, lastRiversPlayerIds } })
+  })
+  it('counts the Mushroom fairy of older data as one', () => {
+    const now = enter(run(saved(), { ...start, id: 'r2' } as Action), { tribes: { a: has([v('start-3', 'WB', { mushrooms: 1 }), v('same-6', 'B')]) } })
+    const old = JSON.parse(JSON.stringify(now), (_key, x) => {
+      if (!x || typeof x !== 'object' || !('mushrooms' in x)) return x
+      const { mushrooms, ...rest } = x
+      return { ...rest, mushroom: mushrooms === 1 }
+    })
+    expect(parseData({ ...old, schemaVersion: 12 })).toEqual({ data: now, problems: [] })
   })
   it('keeps the totals of games saved before the tiles were known', () => {
     const old = (pearls: string, reward: string, more = {}) => ({ pearls: v('', pearls).pearls, full: false, reward, points: null, ...more })
@@ -161,6 +179,7 @@ describe('12 Rivers data', () => {
   it.each<[string, (game: any) => void]>([
     ['too many pearls', (g) => { g.tribes.a.villagers[1].pearls.push('blue') }],
     ['a pearl that does not fit', (g) => { g.tribes.b.villagers[0].pearls.push('pink') }],
+    ['more Mushroom fairies than spaces', (g) => { g.tribes.b.villagers[0].mushrooms = 5 }],
     ['an unknown pearl', (g) => { g.tribes.a.villagers[0].pearls[0] = 'gold' }],
     ['an unknown tile', (g) => { g.tribes.a.villagers[0].card = 'totems' }],
     ['the same tile twice', (g) => { g.tribes.b.villagers.push(g.tribes.a.villagers[0]) }],

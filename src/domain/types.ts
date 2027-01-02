@@ -160,8 +160,8 @@ export interface Villager {
   card: string
   /** In the order they were added. */
   pearls: Pearl[]
-  /** The Mushroom fairy let one pearl go on a space of another color. */
-  mushroom: boolean
+  /** How many Mushroom fairies were used here. Each lets one pearl go on a space of another color. */
+  mushrooms: number
   /** Only for the card `other`. */
   points: Entry
 }
