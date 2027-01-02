@@ -106,6 +106,7 @@ export function mergeData(current: AppData, incoming: AppData) {
     sets: sets.items,
     library: library.items,
     favorites: [...new Set([...current.favorites, ...incoming.favorites])],
+    preferences: { ...current.preferences, favoriteGroupId: current.preferences.favoriteGroupId ?? incoming.preferences.favoriteGroupId },
     winnerGames: winnerGames.items,
     winnerDraft: winnerDraft && winnerGames.items.some((g) => g.id === winnerDraft.id) ? null : winnerDraft,
   }

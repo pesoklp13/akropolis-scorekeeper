@@ -68,6 +68,10 @@ export const groupFor = (playerIds: readonly string[], groups: readonly PlayerGr
         .filter((g) => playerIds.every((id) => g.playerIds.includes(id)))
         .sort((a, b) => a.playerIds.length - b.playerIds.length)[0]?.id ?? EVERYONE)
 
+/** What a new game opens on: the favorite group, or else the one that last played it. */
+export const firstView = ({ groups, preferences }: Pick<AppData, 'groups' | 'preferences'>, lastPlayerIds: readonly string[]): string =>
+  groups.find((g) => g.id === preferences.favoriteGroupId)?.id ?? groupFor(lastPlayerIds, groups)
+
 export const groupIdsOf = (playerId: string, groups: readonly PlayerGroup[]): string[] =>
   groups.filter((g) => g.playerIds.includes(playerId)).map((g) => g.id)
 

@@ -259,6 +259,7 @@ export const emptyData = (): AppData => ({
     lastPointsPlayerIds: [],
     lastWinnerPlayerIds: [],
     lastGame: 'akropolis',
+    favoriteGroupId: null,
     top: DEFAULT_TOP,
   },
 })
@@ -677,6 +678,7 @@ function parsePreferences(x: unknown, known: ReadonlySet<string>): Preferences |
     lastPointsPlayerIds: x.lastPointsPlayerIds.filter(isKnown).slice(0, MAX_ANY_PLAYERS),
     lastWinnerPlayerIds: x.lastWinnerPlayerIds.filter(isKnown).slice(0, MAX_ANY_PLAYERS),
     lastGame,
+    favoriteGroupId: isId(x.favoriteGroupId) ? x.favoriteGroupId : null,
     top: {
       show: (['favorites', 'recent', 'both'] as const).find((show) => show === top.show) ?? DEFAULT_TOP.show,
       first: (['favorites', 'recent'] as const).find((first) => first === top.first) ?? DEFAULT_TOP.first,

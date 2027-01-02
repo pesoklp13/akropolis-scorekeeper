@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { plural } from '../domain/format'
-import { FAVORITES, viewsOf, type GroupView } from '../domain/groups'
+import { EVERYONE, FAVORITES, viewsOf, type GroupView } from '../domain/groups'
 import type { Player } from '../domain/types'
 import { useApp } from '../state/context'
 import { CardFace } from './CardFace'
@@ -15,7 +15,8 @@ const pictured = (members: readonly Player[]) => [...members.filter((p) => p.fav
 
 /** The group that a list of players is narrowed down to. Opens a panel with the other groups. */
 export function GroupCard({ view, onChoose, children }: { view: GroupView; onChoose: (id: string) => void; children?: ReactNode }) {
-  const { data } = useApp()
+  const { data, dispatch } = useApp()
+  const { favoriteGroupId } = data.preferences
   const [open, setOpen] = useState<'panel' | 'new' | null>(null)
   const close = () => setOpen(null)
   return (
@@ -38,11 +39,11 @@ export function GroupCard({ view, onChoose, children }: { view: GroupView; onCho
         <Dialog title={t('Choose a group')} dismissible onClose={close}>
           <ul className="-mx-2.5 max-h-[76dvh] overflow-y-auto">
             {viewsOf(data).map(({ id, name, members }) => (
-              <li key={id}>
+              <li key={id} className={`flex items-center rounded-2xl ${id === view.id ? 'bg-button' : ''}`}>
                 <button
                   type="button"
                   aria-pressed={id === view.id}
-                  className={`flex min-h-18 w-full items-center gap-3 rounded-2xl px-2.5 py-2 text-left -outline-offset-2! ${id === view.id ? 'bg-button' : ''}`}
+                  className="flex min-h-18 min-w-0 flex-1 items-center gap-3 rounded-2xl py-2 pl-2.5 text-left -outline-offset-2!"
                   onClick={() => {
                     close()
                     onChoose(id)
@@ -55,6 +56,19 @@ export function GroupCard({ view, onChoose, children }: { view: GroupView; onCho
                   </span>
                   <span className="w-6 shrink-0 text-action">{id === view.id && <Icon name="check" />}</span>
                 </button>
+                {id === EVERYONE || id === FAVORITES ? (
+                  <span className="w-12 shrink-0" />
+                ) : (
+                  <button
+                    type="button"
+                    aria-label={`${t('Favorite group')}: ${name}`}
+                    aria-pressed={id === favoriteGroupId}
+                    className={`grid h-18 w-12 shrink-0 place-items-center rounded-2xl -outline-offset-2! ${id === favoriteGroupId ? 'text-star' : 'text-ink-soft'}`}
+                    onClick={() => dispatch({ type: 'setPreferences', patch: { favoriteGroupId: id === favoriteGroupId ? null : id } })}
+                  >
+                    <Icon name="star" filled={id === favoriteGroupId} />
+                  </button>
+                )}
               </li>
             ))}
             <li>

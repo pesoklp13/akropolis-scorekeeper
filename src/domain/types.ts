@@ -330,6 +330,8 @@ export interface Preferences {
   lastWinnerPlayerIds: string[]
   /** The game started most recently, offered first next time. */
   lastGame: GameKind
+  /** The group that new games open on. Without one, it is the group that last played the game. */
+  favoriteGroupId: string | null
   top: LibraryTop
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aboutPlayer, EVERYONE, FAVORITES, findPlayers, groupFor, groupNameProblem, nextGroupColor, viewOf, viewsOf } from '../../src/domain/groups'
+import { aboutPlayer, EVERYONE, FAVORITES, findPlayers, firstView, groupFor, groupNameProblem, nextGroupColor, viewOf, viewsOf } from '../../src/domain/groups'
 import type { AppData, PlayerGroup } from '../../src/domain/types'
 import { emptyData, migrate, parseData } from '../../src/storage/schema'
 import { exportJson, mergeData, readBackup } from '../../src/storage/transfer'
@@ -30,6 +30,16 @@ describe('what players are narrowed down to', () => {
     expect(groupFor(['a', 'd'], groups)).toBe('big')
     expect(groupFor(['a', 'z'], groups)).toBe(EVERYONE)
     expect(groupFor([], groups)).toBe(EVERYONE)
+  })
+  it('opens a new game on the favorite group, or the one that last played', () => {
+    const state = withGroups(group('x', ['a', 'b']), group('y', ['c', 'd']))
+    expect(firstView(state, ['a', 'b'])).toBe('x')
+    const starred = run(state, { type: 'setPreferences', patch: { favoriteGroupId: 'y' } })
+    expect(firstView(starred, ['a', 'b'])).toBe('y')
+    const deleted = run(starred, { type: 'deleteGroup', id: 'y' })
+    expect(deleted.preferences.favoriteGroupId).toBeNull()
+    expect(firstView(deleted, ['a', 'b'])).toBe('x')
+    expect(run(starred, { type: 'deleteGroup', id: 'x' }).preferences.favoriteGroupId).toBe('y')
   })
   it('finds names without accents', () => {
     expect(findPlayers([player('1', 'Žofia'), player('2', 'Ben')], 'zof').map((p) => p.id)).toEqual(['1'])
@@ -66,6 +76,13 @@ describe('groups', () => {
 })
 
 describe('saved groups', () => {
+  it('keep the favorite one, also in a backup, and work without one', () => {
+    const state = run(withGroups(group('x', ['a', 'b'])), { type: 'setPreferences', patch: { favoriteGroupId: 'x' } })
+    expect(readBackup(exportJson(state, NOW))).toEqual({ ok: true, data: state })
+    expect(mergeData(emptyData(), state).data.preferences.favoriteGroupId).toBe('x')
+    const { favoriteGroupId: _favoriteGroupId, ...preferences } = state.preferences
+    expect(parseData({ ...state, preferences })).toEqual({ data: { ...state, preferences: { ...preferences, favoriteGroupId: null } }, problems: [] })
+  })
   it('come with an upgrade that changes nothing else', () => {
     const state = play(withPlayers('a', 'b'), 'g', NOW, { a: [1, 0], b: [2, 0] })
     const { groups: _groups, ...old } = state

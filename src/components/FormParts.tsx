@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Icon } from './icons'
 import { t } from '../i18n'
 
 /** The chosen one is outlined. */
@@ -32,6 +33,22 @@ export function ColorField({
     </fieldset>
   )
 }
+
+/** Turns a favorite on and off. */
+export const StarField = ({ on, onChange, hint, children }: { on: boolean; onChange: (on: boolean) => void; hint?: string; children: ReactNode }) => (
+  <button
+    type="button"
+    aria-pressed={on}
+    className="flex min-h-13 w-full items-center gap-3 rounded-md bg-button px-3.5 py-2 text-left font-semibold"
+    onClick={() => onChange(!on)}
+  >
+    <Icon name="star" filled={on} className={`size-6 shrink-0 ${on ? 'text-star' : 'text-ink-soft'}`} />
+    <span className="leading-snug">
+      {children}
+      {hint && <span className="block text-sm font-normal text-ink-soft">{hint}</span>}
+    </span>
+  </button>
+)
 
 /** Buttons that stay in sight at the bottom of a long form in a dialog. */
 export const FormButtons = ({ children }: { children: ReactNode }) => (

@@ -11,7 +11,7 @@ import { GaudiRules } from '../components/GaudiEntry'
 import { TeamsField } from '../components/TeamsField'
 import { PointsRulesField, TitleField } from '../components/PointsRulesField'
 import { byNewest } from '../domain/games'
-import { EVERYONE, groupFor } from '../domain/groups'
+import { EVERYONE, firstView, groupFor } from '../domain/groups'
 import { joinFewNames, joinNames, plural } from '../domain/format'
 import { defaultMode } from '../domain/hot'
 import { GAME_NAMES, isPointsGame, kindOf, lastPlayersOf, MOST_PLAYERS } from '../domain/kinds'
@@ -97,8 +97,7 @@ export function NewGameScreen({ setId, gameKey = '' }: { setId?: string; gameKey
   const lastOf = (kind: GameKind) =>
     (item?.games[0]?.playerIds ?? lastPlayersOf(data.preferences, kind)).filter((id) => !playerById(id).archived)
   const last = lastOf(game)
-  // Opens on the group that last played this.
-  const [viewId, setViewId] = useState(() => groupFor(selected.length > 0 ? selected : last, data.groups))
+  const [viewId, setViewId] = useState(() => (selected.length > 0 ? groupFor(selected, data.groups) : firstView(data, last)))
   const [savingGroup, setSavingGroup] = useState(false)
   // People from several groups, or from none, can become a group of their own.
   const newGroup = selected.length > MIN_PLAYERS && groupFor(selected, data.groups) === EVERYONE
@@ -162,7 +161,7 @@ export function NewGameScreen({ setId, gameKey = '' }: { setId?: string; gameKey
               className="btn min-h-19 flex-col gap-1 px-1 leading-tight"
               onClick={() => {
                 setGame(kind)
-                if (selected.length === 0) setViewId(groupFor(lastOf(kind), data.groups))
+                if (selected.length === 0) setViewId(firstView(data, lastOf(kind)))
                 setSelected(selected.slice(0, MOST_PLAYERS[kind]))
               }}
             >

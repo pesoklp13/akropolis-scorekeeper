@@ -6,7 +6,7 @@ import { MAX_NAME_LENGTH, MIN_PLAYERS, type PlayerGroup } from '../domain/types'
 import { useApp } from '../state/context'
 import { CardFace } from './CardFace'
 import { Dialog } from './Dialog'
-import { ColorField, FormButtons } from './FormParts'
+import { ColorField, FormButtons, StarField } from './FormParts'
 import { PlayerSearch, SHORT_LIST } from './PlayerSearch'
 import { Tile } from './Tile'
 import { t } from '../i18n'
@@ -29,6 +29,8 @@ export function GroupForm({
   const [members, setMembers] = useState<ReadonlySet<string>>(first)
   const [name, setName] = useState(group?.name ?? '')
   const [color, setColor] = useState(() => group?.color ?? nextGroupColor(data.groups))
+  const wasFavorite = group !== undefined && group.id === data.preferences.favoriteGroupId
+  const [favorite, setFavorite] = useState(wasFavorite)
   const [query, setQuery] = useState('')
   const [error, setError] = useState<{ field: 'name' | 'players'; text: string } | null>(null)
 
@@ -55,6 +57,7 @@ export function GroupForm({
       type: 'saveGroup',
       group: { id, name: name.trim(), color, playerIds: [...members], createdAt: group?.createdAt ?? now, updatedAt: now },
     })
+    if (favorite !== wasFavorite) dispatch({ type: 'setPreferences', patch: { favoriteGroupId: favorite ? id : null } })
     notify(t('{name} saved', { name: name.trim() }))
     onClose()
     onSaved?.(id)
@@ -94,6 +97,7 @@ export function GroupForm({
           />
           {error?.field === 'name' && <p id="group-error" role="alert" className="mt-1 text-danger">{error.text}</p>}
         </div>
+        <StarField on={favorite} onChange={setFavorite} hint={t('New games open on this group.')}>{t('Favorite group')}</StarField>
         <fieldset>
           <legend className="mb-2 font-semibold">{t('Who is in the group?')}</legend>
           <div className="space-y-2">
