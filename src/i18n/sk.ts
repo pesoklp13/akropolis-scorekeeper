@@ -233,6 +233,8 @@ export const SK = {
   'Favorite|player': 'Obľúbený hráč',
   '{name} is a favorite': '{name}: obľúbený hráč',
   'Choose a group': 'Vyber skupinu',
+  'Favorite group': 'Obľúbená skupina',
+  'New games open on this group.': 'Nová hra sa otvorí s touto skupinou.',
   'New group': 'Nová skupina',
   'Edit group': 'Upraviť skupinu',
   'Save group': 'Uložiť skupinu',

@@ -7,8 +7,7 @@ import { useRemovePlayer } from '../state/useRemovePlayer'
 import { useSavePlayer } from '../state/useSavePlayer'
 import { CardFace } from './CardFace'
 import { Dialog } from './Dialog'
-import { ColorField, FormButtons, ring } from './FormParts'
-import { Icon } from './icons'
+import { ColorField, FormButtons, ring, StarField } from './FormParts'
 import { Tile } from './Tile'
 import { t } from '../i18n'
 
@@ -78,15 +77,7 @@ export function PlayerForm({ player, view, onSaved, onClose, removable = false }
             </p>
           )}
         </div>
-        <button
-          type="button"
-          aria-pressed={favorite}
-          className="flex min-h-13 w-full items-center gap-3 rounded-md bg-button px-3.5 text-left font-semibold"
-          onClick={() => setFavorite(!favorite)}
-        >
-          <Icon name="star" filled={favorite} className={`size-6 ${favorite ? 'text-star' : 'text-ink-soft'}`} />
-          {t('Favorite|player')}
-        </button>
+        <StarField on={favorite} onChange={setFavorite}>{t('Favorite|player')}</StarField>
         {groups.length > 0 && (
           <fieldset>
             <legend className="mb-2 font-semibold">{t('Groups')}</legend>

@@ -32,7 +32,7 @@ const card = (page: Page) => page.getByRole('button', { name: /^Group: / })
 const player = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 async function open(page: Page, name: string) {
   await card(page).click()
-  await page.getByRole('dialog').getByRole('button', { name }).click()
+  await page.getByRole('dialog').getByRole('button', { name: new RegExp(`^${name}`) }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
 }
 async function expectNoSidewaysScroll(page: Page) {
@@ -71,6 +71,32 @@ test('starts a game with a whole group, and saves a mix of people as a new one',
   await open(page, 'Family')
   await expect(player(page, 'Marek')).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('button', { name: /^Choose all/ })).toHaveCount(0)
+})
+
+test('opens new games on the favorite group', async ({ page }) => {
+  await seed(page, './#/new/bere')
+  await expect(card(page)).toHaveAccessibleName('Group: Gloomhaven')
+  await card(page).click()
+  const dialog = page.getByRole('dialog')
+  const star = (name: string) => dialog.getByRole('button', { name: `Favorite group: ${name}` })
+  await expectNoSidewaysScroll(page)
+  await star('Gloomhaven').click()
+  await star('Family').click()
+  // There is one favorite at most.
+  await expect(star('Family')).toHaveAttribute('aria-pressed', 'true')
+  await expect(star('Gloomhaven')).toHaveAttribute('aria-pressed', 'false')
+  await page.reload()
+  await expect(card(page)).toHaveAccessibleName('Group: Family')
+  // People who played last are still one tap away.
+  await expect(page.getByRole('button', { name: /^Same as last time/ })).toBeVisible()
+
+  await page.goto('./#/players')
+  await open(page, 'Family')
+  await page.getByRole('button', { name: 'Edit group' }).click()
+  await dialog.getByRole('button', { name: /^Favorite group/ }).click()
+  await dialog.getByRole('button', { name: 'Save group' }).click()
+  await page.goto('./#/new/bere')
+  await expect(card(page)).toHaveAccessibleName('Group: Gloomhaven')
 })
 
 test('offers a whole group only when the game has room for it', async ({ page }) => {

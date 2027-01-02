@@ -190,7 +190,14 @@ export function reducer(state: AppData, action: Action): AppData {
           : [...state.groups, action.group],
       }
     case 'deleteGroup':
-      return { ...state, groups: state.groups.filter((g) => g.id !== action.id) }
+      return {
+        ...state,
+        groups: state.groups.filter((g) => g.id !== action.id),
+        preferences: {
+          ...state.preferences,
+          favoriteGroupId: state.preferences.favoriteGroupId === action.id ? null : state.preferences.favoriteGroupId,
+        },
+      }
     case 'setPlayerGroups':
       return {
         ...state,
