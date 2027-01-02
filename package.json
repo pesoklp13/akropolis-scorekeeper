@@ -1,5 +1,5 @@
 {
-  "name": "akropolis-scorekeeper",
+  "name": "scorecards",
   "version": "2.0.0",
   "private": true,
   "description": "Unofficial, offline-first scorekeeper for the board games Akropolis, Take 5, Hot Streak, Gaudí and 12 Rivers",
