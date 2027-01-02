@@ -4,7 +4,7 @@ import { buildHotGame, isHotOver, isLastRace, isRaceComplete, slotsFor } from '.
 import { GAME_KINDS } from '../domain/kinds'
 import { isLibraryKey, titleKey } from '../domain/library'
 import { buildGaudiGame } from '../domain/gaudi'
-import { buildRiversGame, findCard, fits, MAX_VILLAGERS, OTHER_CARD } from '../domain/rivers'
+import { buildRiversGame, findCard, fits, maxMushrooms, MAX_VILLAGERS, OTHER_CARD } from '../domain/rivers'
 import { buildPointsGame } from '../domain/points'
 import { sideOf, sidesOf } from '../domain/teams'
 import { buildWinnerGame } from '../domain/winner'
@@ -72,7 +72,7 @@ import { heightWeightedValue } from '../domain/scoring'
 import { upgradeRivers } from './riversV9'
 import { t, type Key } from '../i18n'
 
-export const SCHEMA_VERSION = 12
+export const SCHEMA_VERSION = 13
 
 type Json = Record<string, unknown>
 export type Migrations = Record<number, (data: Json) => Json>
@@ -175,6 +175,24 @@ export const MIGRATIONS: Migrations = {
     ...data,
     preferences: isObject(data.preferences) ? { ...data.preferences, language: null } : data.preferences,
   }),
+  // 13 counts the Mushroom fairies used on a 12 Rivers villager, instead of one at most.
+  12: (data) => ({
+    ...data,
+    riversGames: Array.isArray(data.riversGames) ? data.riversGames.map(countMushrooms) : data.riversGames,
+    riversDraft: countMushrooms(data.riversDraft),
+  }),
+}
+
+/** Anything damaged is left as it is, for the parser to report. */
+function countMushrooms(game: unknown): unknown {
+  if (!isObject(game) || !isObject(game.tribes)) return game
+  const villager = (x: unknown) => {
+    if (!isObject(x) || typeof x.mushroom !== 'boolean') return x
+    const { mushroom, ...rest } = x
+    return { ...rest, mushrooms: mushroom ? 1 : 0 }
+  }
+  const tribe = (x: unknown) => (isObject(x) && Array.isArray(x.villagers) ? { ...x, villagers: x.villagers.map(villager) } : x)
+  return { ...game, tribes: Object.fromEntries(Object.entries(game.tribes).map(([id, x]) => [id, tribe(x)])) }
 }
 
 export class SchemaError extends Error {}
@@ -460,9 +478,9 @@ function parseVillager(x: unknown): Villager | null {
   if (!isObject(x) || !Array.isArray(x.pearls)) return null
   const card = findCard(x.card)
   const pearls = x.pearls.map((pearl) => PEARLS.find((p) => p === pearl))
-  if (!card || !pearls.every((p) => p !== undefined) || typeof x.mushroom !== 'boolean' || !isEntry(x.points)) return null
-  const villager = { card: card.id, pearls, mushroom: x.mushroom, points: x.points }
-  return fits(villager) ? villager : null
+  if (!card || !pearls.every((p) => p !== undefined) || !isEntry(x.mushrooms) || x.mushrooms === null || !isEntry(x.points)) return null
+  const villager = { card: card.id, pearls, mushrooms: x.mushrooms, points: x.points }
+  return x.mushrooms <= maxMushrooms(villager) && fits(villager) ? villager : null
 }
 
 function parseRiversInput(x: unknown): RiversInput | null {

@@ -101,7 +101,8 @@ Scored once, after the fifth round of a game with 2 to 4 players, by the rules o
    alpaca score nothing, so they are not entered.
 2. Every villager tile has its own spaces, and its reward is added when it is met. The app knows all 30
    tiles, listed below, and each can be in a game once.
-3. The Mushroom fairy lets one pearl go on a space of another color.
+3. A Mushroom fairy lets one pearl of any color go on one empty space. The pearl scores and counts as its own
+   color. The rules set no limit for one villager, so the app allows one on each space that asks for a color.
 4. Each alpaca goal card is worth 4 and goes to one player or nobody. White and purple needed 3 pearls on
    an alpaca, the others 4.
 5. The highest total wins. Players with equal totals share the victory.

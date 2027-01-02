@@ -5,12 +5,14 @@ import {
   countOf,
   inputOf,
   layPearls,
+  isFull,
   MAX_VILLAGERS,
+  maxMushrooms,
   newVillager,
   PEARL_NAMES,
   PEARL_POINTS,
   scoreRivers,
-  setMushroom,
+  setMushrooms,
   type RiversScore,
   type RiversState,
 } from '../domain/rivers'
@@ -169,9 +171,9 @@ function OpenVillager({
   onRemove: () => void
   onClose: () => void
 }) {
-  const { pearls, mushroom } = villager
+  const { pearls, mushrooms } = villager
   const card = cardOf(villager)
-  const placed = layPearls(card.spaces, pearls, mushroom) ?? pearls
+  const placed = layPearls(card.spaces, pearls, mushrooms) ?? pearls
   return (
     <div className="space-y-3 rounded-md p-3 outline-2 outline-ink" role="group" aria-label={label}>
       <div className="flex items-start gap-3">
@@ -208,6 +210,23 @@ function OpenVillager({
           )
         })}
       </div>
+      {maxMushrooms(villager) > 0 && (
+        <div className="flex items-center justify-between gap-3">
+          <div aria-hidden="true" className="min-w-0 leading-tight">
+            <p className="font-semibold">{t('Wild pearl')}</p>
+            <p className="text-sm text-ink-soft">{t('Mushroom fairy: any color on one space')}</p>
+          </div>
+          <div className="w-32 shrink-0">
+            <NumberField
+              label={t('{label} wild pearls', { label })}
+              value={mushrooms}
+              max={isFull(villager) ? mushrooms : maxMushrooms(villager)}
+              stepper
+              onChange={(value) => onChange(setMushrooms(villager, value ?? 0))}
+            />
+          </div>
+        </div>
+      )}
       <div className="grid grid-cols-5 gap-1.5" role="group" aria-label={t('Add a pearl')}>
         {COLORS.map((color) => (
           <button
@@ -222,15 +241,6 @@ function OpenVillager({
           </button>
         ))}
       </div>
-      {card.spaces.some((space) => space !== 'any') && (
-        <button
-          className="btn min-h-11 w-full px-2 text-sm leading-tight"
-          aria-pressed={mushroom}
-          onClick={() => onChange(setMushroom(villager, !mushroom))}
-        >
-          {t('Mushroom fairy: any color on one space')}{mushroom && ' ✓'}
-        </button>
-      )}
       <div className="grid grid-cols-2 gap-2">
         <button className="btn btn-danger" onClick={onRemove}>{t('Remove')}</button>
         <button className="btn btn-primary" onClick={onClose}>{t('Done')}</button>

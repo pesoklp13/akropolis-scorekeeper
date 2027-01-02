@@ -33,7 +33,7 @@ export const spacesText = (spaces: readonly Space[]): string => t('Spaces: {spac
 /** The spaces of a villager in the order of the tile, with the pearls that are on them. */
 export function Spaces({ villager, className }: { villager: Villager; className?: string }) {
   const { spaces } = cardOf(villager)
-  const placed = layPearls(spaces, villager.pearls, villager.mushroom) ?? villager.pearls
+  const placed = layPearls(spaces, villager.pearls, villager.mushrooms) ?? villager.pearls
   return (
     <span className="flex flex-wrap items-center gap-1.5">
       <span className="sr-only">

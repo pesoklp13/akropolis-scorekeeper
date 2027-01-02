@@ -103,15 +103,15 @@ export function rewardText({ type, counts }: VillagerCard): string {
   }
 }
 
-export const newVillager = (cardId: string): Villager => ({ card: cardId, pearls: [], mushroom: false, points: null })
+export const newVillager = (cardId: string): Villager => ({ card: cardId, pearls: [], mushrooms: 0, points: null })
 export const emptyRiversInput = (): RiversInput => ({ villagers: [], fairies: null, camps: null })
 export const noGoals = (): RiversGame['goals'] => ({ green: null, blue: null, pink: null, purple: null, white: null })
 
 /**
- * Puts pearls on spaces: on their own color first, then on rainbow spaces, and last the one pearl the
- * Mushroom fairy allows anywhere. Null when they do not fit.
+ * Puts pearls on spaces: on their own color first, then on rainbow spaces, and last the pearls
+ * that Mushroom fairies allow anywhere, one for each. Null when they do not fit.
  */
-export function layPearls(spaces: readonly Space[], pearls: readonly Pearl[], mushroom: boolean): (Pearl | null)[] | null {
+export function layPearls(spaces: readonly Space[], pearls: readonly Pearl[], mushrooms: number): (Pearl | null)[] | null {
   const placed: (Pearl | null)[] = spaces.map(() => null)
   const place = (pearl: Pearl, fits: (space: Space) => boolean) => {
     const index = spaces.findIndex((space, i) => placed[i] === null && fits(space))
@@ -119,19 +119,22 @@ export function layPearls(spaces: readonly Space[], pearls: readonly Pearl[], mu
     return index >= 0
   }
   const left = pearls.filter((pearl) => !place(pearl, (s) => s === pearl)).filter((pearl) => !place(pearl, (s) => s === 'any'))
-  return left.length <= (mushroom ? 1 : 0) && left.every((pearl) => place(pearl, () => true)) ? placed : null
+  return left.length <= mushrooms && left.every((pearl) => place(pearl, () => true)) ? placed : null
 }
 export const fits = (villager: Villager): boolean =>
-  layPearls(cardOf(villager).spaces, villager.pearls, villager.mushroom) !== null
+  layPearls(cardOf(villager).spaces, villager.pearls, villager.mushrooms) !== null
 export const canAdd = (villager: Villager, pearl: Pearl): boolean =>
   fits({ ...villager, pearls: [...villager.pearls, pearl] })
 
-/** Turning the Mushroom fairy off takes off the pearl that needed it. */
-export function setMushroom(villager: Villager, mushroom: boolean): Villager {
-  const next = { ...villager, mushroom }
-  if (fits(next)) return next
-  const index = villager.pearls.findLastIndex((_, i) => fits({ ...next, pearls: villager.pearls.toSpliced(i, 1) }))
-  return { ...next, pearls: villager.pearls.toSpliced(index, 1) }
+/** How many Mushroom fairies can be used on a villager: one for each space that asks for a color. */
+export const maxMushrooms = (villager: Villager): number => cardOf(villager).spaces.filter((space) => space !== 'any').length
+
+/** Taking a Mushroom fairy back takes off the pearl that needed it. */
+export function setMushrooms(villager: Villager, mushrooms: number): Villager {
+  const { pearls } = villager
+  if (fits({ ...villager, mushrooms })) return { ...villager, mushrooms }
+  const needy = pearls.findLastIndex((_, i) => fits({ ...villager, mushrooms: villager.mushrooms - 1, pearls: pearls.toSpliced(i, 1) }))
+  return setMushrooms({ ...villager, mushrooms: villager.mushrooms - 1, pearls: pearls.toSpliced(needy, 1) }, mushrooms)
 }
 
 export const isFull = (villager: Villager): boolean => villager.pearls.length >= cardOf(villager).spaces.length
