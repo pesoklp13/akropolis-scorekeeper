@@ -94,7 +94,7 @@ export function PrivacyScreen() {
   return (
     <Page title={t('Privacy')} intro={t('Your games stay on your device. You don’t need an account, and there is no advertising and no tracking.')}>
       <Part title={t('What is saved on your device')}>
-        <p>{t('Player names, colors and symbols, your library, your games, scores and notes, and your settings. They are kept in your browser’s storage until you delete them, because the app cannot work without them. That is why you see no cookie banner. The app itself is saved too, so that it works offline.')}</p>
+        <p>{t('Player names, colors and symbols, your groups and favorites, your library, your games, scores and notes, and your settings. They are kept in your browser’s storage until you delete them, because the app cannot work without them. That is why you see no cookie banner. The app itself is saved too, so that it works offline.')}</p>
         <p>{t('Nobody else can see them, including the person who runs this app.')}</p>
       </Part>
       <Part title={t('What the hosting service sees')}>

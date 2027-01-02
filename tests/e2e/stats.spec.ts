@@ -18,7 +18,7 @@ async function seed(page: Page) {
     [STORAGE_KEY, JSON.stringify({
       ...emptyData(),
       players: ids.map((name, i) => ({
-        id: name, name, color: ['#2063ae', '#bd322b', '#2b7a3f', '#713c9b'][i], symbol: null, archived: false, createdAt: at(1), updatedAt: at(1),
+        id: name, name, color: ['#2063ae', '#bd322b', '#2b7a3f', '#713c9b'][i], symbol: null, favorite: false, archived: false, createdAt: at(1), updatedAt: at(1),
       })),
       winnerGames: [...TITLES.map((title, i) => game(title, 2, i + 1)), game('Dixit', 4, 20), game('Dixit', 4, 21)],
     })],

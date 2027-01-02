@@ -138,6 +138,8 @@ export function App() {
   const { data } = useApp()
   const discard = useDiscard()
   const section = path.split('/')[1]
+  // Its own button is at the bottom of the screen.
+  const choosing = section === 'new'
   const scoring = section in SCORING ? SCORING[section as keyof typeof SCORING] : null
   const focused = scoring !== null || section === 'set' || path.endsWith('/edit')
   const parent = parentOf(path, data)
@@ -153,7 +155,7 @@ export function App() {
     </a>
   )
   return (
-    <div onClickCapture={ignoreSecondTap} className={`pt-[env(safe-area-inset-top)] ${focused ? '' : 'pb-28 md:pb-8'}`}>
+    <div onClickCapture={ignoreSecondTap} className={`pt-[env(safe-area-inset-top)] ${focused || choosing ? '' : 'pb-28 md:pb-8'}`}>
       {!focused && (
         <header className="mx-auto hidden max-w-5xl items-center gap-2 px-4 pt-3 pb-2 md:flex">
           <a href="#/" className="mr-auto flex min-h-12 items-center text-lg font-bold" aria-label={t('Game Scorecards, home')}>
@@ -188,7 +190,7 @@ export function App() {
         </main>
         {(home || LEGAL.includes(section)) && <LegalLinks />}
       </div>
-      {!focused && (
+      {!focused && !choosing && (
         <Tabs
           section={section}
           className="fixed inset-x-0 bottom-0 z-20 flex border-t border-line bg-marble px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:hidden"

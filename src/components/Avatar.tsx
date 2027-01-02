@@ -1,7 +1,11 @@
 import { textOn } from '../domain/players'
 import type { Player } from '../domain/types'
 
-const HEXAGON = 'polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%)'
+export const HEXAGON = 'polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%)'
+
+/** What stands for a player in their hexagon. */
+export const symbolOf = ({ name, symbol }: Pick<Player, 'name' | 'symbol'>): string =>
+  symbol ?? (Array.from(name.trim())[0] ?? '?').toLocaleUpperCase()
 
 /** A hexagonal tile in the player's color. Decorative: the name is always shown next to it. */
 export function Avatar({
@@ -17,7 +21,7 @@ export function Avatar({
       className={`inline-flex shrink-0 items-center justify-center font-display font-bold ${className}`}
       style={{ backgroundColor: player.color, color: textOn(player.color), clipPath: HEXAGON }}
     >
-      {player.symbol ?? (Array.from(player.name.trim())[0] ?? '?').toLocaleUpperCase()}
+      {symbolOf(player)}
     </span>
   )
 }

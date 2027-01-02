@@ -33,6 +33,7 @@ your game history and statistics, and works offline.
 - Teams in Points and Winner games: a team scores and wins together, and its members share the result
 - Sets: several Points and Winner games that count towards one overall winner
 - Unfinished games are saved after every change and can be resumed or discarded
+- Groups of players and favorite players: choose a whole group for a game, or mix people from several
 - Player profiles that keep their results when renamed, recolored or removed
 - Game history with filtering, editing, notes, sharing and rematches
 - Leaderboard across all games: wins, places, winning streaks and sets

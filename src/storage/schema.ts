@@ -55,6 +55,7 @@ import {
   type LibraryTop,
   type Mascot,
   type Player,
+  type PlayerGroup,
   type PlayerInputs,
   type PointsDraft,
   type PointsGame,
@@ -72,7 +73,7 @@ import { heightWeightedValue } from '../domain/scoring'
 import { upgradeRivers } from './riversV9'
 import { t, type Key } from '../i18n'
 
-export const SCHEMA_VERSION = 13
+export const SCHEMA_VERSION = 14
 
 type Json = Record<string, unknown>
 export type Migrations = Record<number, (data: Json) => Json>
@@ -181,6 +182,12 @@ export const MIGRATIONS: Migrations = {
     riversGames: Array.isArray(data.riversGames) ? data.riversGames.map(countMushrooms) : data.riversGames,
     riversDraft: countMushrooms(data.riversDraft),
   }),
+  // 14 added favorite players and groups of players.
+  13: (data) => ({
+    ...data,
+    players: Array.isArray(data.players) ? data.players.map((x) => (isObject(x) ? { ...x, favorite: false } : x)) : data.players,
+    groups: [],
+  }),
 }
 
 /** Anything damaged is left as it is, for the parser to report. */
@@ -223,6 +230,7 @@ const DEFAULT_TOP: LibraryTop = { show: 'both', first: 'favorites', count: 8 }
 export const emptyData = (): AppData => ({
   schemaVersion: SCHEMA_VERSION,
   players: [],
+  groups: [],
   games: [],
   draft: null,
   bereGames: [],
@@ -268,16 +276,29 @@ function parsePlayer(x: unknown): Player | null {
   if (!name || name.length > MAX_NAME_LENGTH) return null
   if (typeof x.color !== 'string' || !/^#[0-9a-f]{6}$/i.test(x.color)) return null
   if (x.symbol !== null && (typeof x.symbol !== 'string' || x.symbol.length > 2)) return null
+  if (typeof x.favorite !== 'boolean') return null
   if (typeof x.archived !== 'boolean' || !isDate(x.createdAt) || !isDate(x.updatedAt)) return null
   return {
     id: x.id,
     name,
     color: x.color,
     symbol: x.symbol,
+    favorite: x.favorite,
     archived: x.archived,
     createdAt: x.createdAt,
     updatedAt: x.updatedAt,
   }
+}
+
+/** Players that are not there are left out, rather than losing the group. */
+function parseGroup(x: unknown, known: ReadonlySet<string>): PlayerGroup | null {
+  if (!isObject(x) || !isId(x.id) || typeof x.name !== 'string' || !Array.isArray(x.playerIds)) return null
+  const name = x.name.trim()
+  if (!name || name.length > MAX_NAME_LENGTH) return null
+  if (typeof x.color !== 'string' || !/^#[0-9a-f]{6}$/i.test(x.color)) return null
+  if (!isDate(x.createdAt) || !isDate(x.updatedAt)) return null
+  const playerIds = [...new Set(x.playerIds)].filter((id): id is string => isId(id) && known.has(id))
+  return { id: x.id, name, color: x.color, playerIds, createdAt: x.createdAt, updatedAt: x.updatedAt }
 }
 
 function parseCategory(x: unknown): CategoryInput | null {
@@ -704,6 +725,7 @@ export function parseData(raw: unknown): { data: AppData; problems: string[] } {
   const problems: string[] = []
   const players = parseList(source.players, 'player', parsePlayer, problems)
   const known = new Set(players.map((p) => p.id))
+  const groups = parseList(source.groups, 'group', (x) => parseGroup(x, known), problems)
   const games = parseList(source.games, 'game', (x) => parseGame(x, known), problems)
 
   let draft: GameDraft | null = null
@@ -774,6 +796,7 @@ export function parseData(raw: unknown): { data: AppData; problems: string[] } {
     data: {
       schemaVersion: SCHEMA_VERSION,
       players,
+      groups,
       games,
       draft,
       bereGames,

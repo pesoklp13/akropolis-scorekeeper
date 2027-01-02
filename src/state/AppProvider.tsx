@@ -25,6 +25,7 @@ const unknownPlayer = (id: string): Player => ({
   name: t('Unknown player'),
   color: '#55606a',
   symbol: null,
+  favorite: false,
   archived: true,
   createdAt: '',
   updatedAt: '',

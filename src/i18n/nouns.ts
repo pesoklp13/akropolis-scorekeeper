@@ -1,6 +1,7 @@
 const EN = {
   game: ['game', 'games'],
   player: ['player', 'players'],
+  group: ['group', 'groups'],
   point: ['point', 'points'],
   win: ['win', 'wins'],
   round: ['round', 'rounds'],
@@ -17,6 +18,7 @@ const EN = {
 const SK = {
   game: ['hra', 'hry', 'hier'],
   player: ['hráč', 'hráči', 'hráčov'],
+  group: ['skupina', 'skupiny', 'skupín'],
   point: ['bod', 'body', 'bodov'],
   win: ['výhra', 'výhry', 'výhier'],
   round: ['kolo', 'kolá', 'kôl'],
@@ -36,6 +38,8 @@ export type Noun = keyof typeof EN
 const SK_CASES = {
   // z 1 hry, z 3 hier
   'z hier': ['hry', 'hier', 'hier'],
+  // medzi 1 hráčom, medzi 3 hráčmi
+  'medzi hráčmi': ['hráčom', 'hráčmi', 'hráčmi'],
   // v 1 hre, v 3 hrách
   'v hrách': ['hre', 'hrách', 'hrách'],
   // po 1 kole, po 3 kolách

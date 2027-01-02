@@ -8,6 +8,7 @@ export const player = (id: string, name = id, extra: Partial<Player> = {}): Play
   name,
   color: '#2563a8',
   symbol: null,
+  favorite: false,
   archived: false,
   createdAt: '2026-01-01T10:00:00.000Z',
   updatedAt: '2026-01-01T10:00:00.000Z',

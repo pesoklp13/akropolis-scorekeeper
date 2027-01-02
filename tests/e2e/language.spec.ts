@@ -11,7 +11,7 @@ async function start(page: Page, game: string, button: string, isFirst = false) 
   await page.goto(`./#/new/${game}`)
   for (const name of ['Anna', 'Ben']) {
     if (isFirst) {
-      await page.getByRole('button', { name: '+ Nový hráč' }).click()
+      await page.getByRole('button', { name: 'Nový hráč' }).click()
       await page.getByLabel('Meno', { exact: true }).fill(name)
       await page.getByRole('button', { name: 'Pridať hráča' }).click()
     } else await page.getByRole('button', { name, exact: true }).click()

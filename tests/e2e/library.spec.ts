@@ -52,7 +52,7 @@ test('adds a game from the search, plays it and repeats it', async ({ page }) =>
   await page.getByRole('link', { name: 'New game' }).click()
   await page.getByRole('button', { name: 'Only who won' }).click()
   for (const name of ['Anna', 'Ben']) {
-    await page.getByRole('button', { name: '+ New player' }).click()
+    await page.getByRole('button', { name: 'New player' }).click()
     await page.getByLabel('Name', { exact: true }).fill(name)
     await page.getByRole('button', { name: 'Add player' }).click()
   }
@@ -121,7 +121,7 @@ test('removes an added game and offers a discard on the library', async ({ page 
   await expect(page.getByRole('heading', { name: 'All 5 games' })).toBeVisible()
   await page.goto('./#/new/gaudi')
   for (const name of ['Anna', 'Ben']) {
-    await page.getByRole('button', { name: '+ New player' }).click()
+    await page.getByRole('button', { name: 'New player' }).click()
     await page.getByLabel('Name', { exact: true }).fill(name)
     await page.getByRole('button', { name: 'Add player' }).click()
   }
