@@ -133,8 +133,10 @@ export const maxMushrooms = (villager: Villager): number => cardOf(villager).spa
 export function setMushrooms(villager: Villager, mushrooms: number): Villager {
   const { pearls } = villager
   if (fits({ ...villager, mushrooms })) return { ...villager, mushrooms }
-  const needy = pearls.findLastIndex((_, i) => fits({ ...villager, mushrooms: villager.mushrooms - 1, pearls: pearls.toSpliced(i, 1) }))
-  return setMushrooms({ ...villager, mushrooms: villager.mushrooms - 1, pearls: pearls.toSpliced(needy, 1) }, mushrooms)
+  const next = { ...villager, mushrooms: villager.mushrooms - 1 }
+  if (fits(next)) return setMushrooms(next, mushrooms)
+  const needy = pearls.findLastIndex((_, i) => fits({ ...next, pearls: pearls.toSpliced(i, 1) }))
+  return setMushrooms({ ...next, pearls: pearls.toSpliced(needy, 1) }, mushrooms)
 }
 
 export const isFull = (villager: Villager): boolean => villager.pearls.length >= cardOf(villager).spaces.length
