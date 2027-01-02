@@ -17,3 +17,5 @@ test-results/
 akropolis-backup-*.json
 scorecards-backup-*.json
 *-games-*.csv
+.dev.vars.*
+client_secret*.json

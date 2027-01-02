@@ -1,24 +1,14 @@
 import * as oauth from 'oauth4webapi'
-import type { Account, SessionInfo, SignInProblem } from '../src/domain/account'
+import type { SessionInfo, SignInProblem } from '../src/domain/account'
 import { clearCookie, FLOW, openCookie, sealCookie, SESSION } from './cookies'
 import { PROVIDERS, type Provider } from './providers'
 
-/** The settings of the Worker. `GOOGLE_CLIENT_ID` and the like are looked up by the id of the provider. */
-export interface Env {
-  /** Where the app is, such as `https://scorecards.soleware.eu`. */
-  APP_ORIGIN: string
-  /** Any long random text. Changing it signs everyone out. */
-  SESSION_SECRET?: string
-  [setting: string]: unknown
-}
+import { setting, type Env } from './env'
+import { currentAccount, text } from './middleware/session'
+export type { Env } from './env'
 
 export const SESSION_SECONDS = 30 * 24 * 60 * 60
 const FLOW_SECONDS = 10 * 60
-
-const setting = (env: Env, name: string): string | null => {
-  const value = env[name]
-  return typeof value === 'string' && value.trim() !== '' ? value.trim() : null
-}
 
 function credentials(env: Env, provider: Provider) {
   const clientId = setting(env, `${provider.id.toUpperCase()}_CLIENT_ID`)
@@ -34,16 +24,6 @@ function redirect(to: string, cookies: string[] = []): Response {
   const headers = new Headers({ Location: to, 'Cache-Control': 'no-store' })
   for (const cookie of cookies) headers.append('Set-Cookie', cookie)
   return new Response(null, { status: 302, headers })
-}
-
-const text = (value: unknown): string | null => (typeof value === 'string' && value !== '' ? value.slice(0, 200) : null)
-
-async function currentAccount(request: Request, env: Env): Promise<Account | null> {
-  const secret = setting(env, 'SESSION_SECRET')
-  const session = secret ? await openCookie(request, SESSION, secret) : null
-  const id = text(session?.sub)
-  const provider = text(session?.provider)
-  return id && provider ? { id, provider, name: text(session?.name), email: text(session?.email) } : null
 }
 
 /** `fetcher` reaches the providers. Tests replace it. */

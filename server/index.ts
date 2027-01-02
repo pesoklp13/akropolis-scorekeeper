@@ -1,4 +1,3 @@
-import { createHandler } from './auth'
+import { route } from './router'
 
-/** A Cloudflare Worker that answers `/api/*` next to the app. See `wrangler.jsonc` and docs/sign-in.md. */
-export default { fetch: createHandler() }
+export default { fetch: route }
