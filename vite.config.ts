@@ -36,9 +36,14 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png}', '**/*-{latin,latin-ext,greek}-*.woff2'],
         navigateFallback: `${base}index.html`,
+        // Signing in leaves the app, so these pages must come from the server.
+        navigateFallbackDenylist: [/^\/api\//],
         cleanupOutdatedCaches: true,
       },
     }),
   ],
+  // `npx wrangler dev` runs the sign-in server here. See docs/sign-in.md.
+  server: { proxy: { '/api': 'http://localhost:8787' } },
+  preview: { proxy: {} },
   test: { include: ['tests/unit/**/*.test.ts'], environment: 'jsdom' },
 })

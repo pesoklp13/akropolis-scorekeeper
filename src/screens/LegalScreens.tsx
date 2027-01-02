@@ -92,7 +92,7 @@ function Operator() {
 
 export function PrivacyScreen() {
   return (
-    <Page title={t('Privacy')} intro={t('Your games stay on your device. There is no account, no advertising and no tracking.')}>
+    <Page title={t('Privacy')} intro={t('Your games stay on your device. You don’t need an account, and there is no advertising and no tracking.')}>
       <Part title={t('What is saved on your device')}>
         <p>{t('Player names, colors and symbols, your library, your games, scores and notes, and your settings. They are kept in your browser’s storage until you delete them, because the app cannot work without them. That is why you see no cookie banner. The app itself is saved too, so that it works offline.')}</p>
         <p>{t('Nobody else can see them, including the person who runs this app.')}</p>
@@ -110,6 +110,16 @@ export function PrivacyScreen() {
           <T
             text="On the way, visits pass through Cloudflare, Inc., which also sees the IP address. It delivers the app and protects it from attacks. Read the <a>Cloudflare privacy policy</a>."
             link={(text) => <Out href="https://www.cloudflare.com/privacypolicy/">{text}</Out>}
+          />
+        </p>
+      </Part>
+      <Part title={t('If you sign in')}>
+        <p>{t('Signing in is optional. Google then tells the app your name, your email address and the number of your Google account. The app uses them only to show who is signed in, because you asked for it. Your games are not sent anywhere.')}</p>
+        <p>{t('These details are kept in an encrypted cookie in your browser, for 30 days or until you sign out. The server that reads the cookie runs at Cloudflare and keeps no list of accounts.')}</p>
+        <p>
+          <T
+            text="Google learns that you signed in to this app. Read the <a>Google privacy policy</a>."
+            link={(text) => <Out href="https://policies.google.com/privacy">{text}</Out>}
           />
         </p>
       </Part>

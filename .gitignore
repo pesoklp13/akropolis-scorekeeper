@@ -8,6 +8,8 @@ test-results/
 *.log
 .env
 .env.*
+.dev.vars
+.wrangler/
 .DS_Store
 .idea/
 .vscode/
