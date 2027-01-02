@@ -95,6 +95,10 @@ plan, Pages needs a public repository.
 
 The frontend uses the same-origin Soleware authentication API when available. See [docs/sign-in.md](docs/sign-in.md).
 
+## API
+
+A small API for saving data online is in `server/`. The app does not use it yet. See [docs/api.md](docs/api.md).
+
 ## Project structure
 
 | Folder | Contents |
@@ -104,6 +108,7 @@ The frontend uses the same-origin Soleware authentication API when available. Se
 | `src/state` | Reducer, app provider and hash router |
 | `src/components` | Reusable interface parts |
 | `src/screens` | One component per page |
+| `server` | The API, released separately from the app |
 | `tests` | Unit and end-to-end tests |
 
 To change the stored data format, raise `SCHEMA_VERSION` in `src/storage/schema.ts` and add a step

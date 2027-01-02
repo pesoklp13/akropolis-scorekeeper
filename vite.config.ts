@@ -45,5 +45,5 @@ export default defineConfig({
   // Optional local platform API. See docs/sign-in.md.
   server: { proxy: { '/api': 'http://localhost:8787' } },
   preview: { proxy: {} },
-  test: { include: ['tests/unit/**/*.test.ts'], environment: 'jsdom' },
+  test: { include: ['tests/{unit,server}/**/*.test.ts'], environment: 'jsdom' },
 })
