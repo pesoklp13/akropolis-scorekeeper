@@ -8,8 +8,9 @@ interface Props {
   children: ReactNode
   /** Keeps the title clear of a button in the top right corner. */
   roomForAction?: boolean
-  /** Nothing is lost by closing it: adds a cross, and a tap next to the dialog closes it too. */
-  dismissible?: boolean
+  /** Nothing is lost by closing it: adds a cross, and a tap next to the dialog closes it too.
+   * With `button`, only the cross closes it, so that a stray tap does not lose what was entered. */
+  dismissible?: boolean | 'button'
 }
 
 export function Dialog({ title, onClose, children, roomForAction = false, dismissible = false }: Props) {
@@ -31,7 +32,7 @@ export function Dialog({ title, onClose, children, roomForAction = false, dismis
       }}
       onClick={(event) => {
         // The padding belongs to the dialog as well, so compare positions.
-        if (!dismissible || event.target !== ref.current) return
+        if (dismissible !== true || event.target !== ref.current) return
         const { top, right, bottom, left } = ref.current.getBoundingClientRect()
         if (event.clientY < top || event.clientY > bottom || event.clientX < left || event.clientX > right) onClose()
       }}

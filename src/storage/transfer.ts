@@ -69,6 +69,7 @@ function mergeById<T extends { id: string; updatedAt: string }>(current: T[], in
 /** Records are matched by id and the most recently edited one wins, so re-importing is harmless. */
 export function mergeData(current: AppData, incoming: AppData) {
   const players = mergeById(current.players, incoming.players)
+  const groups = mergeById(current.groups, incoming.groups)
   const games = mergeById(current.games, incoming.games)
   const draft = current.draft ?? incoming.draft
   const bereGames = mergeById(current.bereGames, incoming.bereGames)
@@ -89,6 +90,7 @@ export function mergeData(current: AppData, incoming: AppData) {
   const data: AppData = {
     ...current,
     players: players.items,
+    groups: groups.items,
     games: games.items,
     draft: draft && games.items.some((g) => g.id === draft.id) ? null : draft,
     bereGames: bereGames.items,
@@ -111,7 +113,7 @@ export function mergeData(current: AppData, incoming: AppData) {
     data,
     addedPlayers: players.added,
     addedGames: kinds.reduce((sum, kind) => sum + kind.added, 0),
-    updated: kinds.reduce((sum, kind) => sum + kind.updated, players.updated + sets.added + sets.updated + library.added + library.updated),
+    updated: kinds.reduce((sum, kind) => sum + kind.updated, players.updated + groups.added + groups.updated + sets.added + sets.updated + library.added + library.updated),
   }
 }
 

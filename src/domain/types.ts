@@ -35,8 +35,20 @@ export interface Player {
   color: string
   /** Optional symbol shown instead of the player's initial. */
   symbol: string | null
+  favorite: boolean
   /** Removed, but kept because games refer to them. Adding the same name brings them back. */
   archived: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+/** People who play together. Someone can be in several groups. */
+export interface PlayerGroup {
+  id: string
+  name: string
+  color: string
+  /** Removed players stay in, for when they come back. */
+  playerIds: string[]
   createdAt: string
   updatedAt: string
 }
@@ -324,6 +336,7 @@ export interface Preferences {
 export interface AppData {
   schemaVersion: number
   players: Player[]
+  groups: PlayerGroup[]
   games: CompletedGame[]
   draft: GameDraft | null
   bereGames: BereGame[]

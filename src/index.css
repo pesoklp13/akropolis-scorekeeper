@@ -4,6 +4,9 @@
   color-scheme: light;
   --marble: #f5f1fa;
   --slab: #ffffff;
+  /* A player or a group that is not chosen, and what is behind its picture. */
+  --tile: #ffffff;
+  --well: #ece4f6;
   --sheet: #ffffff;
   --button: #e6dcf1;
   --ink: #231731;
@@ -44,6 +47,8 @@
     color-scheme: dark;
     --marble: #1d1528;
     --slab: #2c2139;
+  --tile: #2c2139;
+  --well: #150f1e;
     --sheet: #3a2c4a;
     --button: #43345a;
     --ink: #fdf8ff;
@@ -69,6 +74,8 @@
   color-scheme: dark;
   --marble: #1d1528;
   --slab: #2c2139;
+  --tile: #2c2139;
+  --well: #150f1e;
   --sheet: #3a2c4a;
   --button: #43345a;
   --ink: #fdf8ff;
@@ -104,6 +111,8 @@
   --color-on-danger: var(--on-danger);
   --color-sheet: var(--sheet);
   --color-button: var(--button);
+  --color-tile: var(--tile);
+  --color-well: var(--well);
   --color-active: var(--active);
   --color-star: var(--star);
   --color-bere: var(--bere-ink);
@@ -189,6 +198,7 @@
   /* Something that opens over the page. */
   .sheet { @apply bg-sheet text-ink; --slab: var(--sheet); --button: color-mix(in srgb, var(--sheet) 85%, var(--ink)); }
   .sheet .btn-danger { @apply bg-danger text-on-danger; }
+  .sheet { --tile: color-mix(in srgb, var(--sheet) 88%, var(--ink)); }
   /* A row of games that scrolls sideways. */
   .shelf { scrollbar-width: none; }
 }

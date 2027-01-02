@@ -1,42 +1,63 @@
 import { useState, type FormEvent } from 'react'
-import { nameProblem, nextColor, PLAYER_COLORS, PLAYER_SYMBOLS } from '../domain/players'
+import { aboutPlayer, groupIdsOf, viewOf, type GroupView, FAVORITES } from '../domain/groups'
+import { nameProblem, nextColor, PLAYER_COLORS, PLAYER_SYMBOLS, textOn } from '../domain/players'
 import { MAX_NAME_LENGTH, type Player } from '../domain/types'
 import { useApp } from '../state/context'
-import { Avatar } from './Avatar'
+import { useRemovePlayer } from '../state/useRemovePlayer'
+import { useSavePlayer } from '../state/useSavePlayer'
+import { CardFace } from './CardFace'
 import { Dialog } from './Dialog'
+import { ColorField, FormButtons, ring } from './FormParts'
+import { Icon } from './icons'
+import { Tile } from './Tile'
 import { t } from '../i18n'
 
-export type PlayerDetails = Pick<Player, 'name' | 'color' | 'symbol'>
-
 interface Props {
+  /** Without one, a player is added. */
   player?: Player
-  onSave: (details: PlayerDetails) => void
+  /** The group that is open, which a new player joins. */
+  view?: GroupView
+  onSaved?: (id: string) => void
   onClose: () => void
   /** Adds a button that removes the player. */
-  onRemove?: () => void
+  removable?: boolean
 }
 
-export function PlayerForm({ player, onSave, onClose, onRemove }: Props) {
-  const { players } = useApp().data
+export function PlayerForm({ player, view, onSaved, onClose, removable = false }: Props) {
+  const { data } = useApp()
+  const { players, groups } = data
+  const savePlayer = useSavePlayer()
+  const removePlayer = useRemovePlayer()
   const [name, setName] = useState(player?.name ?? '')
   const [color, setColor] = useState(player?.color ?? nextColor(players))
   const [symbol, setSymbol] = useState(player?.symbol ?? null)
+  const [favorite, setFavorite] = useState(player?.favorite ?? view?.id === FAVORITES)
+  const [groupIds, setGroupIds] = useState(() =>
+    player ? groupIdsOf(player.id, groups) : groups.filter((g) => g.id === view?.id).map((g) => g.id),
+  )
   const [error, setError] = useState<string | null>(null)
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
     const problem = nameProblem(name, players, player?.id)
-    if (problem) setError(problem)
-    else onSave({ name: name.trim(), color, symbol })
+    if (problem) return setError(problem)
+    const id = savePlayer(player?.id ?? null, { name: name.trim(), color, symbol, favorite }, groupIds)
+    onClose()
+    onSaved?.(id)
   }
 
-  const ring = (selected: boolean) => (selected ? 'outline-3 outline-offset-2 outline-ink' : '')
   return (
-    <Dialog title={player ? t('Edit player') : t('New player')} onClose={onClose}>
-      <form onSubmit={submit} noValidate>
-        <label className="block font-semibold" htmlFor="player-name">{t('Name')}</label>
-        <div className="mt-1 flex items-center gap-3">
-          <Avatar player={{ name, color, symbol }} className="size-12 text-2xl" />
+    <Dialog title={player ? t('Edit player') : t('New player')} dismissible="button" onClose={onClose}>
+      <form onSubmit={submit} noValidate className="space-y-4">
+        <div className="flex items-center gap-3.5 rounded-2xl p-3" style={{ backgroundColor: color, color: textOn(color) }}>
+          <CardFace
+            name={name.trim() || t('New player')}
+            about={player && aboutPlayer(data, player.id)}
+            people={[{ name, color, symbol }]}
+          />
+        </div>
+        <div>
+          <label className="mb-1 block font-semibold" htmlFor="player-name">{t('Name')}</label>
           <input
             id="player-name"
             className="field"
@@ -51,29 +72,44 @@ export function PlayerForm({ player, onSave, onClose, onRemove }: Props) {
               setError(null)
             }}
           />
+          {error && (
+            <p id="player-name-error" role="alert" className="mt-1 text-danger">
+              {error}
+            </p>
+          )}
         </div>
-        {error && (
-          <p id="player-name-error" role="alert" className="mt-1 text-danger">
-            {error}
-          </p>
+        <button
+          type="button"
+          aria-pressed={favorite}
+          className="flex min-h-13 w-full items-center gap-3 rounded-md bg-button px-3.5 text-left font-semibold"
+          onClick={() => setFavorite(!favorite)}
+        >
+          <Icon name="star" filled={favorite} className={`size-6 ${favorite ? 'text-star' : 'text-ink-soft'}`} />
+          {t('Favorite|player')}
+        </button>
+        {groups.length > 0 && (
+          <fieldset>
+            <legend className="mb-2 font-semibold">{t('Groups')}</legend>
+            <ul className="grid grid-cols-2 gap-2">
+              {groups.map((g) => {
+                const on = groupIds.includes(g.id)
+                return (
+                  <li key={g.id}>
+                    <Tile
+                      name={g.name}
+                      color={g.color}
+                      people={viewOf(data, g.id).members}
+                      on={on}
+                      onClick={() => setGroupIds(on ? groupIds.filter((id) => id !== g.id) : [...groupIds, g.id])}
+                    />
+                  </li>
+                )
+              })}
+            </ul>
+          </fieldset>
         )}
-        <fieldset className="mt-4">
-          <legend className="mb-2 font-semibold">{t('Color')}</legend>
-          <div className="grid grid-cols-6 gap-2">
-            {PLAYER_COLORS.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                aria-label={option.name}
-                aria-pressed={option.value === color}
-                className={`h-11 rounded-md ${ring(option.value === color)}`}
-                style={{ backgroundColor: option.value }}
-                onClick={() => setColor(option.value)}
-              />
-            ))}
-          </div>
-        </fieldset>
-        <fieldset className="mt-4">
+        <ColorField colors={PLAYER_COLORS} value={color} onChange={setColor} />
+        <fieldset>
           <legend className="mb-2 font-semibold">{t('Symbol')}</legend>
           <div className="grid grid-cols-6 gap-2">
             {[null, ...PLAYER_SYMBOLS].map((option) => (
@@ -90,13 +126,21 @@ export function PlayerForm({ player, onSave, onClose, onRemove }: Props) {
             ))}
           </div>
         </fieldset>
-        <div className="mt-5 flex flex-col gap-2 sm:flex-row-reverse">
+        <FormButtons>
+          {player && removable && (
+            <button
+              type="button"
+              className="btn btn-danger"
+              onClick={() => {
+                onClose()
+                void removePlayer(player)
+              }}
+            >
+              {t('Remove player')}
+            </button>
+          )}
           <button className="btn btn-primary">{player ? t('Save player') : t('Add player')}</button>
-          <button type="button" className="btn" onClick={onClose}>{t('Cancel')}</button>
-        </div>
-        {onRemove && (
-          <button type="button" className="btn btn-danger mt-2 w-full" onClick={onRemove}>{t('Remove player')}</button>
-        )}
+        </FormButtons>
       </form>
     </Dialog>
   )

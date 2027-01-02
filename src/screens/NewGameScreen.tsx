@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { Avatar } from '../components/Avatar'
+import { GroupForm } from '../components/GroupForm'
 import { Icon, type IconName } from '../components/icons'
 import { LimitField } from '../components/LimitField'
 import { Choice } from '../components/Choice'
@@ -9,6 +11,7 @@ import { GaudiRules } from '../components/GaudiEntry'
 import { TeamsField } from '../components/TeamsField'
 import { PointsRulesField, TitleField } from '../components/PointsRulesField'
 import { byNewest } from '../domain/games'
+import { EVERYONE, groupFor } from '../domain/groups'
 import { joinFewNames, joinNames, plural } from '../domain/format'
 import { defaultMode } from '../domain/hot'
 import { GAME_NAMES, isPointsGame, kindOf, lastPlayersOf, MOST_PLAYERS } from '../domain/kinds'
@@ -91,7 +94,14 @@ export function NewGameScreen({ setId, gameKey = '' }: { setId?: string; gameKey
   const [chosenMode, setMode] = useState<HotMode>('tickets')
 
   const max = MOST_PLAYERS[game]
-  const last = (item?.games[0]?.playerIds ?? lastPlayersOf(data.preferences, game)).filter((id) => !playerById(id).archived)
+  const lastOf = (kind: GameKind) =>
+    (item?.games[0]?.playerIds ?? lastPlayersOf(data.preferences, kind)).filter((id) => !playerById(id).archived)
+  const last = lastOf(game)
+  // Opens on the group that last played this.
+  const [viewId, setViewId] = useState(() => groupFor(selected.length > 0 ? selected : last, data.groups))
+  const [savingGroup, setSavingGroup] = useState(false)
+  // People from several groups, or from none, can become a group of their own.
+  const newGroup = selected.length > MIN_PLAYERS && groupFor(selected, data.groups) === EVERYONE
   const inProgress = {
     akropolis: data.draft && '#/game',
     bere: data.bereDraft && '#/bere',
@@ -128,7 +138,7 @@ export function NewGameScreen({ setId, gameKey = '' }: { setId?: string; gameKey
   }
 
   return (
-    <div className="mx-auto max-w-xl space-y-5">
+    <div className="mx-auto max-w-xl space-y-5 pb-36">
       <section>
         {item ? (
           <div className="flex items-center gap-4">
@@ -152,6 +162,7 @@ export function NewGameScreen({ setId, gameKey = '' }: { setId?: string; gameKey
               className="btn min-h-19 flex-col gap-1 px-1 leading-tight"
               onClick={() => {
                 setGame(kind)
+                if (selected.length === 0) setViewId(groupFor(lastOf(kind), data.groups))
                 setSelected(selected.slice(0, MOST_PLAYERS[kind]))
               }}
             >
@@ -191,7 +202,7 @@ export function NewGameScreen({ setId, gameKey = '' }: { setId?: string; gameKey
               : lastTeams.map((team) => joinNames(team.playerIds.map((id) => playerById(id).name))).join(` ${t('against')} `)}
           </button>
         )}
-        <PlayerPicker selected={selected} onChange={setSelected} max={max} removable />
+        <PlayerPicker selected={selected} onChange={setSelected} max={max} setup={{ viewId, onView: setViewId }} />
       </section>
       {anyGame && (
         <section>
@@ -270,13 +281,31 @@ export function NewGameScreen({ setId, gameKey = '' }: { setId?: string; gameKey
           )}
         </section>
       )}
-      <button
-        className="btn btn-primary min-h-14 w-full text-lg"
-        disabled={!enough || needsParts}
-        onClick={start}
-      >
-        {!enough ? t('Select {n} more', { n: MIN_PLAYERS - selected.length }) : needsParts ? t('Name a part of the score') : label}
-      </button>
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-marble px-4 pt-2.5 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <div className="mx-auto max-w-xl space-y-2">
+          {selected.length > 0 && (
+            <div className="flex items-center gap-2 sm:gap-3">
+              {/* As many as there is room for. */}
+              <span className="flex h-7.5 min-w-0 flex-wrap overflow-hidden pr-1.5">
+                {selected.slice(0, 4).map((id) => (
+                  <Avatar key={id} player={playerById(id)} className="-mr-1.5 size-7.5 text-[0.9375rem]" />
+                ))}
+              </span>
+              <p className="flex-1 text-[0.9375rem] whitespace-nowrap">{t('{n} chosen', { n: selected.length })}</p>
+              {newGroup && <button className="link shrink-0 font-semibold whitespace-nowrap" onClick={() => setSavingGroup(true)}>{t('Save group')}</button>}
+              <button className="link shrink-0 whitespace-nowrap" aria-label={t('Clear the chosen players')} onClick={() => setSelected([])}>{t('Clear')}</button>
+            </div>
+          )}
+          <button
+            className="btn btn-primary min-h-14 w-full text-lg"
+            disabled={!enough || needsParts}
+            onClick={start}
+          >
+            {!enough ? t('Select {n} more', { n: MIN_PLAYERS - selected.length }) : needsParts ? t('Name a part of the score') : label}
+          </button>
+        </div>
+      </div>
+      {savingGroup && <GroupForm playerIds={selected} onSaved={setViewId} onClose={() => setSavingGroup(false)} />}
     </div>
   )
 }

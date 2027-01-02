@@ -10,7 +10,7 @@ export function lookupWithTeams(playerById: AppContextValue['playerById'], teams
   return (id: string): Player => {
     const index = teams.findIndex((team) => team.id === id)
     if (index < 0) return playerById(id)
-    return { id, ...teamProfile(teams, index), archived: false, createdAt: '', updatedAt: '' }
+    return { id, ...teamProfile(teams, index), favorite: false, archived: false, createdAt: '', updatedAt: '' }
   }
 }
 

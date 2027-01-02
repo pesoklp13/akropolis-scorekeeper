@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 
 async function addPlayer(page: Page, name: string) {
-  await page.getByRole('button', { name: '+ New player' }).click()
+  await page.getByRole('button', { name: 'New player' }).click()
   await page.getByLabel('Name', { exact: true }).fill(name)
   await page.getByRole('button', { name: 'Add player' }).click()
 }
@@ -229,19 +229,17 @@ test('removes players and keeps the results of those who played', async ({ page 
   await addPlayer(page, 'Cleo')
   await page.goto('./#/players')
   const remove = async (name: string) => {
-    await page.getByRole('button', { name: `Remove ${name}` }).click()
+    await page.getByRole('button', { name: `Edit ${name}` }).click()
+    await page.getByRole('button', { name: 'Remove player' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Remove player' }).click()
   }
-  await page.getByRole('button', { name: 'Remove Cleo' }).click()
+  await page.getByRole('button', { name: 'Edit Cleo' }).click()
+  await page.getByRole('button', { name: 'Remove player' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
   await expect(page.getByRole('button', { name: 'Edit Cleo' })).toBeVisible()
   await remove('Cleo')
   await expect(page.getByText('Cleo', { exact: true })).toHaveCount(0)
-  // Tapping the player opens the same choice.
-  await page.getByRole('button', { name: 'Edit Anna' }).click()
-  await page.getByRole('button', { name: 'Remove player' }).click()
-  await expect(page.getByRole('heading', { name: 'Remove Anna?' })).toBeVisible()
-  await page.getByRole('dialog').getByRole('button', { name: 'Remove player' }).click()
+  await remove('Anna')
   await expect(page.getByText('Anna', { exact: true })).toHaveCount(0)
   await page.goto('./#/new')
   await expect(page.getByRole('button', { name: 'Ben' })).toBeVisible()

@@ -25,6 +25,7 @@ import type {
   HotRace,
   LibraryEntry,
   Player,
+  PlayerGroup,
   GaudiDraft,
   GaudiInput,
   RiversDraft,
@@ -42,10 +43,15 @@ export type Action =
   | {
       type: 'updatePlayer'
       id: string
-      patch: Partial<Pick<Player, 'name' | 'color' | 'symbol' | 'archived'>>
+      patch: Partial<Pick<Player, 'name' | 'color' | 'symbol' | 'favorite' | 'archived'>>
       now: string
     }
   | { type: 'removePlayer'; id: string; now: string }
+  /** Adds the group, or replaces the one with the same id. */
+  | { type: 'saveGroup'; group: PlayerGroup }
+  | { type: 'deleteGroup'; id: string }
+  /** Puts a player in exactly these groups. */
+  | { type: 'setPlayerGroups'; id: string; groupIds: readonly string[]; now: string }
   | { type: 'startDraft'; id: string; playerIds: string[]; now: string }
   | { type: 'setDraftPlayers'; playerIds: string[] }
   | { type: 'setCategory'; playerId: string; category: CategoryId; input: CategoryInput }
@@ -159,6 +165,11 @@ export function reducer(state: AppData, action: Action): AppData {
       return {
         ...state,
         players: state.players.filter((p) => p.id !== action.id),
+        groups: state.groups.map((g) =>
+          g.playerIds.includes(action.id)
+            ? { ...g, playerIds: g.playerIds.filter((id) => id !== action.id), updatedAt: action.now }
+            : g,
+        ),
         preferences: {
           ...state.preferences,
           lastPlayerIds: state.preferences.lastPlayerIds.filter((id) => id !== action.id),
@@ -171,6 +182,25 @@ export function reducer(state: AppData, action: Action): AppData {
         },
       }
     }
+    case 'saveGroup':
+      return {
+        ...state,
+        groups: state.groups.some((g) => g.id === action.group.id)
+          ? state.groups.map((g) => (g.id === action.group.id ? action.group : g))
+          : [...state.groups, action.group],
+      }
+    case 'deleteGroup':
+      return { ...state, groups: state.groups.filter((g) => g.id !== action.id) }
+    case 'setPlayerGroups':
+      return {
+        ...state,
+        groups: state.groups.map((g) => {
+          const isIn = g.playerIds.includes(action.id)
+          if (isIn === action.groupIds.includes(g.id)) return g
+          const playerIds = isIn ? g.playerIds.filter((id) => id !== action.id) : [...g.playerIds, action.id]
+          return { ...g, playerIds, updatedAt: action.now }
+        }),
+      }
     case 'startDraft':
       return {
         ...state,

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { StepId } from '../domain/categories'
 
 /** Original line icons, drawn on a 24 × 24 grid. */
-const PATHS: Record<StepId | 'games' | 'search' | 'star' | 'back' | 'next' | 'down' | 'close' | 'check' | 'plus' | 'share' | 'history' | 'stats' | 'settings' | 'bere' | 'hot' | 'gaudi' | 'rivers' | 'points' | 'winner' | 'set', ReactNode> = {
+const PATHS: Record<StepId | 'games' | 'search' | 'star' | 'back' | 'next' | 'down' | 'close' | 'check' | 'plus' | 'edit' | 'share' | 'history' | 'stats' | 'settings' | 'bere' | 'hot' | 'gaudi' | 'rivers' | 'points' | 'winner' | 'set', ReactNode> = {
   houses: <path d="M3 12 12 4l9 8M6 10v10h12V10M10 20v-5h4v5" />,
   // An amphora
   markets: <path d="M9 3h6M10 3v4c-3 2-4 4-4 7 0 3 2 5 4 7h4c2-2 4-4 4-7 0-3-1-5-4-7V3M10 6H6v5M14 6h4v5M6.5 13h11" />,
@@ -38,6 +38,7 @@ const PATHS: Record<StepId | 'games' | 'search' | 'star' | 'back' | 'next' | 'do
   close: <path d="M6 6l12 12M18 6 6 18" />,
   check: <path d="m5 12.5 5 5L19.5 7" />,
   plus: <path d="M12 5v14M5 12h14" />,
+  edit: <path d="M4 20v-4L16 4l4 4L8 20ZM13 7l4 4" />,
   share: <path d="M12 15V3.5M8 7l4-4 4 4M6 11H4.5v9.5h15V11H18" />,
   history: <path d="M7 3h12v15a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-2h10v2a3 3 0 0 0 3 3M7 3v13M10.5 8h5M10.5 12h5" />,
   stats: <path d="M3 21h18M6 21V11M12 21V4M18 21v-7M4 11h4M10 4h4M16 14h4" />,
