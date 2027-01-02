@@ -70,6 +70,8 @@ describe('12 Rivers tiles', () => {
     expect(open(v('start-1', 'BB', { mushrooms: 3 }))).toBe('GBKPW')
     expect(setMushrooms(wild, 2)).toEqual(v('start-1', 'BB', { mushrooms: 2 }))
     expect(setMushrooms(wild, 0)).toEqual(v('start-1'))
+    // Pearls that fit without a fairy stay.
+    expect(setMushrooms(v('start-1', 'BBGW', { mushrooms: 4 }), 1)).toEqual(v('start-1', 'BGW', { mushrooms: 1 }))
     // A wild pearl scores as its own color and fills the villager.
     expect(scoreRivers('a', game({ a: has([wild]), b: has([]) }))).toMatchObject({ pearls: 10, rewards: 3 })
   })
