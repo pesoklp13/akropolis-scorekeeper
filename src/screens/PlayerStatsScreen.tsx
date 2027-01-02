@@ -1,10 +1,9 @@
 import { useState } from 'react'
 import { Avatar } from '../components/Avatar'
 import { Facts, Highlights, type Highlight } from '../components/Facts'
-import { GameSelect } from '../components/GameSelect'
-import { PlayerCountFilter } from '../components/PlayerCountFilter'
 import { TitleFilter, useTitleFilter } from '../components/TitleFilter'
 import { ProgressionChart } from '../components/ProgressionChart'
+import { StatsPicker } from '../components/StatsPicker'
 import { CATEGORIES } from '../domain/categories'
 import { favouriteGames, finishingPlaces, gamesByName, headToHead, setRecord, winningStreaks } from '../domain/insights'
 import { allGames, formatTotal, GAME_KINDS, GAME_NAMES, isWinnerGame } from '../domain/kinds'
@@ -14,7 +13,6 @@ import { gameStats, playerStats, type GameStats, type PlayerStats } from '../dom
 import { CATEGORY_IDS, type GameKind, type ScoredGame } from '../domain/types'
 import { useApp } from '../state/context'
 import { NotFound } from './NotFound'
-import { playerCounts } from './StatsScreen'
 import { t } from '../i18n'
 
 export function PlayerStatsScreen({ id, game }: { id: string; game?: string }) {
@@ -39,8 +37,12 @@ export function PlayerStatsScreen({ id, game }: { id: string; game?: string }) {
         <Avatar player={player} className="size-12 text-2xl" />
         <h1 className="font-sans">{player.name}</h1>
       </div>
-      <GameSelect
+      <StatsPicker
         value={key}
+        playerId={id}
+        playerCount={playerCount}
+        onPlayerCount={setPlayerCount}
+        games={filter.games.filter((g) => g.playerIds.includes(id))}
         onChange={(next) => {
           setKey(next)
           setPlayerCount(null)
@@ -48,9 +50,6 @@ export function PlayerStatsScreen({ id, game }: { id: string; game?: string }) {
         }}
       />
       <TitleFilter {...filter} />
-      {kind !== 'all' && (
-        <PlayerCountFilter value={playerCount} onChange={setPlayerCount} counts={playerCounts(kind)} />
-      )}
       {stats ? (
         <Details
           key={`${key} ${filter.value}`}

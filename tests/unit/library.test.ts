@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { unfinishedGames } from '../../src/domain/drafts'
 import {
-  favoritesOf, findItem, gamesByKey, initialsOf, kindOfGames, letterOf, libraryOf, newTitles, ownKindOf, recentOf,
+  favoritesOf, findItem, gamesByKey, initialsOf, kindOfGames, letterOf, libraryOf, newTitles, ownKindOf, playedItems, recentOf,
   searchLibrary, titleKey, titlesInCsv, titlesInText,
 } from '../../src/domain/library'
 import { DEFAULT_RULES } from '../../src/domain/points'
@@ -26,6 +26,13 @@ const uno = (state: AppData, id: string, title = 'Uno', now = NOW) =>
 const titles = (data: AppData) => libraryOf(data).map((item) => item.title)
 
 describe('the library', () => {
+  it('offers only played games for looking back, and the chosen one', () => {
+    const data = uno(uno(add(withPlayers('a', 'b', 'c'), 'Azul'), 'p1'), 'p2', '', LATER)
+    const keys = (options?: Parameters<typeof playedItems>[1]) => playedItems(data, options).map((item) => item.key)
+    expect(keys()).toEqual(['~uno', 'points'])
+    expect(keys({ keep: '~azul' })).toEqual(['~azul', '~uno', 'points'])
+    expect(keys({ playerId: 'c' })).toEqual([])
+  })
   it('starts with the games that have their own scorecard', () => {
     expect(titles(emptyData())).toEqual(['12 Rivers', 'Akropolis', 'Gaudí', 'Hot Streak', 'Take 5'])
   })

@@ -1,5 +1,6 @@
 import { byNewest } from './games'
 import { allGames, GAME_NAMES, gamesOf, isPointsGame, kindOf, titleOf } from './kinds'
+import { t } from '../i18n'
 import { MAX_TITLE_LENGTH, type AppData, type GameKind, type LibraryEntry, type ScoredGame } from './types'
 
 export const OWN_KINDS = ['akropolis', 'bere', 'hot', 'gaudi', 'rivers'] as const satisfies readonly GameKind[]
@@ -113,6 +114,24 @@ export const favoritesOf = (items: readonly LibraryItem[], favorites: readonly s
 /** Games that were played, the latest first. */
 export const recentOf = (items: readonly LibraryItem[]): LibraryItem[] =>
   items.filter((item) => item.games.length > 0).sort((a, b) => byNewest(a.games[0], b.games[0]))
+
+/**
+ * The games to choose from when looking back, A to Z: the ones with results, and `keep` even without any.
+ * At the end is everything on the scorecards for any game, when some of those games have no name.
+ * With `playerId`, only the games that this player was in count.
+ */
+export function playedItems(data: LibraryData, { keep, playerId }: { keep?: string; playerId?: string } = {}): LibraryItem[] {
+  const mine = (games: ScoredGame[]) => (playerId ? games.filter((game) => game.playerIds.includes(playerId)) : games)
+  const named = libraryOf(data)
+    .map((item) => ({ ...item, games: mine(item.games) }))
+    .filter((item) => item.games.length > 0 || item.key === keep)
+  const untitled = (['points', 'winner'] as const).flatMap((kind): LibraryItem[] => {
+    const games = mine(gamesOf(data, kind))
+    if (kind !== keep && games.every((game) => titleOf(game))) return []
+    return [{ key: kind, title: t('{kind}, any game', { kind: GAME_NAMES[kind] }), kind, games: [...games].sort(byNewest), entry: null }]
+  })
+  return [...named, ...untitled]
+}
 
 export const LETTERS = ['0-9', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ']
 
